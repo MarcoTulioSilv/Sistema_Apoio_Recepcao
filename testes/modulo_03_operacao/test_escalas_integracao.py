@@ -18,7 +18,7 @@ from sar.nucleo.contexto import Perfil
 from sar.nucleo.erros import AcessoNegado, NaoEncontrado, RegraViolada, RequerAutorizacao
 from testes.apoio.cadastro import INICIO, dados_completos, pessoa
 from testes.apoio.fabrica import Fabrica
-from testes.apoio.operacao import Operacao, confirmar_direto, contexto, definir_implantacao, montar
+from testes.apoio.operacao import ESCALAS, Operacao, confirmar_direto, contexto, definir_implantacao, montar
 
 pytestmark = pytest.mark.integracao
 
@@ -42,6 +42,14 @@ def auditoria(engine: Engine, operacao: str) -> list[tuple[int, str]]:
     with engine.connect() as c:
         sql = "SELECT usuario_id, alteracoes FROM auditoria WHERE operacao = :o ORDER BY id"
         return [(u, a) for u, a in c.execute(text(sql), {"o": operacao})]
+
+
+# ------------------------------------------------------------------ escalas
+@pytest.mark.requisito("RF-401", "DEC-52", "P-14")
+def test_as_seis_escalas_da_clinica_com_a_nomenclatura_em_uso(op: Operacao, operacao_zerada: dict[str, int]) -> None:
+    escalas = op.escalas.escalas(contexto(operacao_zerada, "enfermagem", Perfil.ENFERMAGEM))
+    assert [e.codigo for e in escalas] == ["1-seg", "1-ter", "2-seg", "2-ter", "3-seg", "3-ter"]
+    assert escalas == ESCALAS  # a tabela fixa da 0002 é a que os testes de unidade usam: dias e horários
 
 
 # ------------------------------------------------------------------ alocação

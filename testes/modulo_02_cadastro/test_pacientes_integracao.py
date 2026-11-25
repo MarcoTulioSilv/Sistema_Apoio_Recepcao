@@ -8,8 +8,9 @@ from datetime import date
 
 import pytest
 from sqlalchemy import Engine, text
+from sqlalchemy.exc import DBAPIError
 
-from sar.modulo_02_cadastro.contrato import DadosPaciente, Situacao
+from sar.modulo_02_cadastro.contrato import DadosPaciente, Sexo, Situacao
 from sar.modulo_02_cadastro.regras import CAMPOS_DE_PENDENCIA, CEP_NAO_VERIFICADO
 from sar.nucleo.contexto import Perfil
 from sar.nucleo.erros import AcessoNegado, ConfirmacaoNecessaria, ConflitoDeVersao, NaoEncontrado, RegraViolada
@@ -180,6 +181,29 @@ def test_residencia_so_em_goias_e_naturalidade_nacional(
     ficha = cadastro.pacientes.ver_ficha(recepcao, pid)
     assert ficha.residencia is not None and ficha.residencia.nome == "Jataí"
     assert ficha.naturalidade is not None and ficha.naturalidade.uf == "SP"
+
+
+# ------------------------------------------------------------------ sexo
+@pytest.mark.requisito("RF-110", "RF-109", "DD-10")
+def test_sexo_gravado_lido_e_alterado_com_auditoria(
+    cadastro_zerado: dict[str, int], engine_web: Engine, engine_migracao: Engine, fabrica: Fabrica
+) -> None:
+    cadastro = montar(engine_web)
+    recepcao = pessoa(cadastro_zerado)
+    dados = dados_completos(fabrica)
+    pid = cadastro.pacientes.criar(recepcao, dados, INICIO)
+    assert "sexo" in cadastro.pacientes.ver_ficha(recepcao, pid).pendencias  # sem sexo, o cadastro fica pendente
+    assert cadastro.pacientes.atualizar(recepcao, pid, 1, replace(dados, sexo=Sexo.FEMININO)) == 2
+    ficha = cadastro.pacientes.ver_ficha(recepcao, pid)
+    assert ficha.dados.sexo is Sexo.FEMININO and "sexo" not in ficha.pendencias
+    assert cadastro.pacientes.atualizar(recepcao, pid, 2, replace(dados, sexo=Sexo.MASCULINO)) == 3
+    assert cadastro.pacientes.ver_ficha(recepcao, pid).dados.sexo is Sexo.MASCULINO
+    assert auditorias(engine_web, "cadastro.paciente.atualizar") == [
+        (str(pid), '{"sexo":[null,"F"]}'),
+        (str(pid), '{"sexo":["F","M"]}'),
+    ]
+    with pytest.raises(DBAPIError), engine_migracao.begin() as c:  # só F ou M, também no banco
+        c.execute(text("UPDATE paciente SET sexo = 'X' WHERE id = :p"), {"p": pid})
 
 
 # ------------------------------------------------------------------ atualização (DD-17, DD-10)

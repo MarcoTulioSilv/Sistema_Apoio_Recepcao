@@ -116,7 +116,26 @@ def test_mesmo_conteudo_nao_entra_duas_vezes(docs: Documentos, paciente: int, ca
 
 
 # ------------------------------------------------------------------ abertura
-@pytest.mark.requisito("DD-36", "RF-708", "INV-06")
+@pytest.mark.requisito("RF-705", "DEC-41")
+def test_catalogo_fixo_de_tipos_e_documento_guardado_com_o_tipo(
+    docs: Documentos, paciente: int, cadastro_zerado: dict[str, int], sem_tesseract: None
+) -> None:
+    contexto = pessoa(cadastro_zerado)
+    tipos = docs.ingestao.tipos(contexto)
+    assert len(tipos) == 15 and [t.nome for t in tipos] == sorted(t.nome for t in tipos)  # os 15 da 0002
+    assert {t.familia for t in tipos} == {"cadastro", "prontuario"}
+    assert {t.origem for t in tipos} == {"scanner", "webcam"}
+    nomes = {t.codigo: t.nome for t in tipos}
+    sus = docs.incorporado(contexto, paciente, "cartao_sus", [corpus.png()])
+    troca = docs.incorporado(contexto, paciente, "declaracao_troca", [corpus.jpeg()])
+    guardados = {(d.vigente.id, d.tipo, d.nome_tipo) for d in docs.documentos.listar(contexto, paciente)}
+    assert guardados == {
+        (sus, "cartao_sus", nomes["cartao_sus"]),
+        (troca, "declaracao_troca", nomes["declaracao_troca"]),
+    }
+
+
+@pytest.mark.requisito("DD-36", "RF-708", "INV-06", "RF-705")
 def test_abertura_confere_tipo_origem_paciente_e_versao(
     docs: Documentos, paciente: int, cadastro_zerado: dict[str, int], engine_migracao: Engine, sem_tesseract: None
 ) -> None:
@@ -212,7 +231,7 @@ def test_cancelamento_apaga_a_quarentena(docs: Documentos, paciente: int, cadast
 
 
 # ------------------------------------------------------------------ worker: recusas
-@pytest.mark.requisito("CT-DOC-01", "CT-DOC-02", "SEG-12", "SEG-24", "DD-96")
+@pytest.mark.requisito("CT-DOC-01", "CT-DOC-02", "SEG-12", "SEG-24", "DD-96", "RF-702")
 def test_hostis_rejeitados_pelo_worker_sem_sobrar_nada(
     docs: Documentos, paciente: int, cadastro_zerado: dict[str, int], engine_migracao: Engine
 ) -> None:
@@ -231,7 +250,7 @@ def test_hostis_rejeitados_pelo_worker_sem_sobrar_nada(
     _linha(engine_migracao, "SELECT 1 WHERE (SELECT COUNT(*) FROM documento) = 0")
 
 
-@pytest.mark.requisito("SEG-21", "DD-95", "SEG-09", "DD-99")
+@pytest.mark.requisito("SEG-21", "DD-95", "SEG-09", "DD-99", "RF-702")
 def test_antimalware_vencido_rejeita_e_fora_do_ar_espera(
     docs: Documentos, paciente: int, cadastro_zerado: dict[str, int]
 ) -> None:

@@ -22,7 +22,7 @@ def periodo(escala: str | None = "1-seg", inicio: date = DESDE, fim: date | None
     return (Periodo(inicio, fim, (Vigencia(inicio, POR_CODIGO[escala] if escala else None),)),)
 
 
-@pytest.mark.requisito("CT-FRQ-01", "P-10", "INV-01", "INV-04")
+@pytest.mark.requisito("CT-FRQ-01", "P-10", "INV-01", "INV-04", "RF-505")
 @pytest.mark.parametrize(
     ("paciente", "esperado"),
     [

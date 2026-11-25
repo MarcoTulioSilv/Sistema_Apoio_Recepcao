@@ -96,7 +96,7 @@ def test_ausencia_mais_antiga_com_presenca_mais_antiga_no_mesmo_mes() -> None:
     assert balanco.ausencias_nao_compensadas == 0 and not balanco.provisorio
 
 
-@pytest.mark.requisito("P-10", "RF-918")
+@pytest.mark.requisito("P-10", "RF-918", "RF-505")
 def test_troca_pontual_tem_prioridade_e_deixa_de_compensar_se_o_paciente_veio() -> None:
     vagas = vagas_previstas(OUT, [periodo(dia(1, 1))], IMPLANTADO)
     troca = Troca(dia(7), s(15, "1-ter"))
@@ -110,6 +110,23 @@ def test_troca_pontual_tem_prioridade_e_deixa_de_compensar_se_o_paciente_veio() 
 
     veio_mesmo_assim = compensar(OUT, vagas, marcar(vagas, fora=[s(15, "1-ter")]), [troca])
     assert veio_mesmo_assim.pares == () and numeros(veio_mesmo_assim.extras) == [15]
+
+
+@pytest.mark.requisito("RF-505")
+def test_cada_sessao_classificada_so_pelos_registros() -> None:
+    """A marcação só diz se o paciente veio; regular, troca, reposição e extra saem da escala e das trocas (§7.4)."""
+    vagas = vagas_previstas(OUT, [periodo(dia(1, 1))], IMPLANTADO)
+    marcacoes = marcar(vagas, ausentes={5, 7}, fora=[s(8, "1-ter"), s(15, "1-ter"), s(22, "1-ter")])
+    resultado = compensar(OUT, vagas, marcacoes, trocas=[Troca(dia(7), s(15, "1-ter"))])
+    sessoes = [s(2), s(5), s(7), s(8, "1-ter"), s(15, "1-ter"), s(22, "1-ter")]
+    assert {(x.data.day, resultado.classificacao(x)) for x in sessoes} == {
+        (2, Classificacao.REGULAR),  # presença em vaga da escala
+        (5, Classificacao.AUSENCIA),
+        (7, Classificacao.AUSENCIA),  # origem da troca
+        (8, Classificacao.REPOSICAO),  # fora da escala, pareada com a ausência de 5
+        (15, Classificacao.TROCA),  # destino da troca pontual
+        (22, Classificacao.EXTRA),  # fora da escala, sem ausência para compensar
+    }
 
 
 @pytest.mark.requisito("DD-25", "RF-918")
