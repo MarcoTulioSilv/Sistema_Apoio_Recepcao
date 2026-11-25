@@ -100,21 +100,34 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
 | 7 | Carga inicial | MOD-10 com planilhas sintéticas que reproduzem os defeitos reais | CT-MIG passando; contagem fecha em toda simulação |
 | 8 | Homologação e go-live | Servidor provisório ou dedicado; desempenho com base de volume; ensaios de recuperação; ZAP e ASVS; roteiros com as usuárias; carga real; conferência amostral; decisão do R-43 (scanner pela rede ou agente à prova de leigo, DAS §8); ata | Critérios da §9.2 do PT_recepcao |
 
-**Andamento (11/11/2026).** Incrementos 0 a 6 concluídos e na `main` (o 6 pelo PR #7). **Incremento 7** concluído na
-branch `incremento-7`, à espera do PR. Próximo: **Incremento 8** (homologação e go-live).
+**Andamento (25/11/2026).** Incrementos 0 a 7 concluídos e na `main` (o 7 pelo PR #8, em 24/11/2026). Atual:
+**Incremento 8** (homologação e go-live), na branch `incremento-8`.
 
-- **Incremento 7:** CT-MIG-01 a 05 passando (PT §4.7), RF-1101 a RF-1108 com teste. MOD-10 com o extrator dirigido por
-  rótulo, a partir do extrator de referência da fase 1 (`docs/extrator_p1.py`, `docs/fase1-*.md`), a simulação que
-  desfaz tudo e deixa só o relatório, a efetivação única e o terminal do TI só com contagens (`sar carga`, comandos.md
-  §10). Na aplicação: relatório de exceções e avisos com o tratamento, conferência amostral lado a lado e aceite da
-  administração com o número de ativos contado pela recepção. Migração 0009; dependência `openpyxl==3.1.5` (AD-22);
-  planilhas sintéticas com os defeitos reais (`scripts/gerar_planilhas_sinteticas.py`). Ensaio em desenvolvimento: 146
-  fichas simuladas em 2,7 s, numa transação, com a conta fechando. Decisões do incremento: DD-113 (TI identificado no
-  terminal, sem sessão) e DD-114 (papel de cada planilha, exceção de linha e aviso de campo); no uso, DD-115
-  (metadados da imagem fora da busca de outros formatos no logotipo) DD-116 (CEP único do município confirmado
-  pela recepção), DD-117 (cruzamento da P1 com a P4 pelo CPF, pelo CNS e pelo nome, completando todo campo vazio) e
-  DD-118 (cadastro pela tela a partir da exceção da carga, já preenchido, com baixa automática ao salvar) e DD-119
-  (solução da exceção por seletor, com a tríade do cadastro conferida com a da ficha).
+- **Incremento 8:** em etapas, cada uma parando para revisão: (1) abertura; (2) telas na largura total e (3) histórico
+  de saídas anterior ao sistema, as duas da próxima rodada da §7; (4) preparação da homologação no código: decisão e
+  implementação do R-43, roteiro e evidência dos requisitos de inspeção, análise e demonstração em
+  `testes/verificacao_manual.md`, ZAP e ASVS em desenvolvimento; (5) homologação no ambiente (§7, "Da carga inicial";
+  PT §6.4 e §9), que depende da clínica e do jurídico (PJ-05 e PJ-06 bloqueiam o go-live). **Etapa 1 concluída:** os
+  cinco requisitos "T" que ainda não tinham teste marcado ganharam as marcas e, onde faltava, o teste: RF-110 (sexo
+  gravado, lido, alterado com auditoria e recusado fora de F e M pelo banco), RF-401 (as seis escalas da tabela fixa),
+  RF-505 (a classificação de cada sessão só pelos registros), RF-702 (antimalware) e RF-705 (catálogo fixo de tipos e
+  documento guardado com o tipo). Rastreabilidade: 174 de 256 requisitos verificados, nenhum "T" sem teste. Os 82 sem
+  verificação nenhuma, na maioria de inspeção, análise, demonstração ou medida no ambiente, precisam zerar antes da
+  entrada na homologação (PT §11), pela etapa 4.
+
+- **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
+  a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
+  (`docs/extrator_p1.py`, `docs/fase1-*.md`), a simulação que desfaz tudo e deixa só o relatório, a efetivação única e
+  o terminal do TI só com contagens (`sar carga`, comandos.md §10). Na aplicação: relatório de exceções e avisos com o
+  tratamento, conferência amostral lado a lado e aceite da administração com o número de ativos contado pela recepção.
+  Migração 0009; dependência `openpyxl==3.1.5` (AD-22); planilhas sintéticas com os defeitos reais
+  (`scripts/gerar_planilhas_sinteticas.py`). Ensaio em desenvolvimento: 146 fichas simuladas em 2,7 s, numa transação,
+  com a conta fechando. Decisões do incremento: DD-113 (TI identificado no terminal, sem sessão) e DD-114 (papel de
+  cada planilha, exceção de linha e aviso de campo); no uso, DD-115 (metadados da imagem fora da busca de outros
+  formatos no logotipo), DD-116 (CEP único do município confirmado pela recepção), DD-117 (cruzamento da P1 com a P4
+  pelo CPF, pelo CNS e pelo nome, completando todo campo vazio), DD-118 (cadastro pela tela a partir da exceção da
+  carga, já preenchido, com baixa automática ao salvar) e DD-119 (solução da exceção por seletor, com a tríade do
+  cadastro conferida com a da ficha).
 
 - **Incremento 6:** CT-PEN-01 a 05 e CT-JOB-01 a 07 passando (PT §4.10). MOD-07 com a matriz única igual à da ERS
   (DD-55), as 19 fontes ligadas, a tela de pendências, a contagem no início e as pendências de cada paciente nos
