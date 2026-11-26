@@ -2,7 +2,7 @@
 {% block titulo_pagina %}Integridade{% endblock %}
 {% block subtitulo %}Avisos da verificação da trilha e conferência do código dos documentos{% endblock %}
 {% block conteudo %}
-<div class="flex max-w-3xl flex-col gap-6">
+<div class="flex flex-col gap-6">
   {% include "_avisos.html" %}
 
   <section class="flex flex-col gap-3" aria-labelledby="avisos-t">
@@ -32,10 +32,10 @@
   <section class="cartao flex flex-col gap-3 p-5" aria-labelledby="conferir-t">
     <h2 id="conferir-t" class="m-0 text-xl">Conferir o código de um documento</h2>
     <p class="m-0 text-[15px] text-suave">O rodapé de relatórios e documentos traz o número do registro e o código de integridade (DD-86). Digite os dois para saber se a trilha atual é a mesma de quando o documento saiu.</p>
-    <form class="flex flex-wrap items-end gap-3" method="post" action="{{ url_for('integridade.conferir') }}">
-      <label class="campo"><span class="rotulo">Número do registro</span><input class="entrada w-36" name="registro" inputmode="numeric" required></label>
-      <label class="campo"><span class="rotulo">Código</span><input class="entrada w-56" name="codigo" placeholder="7F3A-91C2-4D0B-E58A" required></label>
-      <button class="btn-primario" type="submit">Conferir</button>
+    <form class="grid grid-cols-1 items-end gap-3 sm:grid-cols-[12rem_minmax(0,1fr)_auto]" method="post" action="{{ url_for('integridade.conferir') }}">
+      <label class="campo"><span class="rotulo">Número do registro</span><input class="entrada" name="registro" inputmode="numeric" required></label>
+      <label class="campo"><span class="rotulo">Código</span><input class="entrada" name="codigo" placeholder="7F3A-91C2-4D0B-E58A" required></label>
+      <button class="btn-primario justify-self-start" type="submit">Conferir</button>
     </form>
   </section>
   {% endif %}
