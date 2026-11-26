@@ -100,7 +100,7 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
 | 7 | Carga inicial | MOD-10 com planilhas sintéticas que reproduzem os defeitos reais | CT-MIG passando; contagem fecha em toda simulação |
 | 8 | Homologação e go-live | Servidor provisório ou dedicado; desempenho com base de volume; ensaios de recuperação; ZAP e ASVS; roteiros com as usuárias; carga real; conferência amostral; decisão do R-43 (scanner pela rede ou agente à prova de leigo, DAS §8); ata | Critérios da §9.2 do PT_recepcao |
 
-**Andamento (25/11/2026).** Incrementos 0 a 7 concluídos e na `main` (o 7 pelo PR #8, em 24/11/2026). Atual:
+**Andamento (26/11/2026).** Incrementos 0 a 7 concluídos e na `main` (o 7 pelo PR #8, em 24/11/2026). Atual:
 **Incremento 8** (homologação e go-live), na branch `incremento-8`.
 
 - **Incremento 8:** em etapas, cada uma parando para revisão: (1) abertura; (2) telas na largura total e (3) histórico
@@ -113,7 +113,13 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   RF-505 (a classificação de cada sessão só pelos registros), RF-702 (antimalware) e RF-705 (catálogo fixo de tipos e
   documento guardado com o tipo). Rastreabilidade: 174 de 256 requisitos verificados, nenhum "T" sem teste. Os 82 sem
   verificação nenhuma, na maioria de inspeção, análise, demonstração ou medida no ambiente, precisam zerar antes da
-  entrada na homologação (PT §11), pela etapa 4.
+  entrada na homologação (PT §11), pela etapa 4. **Etapa 2 concluída** (maquete aprovada em 26/11/2026): as 14 telas
+  listadas na §7, mais o novo usuário e o cartão de boas-vindas do início, preenchem a largura, com arranjo em colunas
+  na tela larga: o pedido ao lado da decisão (autorização) e da ação (anular, pedido do titular); situação, perfil e
+  ações lado a lado (usuário); cabeçalho ao lado do logotipo, com os campos em quatro colunas (dados da clínica);
+  trocas ao lado das extras (escalas do paciente); o paciente de destino numa coluna à direita (digitalizar, foto,
+  conferência) e as páginas lado a lado (conferência, ver documento). No digitalizar, o botão fica numa coluna logo
+  depois de "Onde está o papel". `pagina-documento` e `video-camera` perderam o limite de largura.
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -217,11 +223,10 @@ Duas entregas na mesma branch, separadas por commit:
    e se não basta manter a planilha como fonte do histórico, com o sistema mostrando só as saídas registradas daqui
    para frente.
 
-2. **Telas na largura total.** Toda tela preenche a largura disponível (CLAUDE.md, Interface). As da carga já foram
-   ajustadas; ainda têm limite de largura no contêiner, com maquete antes de cada uma: autorização, conferência de
-   documento, ver documento, fila de conferência de documentos, digitalizar, foto, aviso de emissão, escalas do
-   paciente, dados da clínica (instituição), integridade, anular paciente, pedido do titular (novo e acompanhamento)
-   e usuário. Os formulários curtos pedem arranjo novo, para os campos não ficarem esticados demais.
+2. **Telas na largura total.** Feita na etapa 2 do Incremento 8 (§5). Ficam com limite, de propósito, as telas de
+   entrar e de trocar a senha (cartão estreito no centro, sem o menu). Ainda com limite, à espera de decisão: os
+   formulários de acrescentar paciente e de sessão não realizada e o campo de busca no painel do turno, o quadro da
+   situação da digitalização e o campo do CEP no endereço.
 
 **Técnicas**
 
