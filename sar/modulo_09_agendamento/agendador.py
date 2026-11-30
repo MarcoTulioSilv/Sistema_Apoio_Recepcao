@@ -67,10 +67,13 @@ class Agendador:
             self._agendador.add_job(self.disparar, trigger, args=[job], id=job.nome, name=job.nome)
             if regras.deve_rodar_ao_subir(job, sucessos.get(job.nome), agora):
                 imediatos.append(job.nome)
-        self._agendador.start()
-        for nome in imediatos:  # sem gatilho, o APScheduler roda uma vez, já; a trava evita a sobreposição
+        # Sem gatilho, o APScheduler roda uma vez, assim que sobe; a trava evita a sobreposição. Agendados antes do
+        # start: acrescentar com ele rodando disputava com a thread dele, que já removia a partida executada
+        # (JobLookupError intermitente, visto com três jobs na partida).
+        for nome in imediatos:
             job = next(j for j in self._servico.jobs if j.nome == nome)
             self._agendador.add_job(self.disparar, args=[job], id=f"{nome}.partida", name=f"{nome}.partida")
+        self._agendador.start()
         log.info("agendador.iniciado", extra={"resultado": f"{len(self._agendador.get_jobs())}_jobs"})
         return imediatos
 
