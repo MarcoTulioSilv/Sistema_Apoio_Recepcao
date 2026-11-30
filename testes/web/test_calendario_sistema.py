@@ -5,13 +5,19 @@ from __future__ import annotations
 
 import os
 import re
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
 from sqlalchemy import Engine
 
+from sar.modulo_08_dados.relogio import FUSO_CLINICA
 from testes.apoio.acesso import CriarUsuario
+from testes.apoio.cadastro import dados_completos, pessoa
+from testes.apoio.cadastro import montar as montar_cadastro
+from testes.apoio.fabrica import Fabrica
+from testes.apoio.operacao import definir_implantacao
 from testes.web.conftest import entrar_no_navegador, sem_violacao
 
 pytestmark = pytest.mark.sistema
@@ -144,3 +150,38 @@ def test_mes_e_data_avulsa_no_calendario_em_portugues(
     expect(page.locator("[data-total-geral]")).to_contain_text("Total geral:")
     sem_violacao(page)
     expect(page.get_by_role("combobox", name="Data de referência")).to_have_value("31/10/2026")
+
+
+@pytest.mark.requisito("DD-121", "CT-REL-04", "RF-901", "RF-907", "RF-910", "RNF-406")
+def test_atalhos_novos_e_o_cadastro_pelo_periodo_com_a_media(
+    criar_usuario: CriarUsuario, operacao_zerada: dict[str, int], engine_web: Engine, engine_migracao: Engine,
+    fabrica: Fabrica, endereco: str, page: Page,
+) -> None:  # fmt: skip
+    implantacao = date(2026, 9, 28)
+    definir_implantacao(engine_migracao, implantacao, operacao_zerada["ti"])
+    cadastro = montar_cadastro(engine_web)
+    for _ in range(2):
+        cadastro.pacientes.criar(pessoa(operacao_zerada), dados_completos(fabrica), date(2026, 10, 1))
+    criar_usuario("sisi_per", perfil="administracao")
+    entrar_no_navegador(page, endereco, "sisi_per")
+    page.goto(f"{endereco}/relatorios")
+    formulario = page.locator("form[data-cadastrais]")
+    seletor = formulario.get_by_role("button", name="Período")
+    hoje = datetime.now(FUSO_CLINICA).date()
+    expect(seletor).to_have_text(f"{hoje.replace(day=1):%d/%m/%Y} – {hoje:%d/%m/%Y}")  # o mês corrente até hoje
+
+    seletor.click()
+    calendario = page.get_by_role("dialog", name="Escolher período")
+    sem_violacao(page)
+    calendario.get_by_role("button", name="Últimos 7 dias").click()
+    assert formulario.locator('input[name="inicio"]').input_value() == (hoje - timedelta(days=6)).isoformat()
+    seletor.click()
+    calendario.get_by_role("button", name="Desde a implantação").click()
+    assert formulario.locator('input[name="inicio"]').input_value() == implantacao.isoformat()
+    assert formulario.locator('input[name="fim"]').input_value() == hoje.isoformat()
+
+    formulario.get_by_role("button", name="Gerar relatório").click()
+    expect(page.get_by_text(f"Período: {implantacao:%d/%m/%Y} a {hoje:%d/%m/%Y}")).to_be_visible()
+    expect(page.get_by_text("Série histórica: a partir de 28/09/2026")).to_be_visible()
+    expect(page.locator("[data-tabela=faixa_etaria] [data-nota]")).to_contain_text("Média de idade:")
+    sem_violacao(page)

@@ -330,7 +330,11 @@
     const h = hoje();
     painel.atalho("Este mês", () => { definir(new Date(h.getFullYear(), h.getMonth(), 1), new Date(h.getFullYear(), h.getMonth() + 1, 0)); fechar(); });
     painel.atalho("Mês passado", () => { definir(new Date(h.getFullYear(), h.getMonth() - 1, 1), new Date(h.getFullYear(), h.getMonth(), 0)); fechar(); });
+    painel.atalho("Últimos 7 dias", () => { definir(somarDias(h, -6), h); fechar(); });
     painel.atalho("Últimos 30 dias", () => { definir(somarDias(h, -29), h); fechar(); });
+    // DD-121: a série inteira, quando a página informa a data de implantação.
+    const implantacao = ler(raiz.dataset.implantacao || "");
+    if (implantacao) painel.atalho("Desde a implantação", () => { definir(implantacao, h); fechar(); });
     painel.atalho("Limpar", () => { definir(null, null); fechar(); });
 
     campos.hidden = true;
