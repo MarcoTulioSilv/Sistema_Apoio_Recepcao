@@ -39,6 +39,12 @@ class PacienteGravado:
     cep_verificado: bool
     anulado_em: datetime | None
     criado_em: datetime
+    eliminado_em: datetime | None = None  # DD-120: dados pessoais apagados ao fim da guarda
+
+    @property
+    def fora_de_uso(self) -> bool:
+        """Anulado (DD-89) ou eliminado ao fim da guarda (DD-120): sem ficha, sem alteração, sem busca."""
+        return self.anulado_em is not None or self.eliminado_em is not None
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +104,24 @@ class RepositorioPaciente(Protocol):
         avança a versão. Períodos e coberturas ficam."""
         ...
 
+    def eliminar(self, id: int, em: datetime) -> None:
+        """DD-120: como a anulação, apaga os dados pessoais e exclui contatos e telefones, mas marca a eliminação: o
+        cadastro continua existindo para os períodos, presenças e contagens antigas."""
+        ...
+
+    def encerrados(self) -> dict[int, date]:
+        """Pacientes não anulados nem eliminados, com períodos e nenhum aberto: a data do evento mais recente de
+        cada um, o marco do cadastro na guarda (DD-01, DD-120)."""
+        ...
+
+    def aprovar_eliminacao(self, paciente_id: int, por: int, em: datetime) -> None: ...
+
+    def aprovacoes_eliminacao(self) -> dict[int, tuple[datetime, int]]:
+        """As aprovações ainda não executadas: paciente → (quando, por quem)."""
+        ...
+
+    def desfazer_aprovacao_eliminacao(self, paciente_id: int) -> None: ...
+
     def definir_cep_verificado(self, id: int, verificado: bool) -> None:
         """Resultado da consulta feita na resolução da pendência; não muda a versão do cadastro."""
         ...
@@ -117,8 +141,9 @@ class RepositorioPaciente(Protocol):
     def buscar(
         self, nome: str | None, prontuario: str | None, numero: str | None, limite: int, deslocamento: int = 0
     ) -> list[PacienteGravado]:
-        """Não anulados cujo nome contém o termo (sem distinção de caixa e de acento, pela collation), cujo
-        prontuário começa pelo termo, ou cujo CPF ou CNS começa pelo número (só dígitos). Sem termo nenhum, todos.
+        """Não anulados nem eliminados cujo nome contém o termo (sem distinção de caixa e de acento, pela
+        collation), cujo prontuário começa pelo termo, ou cujo CPF ou CNS começa pelo número (só dígitos). Sem termo
+        nenhum, todos.
         Em ordem de nome; a página começa no deslocamento."""
         ...
 

@@ -104,6 +104,8 @@ _CATALOGO = [
     linha("`cadastro.paciente.atualizar`",             "✓",    "✓",       "—", "—", "—", "—", S),
     linha("`cadastro.paciente.descartar_duplicidade`", "✓",    "✓",       "—", "—", "—", "—", S),
     linha("`cadastro.paciente.anular`",                "Aut.", "Aut.",    "—", "—", "—", "—", S),
+    linha("`cadastro.paciente.aprovar_eliminacao`",    "—",    "✓",       "—", "—", "—", "—", S),
+    linha("`cadastro.paciente.eliminar_fim_guarda`",   "—",    "—",       "—", "—", "—", "✓", S),
     linha("`cadastro.contato.gerir` / `cadastro.telefone.gerir`",
                                                         "✓",    "✓",       "—", "—", "—", "—", S),
     linha("`cadastro.periodo.abrir`",                  "✓",    "✓",       "—", "—", "—", "—", S),

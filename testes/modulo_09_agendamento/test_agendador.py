@@ -51,11 +51,12 @@ class ServicoFalso:
 @pytest.mark.requisito("DD-08", "AD-12", "CT-JOB-05")
 def test_na_partida_roda_so_o_que_perdeu_o_horario() -> None:
     em_dia = {"ocupacao_disco": AGORA, "idade_assinaturas": AGORA, "expiracao_ingestoes": AGORA}
-    servico = ServicoFalso(em_dia, esperados=2)
+    servico = ServicoFalso(em_dia, esperados=3)
     agendador = Agendador(servico, RelogioControlado(AGORA))  # type: ignore[arg-type]
     try:
         imediatos = agendador.iniciar()
-        assert sorted(imediatos) == ["descarte_rascunhos", "verificacao_cadeia"]  # nunca rodaram; fora da janela
+        # nunca rodaram; a cadeia, fora da janela
+        assert sorted(imediatos) == ["descarte_rascunhos", "eliminacao_cadastros", "verificacao_cadeia"]
         assert servico.todos.wait(10)
     finally:
         agendador.parar()

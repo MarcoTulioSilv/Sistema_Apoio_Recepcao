@@ -6,8 +6,8 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, delete, extract, or_, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, and_, delete, extract, func, or_, select, update
+from sqlalchemy.orm import Session, aliased
 
 from sar.modulo_08_dados.interfaces.pacientes import (
     CamposPaciente,
@@ -22,6 +22,7 @@ from sar.modulo_08_dados.modelos.cadastro import (
     Cobertura,
     Contato,
     DuplicidadeDescartada,
+    EliminacaoCadastro,
     Paciente,
     PeriodoTratamento,
     Telefone,
@@ -40,10 +41,18 @@ def _valores(campos: CamposPaciente) -> dict[str, Any]:
     return {_COLUNAS.get(nome, nome): getattr(campos, nome) for nome in _CAMPOS}
 
 
+def _utc(instante: datetime | None) -> datetime | None:
+    return instante.replace(tzinfo=UTC) if instante is not None else None
+
+
+def _gravar(instante: datetime) -> datetime:
+    return instante.astimezone(UTC).replace(tzinfo=None)
+
+
 def _paciente(p: Paciente) -> PacienteGravado:
     campos = CamposPaciente(**{nome: getattr(p, _COLUNAS.get(nome, nome)) for nome in _CAMPOS})
-    anulado = p.anulado_em.replace(tzinfo=UTC) if p.anulado_em is not None else None
-    return PacienteGravado(p.id, p.versao, campos, p.cep_verificado, anulado, p.criado_em.replace(tzinfo=UTC))
+    criado = p.criado_em.replace(tzinfo=UTC)
+    return PacienteGravado(p.id, p.versao, campos, p.cep_verificado, _utc(p.anulado_em), criado, _utc(p.eliminado_em))
 
 
 def _periodo(p: PeriodoTratamento) -> PeriodoGravado:
@@ -90,6 +99,13 @@ class RepositorioPacienteSQL:
         return bool(getattr(resultado, "rowcount", 0) == 1)
 
     def anular(self, id: int, em: datetime) -> None:
+        self._apagar_dados_pessoais(id, anulado_em=_gravar(em))
+
+    def eliminar(self, id: int, em: datetime) -> None:
+        self._apagar_dados_pessoais(id, eliminado_em=_gravar(em))
+
+    def _apagar_dados_pessoais(self, id: int, **marca: datetime) -> None:
+        """DD-89 e DD-120: todos os campos a nulo, contatos e telefones excluídos, a marca e a versão nova."""
         dos_contatos = select(Contato.id).where(Contato.paciente_id == id)
         self._s.execute(delete(Telefone).where(or_(Telefone.paciente_id == id, Telefone.contato_id.in_(dos_contatos))))
         self._s.execute(delete(Contato).where(Contato.paciente_id == id))
@@ -97,10 +113,35 @@ class RepositorioPacienteSQL:
         self._s.execute(
             update(Paciente)
             .where(Paciente.id == id)
-            .values(**apagados, cep_verificado=False, anulado_em=em.astimezone(UTC).replace(tzinfo=None),
-                    versao=Paciente.versao + 1),
+            .values(**apagados, **marca, cep_verificado=False, versao=Paciente.versao + 1),
             execution_options={"synchronize_session": False},
-        )  # fmt: skip
+        )
+
+    def encerrados(self) -> dict[int, date]:
+        aberto = aliased(PeriodoTratamento)  # outro nome: o de fora entra no JOIN e não pode ser correlacionado
+        sem_aberto = ~select(aberto.id).where(aberto.paciente_id == Paciente.id, aberto.evento_tipo.is_(None)).exists()
+        consulta = (
+            select(Paciente.id, func.max(PeriodoTratamento.evento_data))
+            .join(PeriodoTratamento, PeriodoTratamento.paciente_id == Paciente.id)
+            .where(Paciente.anulado_em.is_(None), Paciente.eliminado_em.is_(None), sem_aberto)
+            .group_by(Paciente.id)
+        )
+        return {pid: ultimo for pid, ultimo in self._s.execute(consulta) if ultimo is not None}
+
+    def aprovar_eliminacao(self, paciente_id: int, por: int, em: datetime) -> None:
+        self._s.add(EliminacaoCadastro(paciente_id=paciente_id, aprovada_em=_gravar(em), aprovada_por=por))
+        self._s.flush()
+
+    def aprovacoes_eliminacao(self) -> dict[int, tuple[datetime, int]]:
+        consulta = (
+            select(EliminacaoCadastro)
+            .join(Paciente, Paciente.id == EliminacaoCadastro.paciente_id)
+            .where(Paciente.eliminado_em.is_(None))
+        )
+        return {a.paciente_id: (a.aprovada_em.replace(tzinfo=UTC), a.aprovada_por) for a in self._s.scalars(consulta)}
+
+    def desfazer_aprovacao_eliminacao(self, paciente_id: int) -> None:
+        self._s.execute(delete(EliminacaoCadastro).where(EliminacaoCadastro.paciente_id == paciente_id))
 
     def definir_cep_verificado(self, id: int, verificado: bool) -> None:
         self._s.execute(
@@ -133,7 +174,7 @@ class RepositorioPacienteSQL:
             condicoes.append(Paciente.prontuario.like(f"{_escapar_like(prontuario)}%", escape="\\"))
         if numero is not None:  # só dígitos ASCII: o termo com acento nem chega às colunas ASCII de CPF e CNS
             condicoes += [Paciente.cpf.like(f"{numero}%"), Paciente.cns.like(f"{numero}%")]
-        consulta = select(Paciente).where(Paciente.anulado_em.is_(None))
+        consulta = select(Paciente).where(Paciente.anulado_em.is_(None), Paciente.eliminado_em.is_(None))
         if condicoes:
             consulta = consulta.where(or_(*condicoes))
         consulta = consulta.order_by(Paciente.nome, Paciente.id).offset(deslocamento).limit(limite)

@@ -1,4 +1,5 @@
-"""Operações do MOD-04 sujeitas à autorização (DDS §8.6, DEC-42) e o participante da anulação de cadastro (DEC-61).
+"""Operações do MOD-04 sujeitas à autorização (DDS §8.6, DEC-42), o participante da anulação de cadastro (DEC-61) e
+os documentos na eliminação do cadastro ao fim da guarda (DD-120).
 
 O descarte destrói a chave do documento e remove o arquivo (DD-04): a linha fica como registro, com o hash, e o
 documento deixa de ser legível também no backup, ao fim do horizonte de retenção do restic. A remoção do arquivo vem
@@ -8,8 +9,9 @@ ninguém mais decifra.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
+from datetime import datetime
 from functools import partial
 from typing import Any
 
@@ -124,6 +126,12 @@ class ParticipanteAnulacaoDocumentos:
         return ImpactoAnulacao({"documentos": len(vivos)} if vivos else {}, False, False)
 
     def descartar(self, uow: UnidadeDeTrabalho, contexto: Contexto, paciente_id: int, autorizacao: Autorizacao) -> None:
+        self.descartar_do_paciente(uow, contexto, paciente_id, autorizacao.autorizador_id)
+
+    def descartar_do_paciente(
+        self, uow: UnidadeDeTrabalho, contexto: Contexto, paciente_id: int, autorizador_id: int
+    ) -> None:
+        """Todos os documentos ainda não descartados e as ingestões em andamento, com um registro na trilha."""
         repo = uow.repositorio(RepositorioDocumentos)
         vivos = [d for d in repo.do_paciente(paciente_id) if d.descartado_em is None]
         for documento in vivos:
@@ -135,5 +143,21 @@ class ParticipanteAnulacaoDocumentos:
         if vivos:
             self._auditoria.registrar(
                 uow, contexto, DESCARTAR_DO_PACIENTE, "paciente", str(paciente_id), {"documentos": (len(vivos), 0)},
-                autorizador_id=autorizacao.autorizador_id,
+                autorizador_id=autorizador_id,
             )  # fmt: skip
+
+
+class DocumentosDoCadastroSQL:
+    """Implementa a porta DocumentosDoCadastro (DD-120): o último documento, para o marco da guarda, e o descarte dos
+    que restarem na eliminação, pelo mesmo caminho da anulação; a aprovação da administração é a autorização."""
+
+    def __init__(self, anulacao: ParticipanteAnulacaoDocumentos) -> None:
+        self._anulacao = anulacao
+
+    def ultimo_documento_em(self, uow: UnidadeDeTrabalho, paciente_ids: Sequence[int]) -> dict[int, datetime]:
+        return uow.repositorio(RepositorioDocumentos).ultimo_documento_em(paciente_ids) if paciente_ids else {}
+
+    def descartar_todos(
+        self, uow: UnidadeDeTrabalho, contexto: Contexto, paciente_id: int, autorizador_id: int
+    ) -> None:
+        self._anulacao.descartar_do_paciente(uow, contexto, paciente_id, autorizador_id)

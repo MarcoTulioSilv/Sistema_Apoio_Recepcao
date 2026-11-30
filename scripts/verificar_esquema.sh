@@ -87,6 +87,12 @@ espera_erro "worker: excluir auditoria" "$(sql_como sar_worker "$WORKER_SENHA" "
 espera_erro "worker: alterar hash do documento" "$(sql_como sar_worker "$WORKER_SENHA" "UPDATE documento SET hash_sha256=REPEAT('d',64)")" "denied"
 espera_valor "worker: fila com SKIP LOCKED" "$(sql_como sar_worker "$WORKER_SENHA" "START TRANSACTION;
      SELECT id FROM ingestao WHERE estado='recebida' ORDER BY criada_em LIMIT 1 FOR UPDATE SKIP LOCKED; COMMIT; SELECT 'ok'")" "ok"
+espera_erro "worker: anular paciente (DD-120 só elimina)" "$(sql_como sar_worker "$WORKER_SENHA" "UPDATE paciente SET anulado_em=NOW(6) WHERE id=$P2")" "denied"
+espera_erro "worker: alterar a criação do paciente" "$(sql_como sar_worker "$WORKER_SENHA" "UPDATE paciente SET criado_em=NOW(6) WHERE id=$P2")" "denied"
+espera_erro "worker: excluir paciente" "$(sql_como sar_worker "$WORKER_SENHA" "DELETE FROM paciente WHERE id=$P2")" "denied"
+espera_erro "sem nome só anulado ou eliminado (DD-120)" "$(sql_admin "UPDATE paciente SET nome=NULL WHERE id=$P2")" "ck_paciente__minimo"
+espera_valor "worker: eliminar ao fim da guarda (DD-120)" "$(sql_como sar_worker "$WORKER_SENHA" "UPDATE paciente
+     SET nome=NULL, prontuario=NULL, eliminado_em=NOW(6), versao=versao+1 WHERE id=$P2; SELECT ROW_COUNT()")" "1"
 espera_erro "expurgo: alterar paciente" "$(sql_como sar_expurgo "$EXPURGO_SENHA" "UPDATE paciente SET nome='x'")" "denied"
 espera_valor "expurgo: excluir auditoria" "$(sql_como sar_expurgo "$EXPURGO_SENHA" "DELETE FROM auditoria WHERE id=999999999; SELECT ROW_COUNT()")" "1"
 

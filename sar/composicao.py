@@ -26,6 +26,7 @@ from sar.modulo_01_acesso.pendencias import fontes as fontes_acesso
 from sar.modulo_01_acesso.senhas import Hasher
 from sar.modulo_01_acesso.servicos import (
     GerenciadorSessao,
+    LeituraNomesUsuarios,
     ServicoAuditoria,
     ServicoAutenticacao,
     ServicoAutorizacoes,
@@ -41,11 +42,13 @@ from sar.modulo_02_cadastro.contrato import (
     AnulacaoService,
     CepService,
     ContatoService,
+    EliminacaoService,
     EventoService,
     LeituraCadastro,
     PacienteService,
     RascunhoService,
 )
+from sar.modulo_02_cadastro.eliminacao import FonteCadastroFimGuarda, ServicoEliminacao
 from sar.modulo_02_cadastro.eventos import ExecutorCorrigirEvento, ExecutorRemoverEvento, ServicoEventos
 from sar.modulo_02_cadastro.pendencias import FONTES as FONTES_CADASTRO
 from sar.modulo_02_cadastro.pendencias import ServicoChecklist, ServicoMarcoRetencao
@@ -70,6 +73,7 @@ from sar.modulo_04_documentos.armazenamento import Cofre, Pastas, Quarentena
 from sar.modulo_04_documentos.contrato import DocumentoService, IngestaoService, LeituraDocumentos
 from sar.modulo_04_documentos.documentos import ServicoDocumentos
 from sar.modulo_04_documentos.executores import (
+    DocumentosDoCadastroSQL,
     ExecutorDesbloquearDocumento,
     ExecutorDescartarDocumento,
     ParticipanteAnulacaoDocumentos,
@@ -275,6 +279,7 @@ class Componentes:
     contatos: ContatoService
     eventos: EventoService
     anulacao: AnulacaoService
+    eliminacao: EliminacaoService
     rascunhos: RascunhoService
     cep: CepService
     fontes_pendencia: tuple[FontePendencia, ...]
@@ -340,10 +345,12 @@ def compor(
     pastas = pastas or pastas_do_ambiente()
     quarentena, cofre = Quarentena(pastas.quarentena, cifra), Cofre(pastas.cofre, cifra)
     marco_retencao = ServicoMarcoRetencao()
+    anulacao_documentos = ParticipanteAnulacaoDocumentos(auditoria, cofre, quarentena)
+    documentos_do_cadastro = DocumentosDoCadastroSQL(anulacao_documentos)
     participantes = [
         *PARTICIPANTES_ANULACAO,
         ParticipanteAnulacaoOperacao(auditoria, leitura_cadastro, parametros, relogio),
-        ParticipanteAnulacaoDocumentos(auditoria, cofre, quarentena),
+        anulacao_documentos,
     ]
     executores = dict(EXECUTORES_AUTORIZAVEIS)
     dos_modulos: list[ExecutorAutorizavel] = [
@@ -369,6 +376,7 @@ def compor(
         *fontes_acesso(executores),
         *FONTES_CADASTRO,
         FonteRascunhoProximoDoDescarte(parametros),
+        FonteCadastroFimGuarda(documentos_do_cadastro),
         *fontes_operacao(leitura_cadastro, parametros, EmissoesRegistradasSQL()),
         *fontes_documentos(ServicoChecklist(), marco_retencao, antimalware or antimalware_do_ambiente(2.0), parametros),
         *fontes_titular(leitura_cadastro, parametros),
@@ -392,6 +400,7 @@ def compor(
         contatos=ServicoContatos(executar, auditoria),
         eventos=ServicoEventos(executar, auditoria, autorizacoes, verificadores),
         anulacao=ServicoAnulacao(executar, autorizacoes, participantes),
+        eliminacao=ServicoEliminacao(executar, auditoria, documentos_do_cadastro, LeituraNomesUsuarios()),
         rascunhos=ServicoRascunhos(executar, auditoria, cifra, parametros),
         cep=ServicoCep(executar, referencias, cep),
         fontes_pendencia=fontes_pendencia,
@@ -476,8 +485,11 @@ def compor_agendamento(
     cifra = CifraAesGcm(chave_mestra)
     processador = ProcessadorIngestoes(executar, auditoria, parametros, Quarentena(pastas.quarentena, cifra),
                                        antimalware, cifra, relogio)  # fmt: skip
-    acervo = RotinasDocumentos(executar, auditoria, Cofre(pastas.cofre, cifra), antimalware, relogio)
+    cofre = Cofre(pastas.cofre, cifra)
+    acervo = RotinasDocumentos(executar, auditoria, cofre, antimalware, relogio)
     rascunhos = ServicoRascunhos(executar, auditoria, cifra, parametros)
+    anulacao_documentos = ParticipanteAnulacaoDocumentos(auditoria, cofre, Quarentena(pastas.quarentena, cifra))
+    eliminacao = ServicoEliminacao(executar, auditoria, DocumentosDoCadastroSQL(anulacao_documentos))
 
     def expiracao(_c: Contexto, _cursor: str | None, _s: float | None) -> ResultadoJob:
         return _itens(processador.expirar() + processador.limpar_quarentena())
@@ -500,6 +512,7 @@ def compor_agendamento(
     rotinas: dict[str, Rotina] = {
         "expiracao_ingestoes": expiracao,
         "descarte_rascunhos": lambda c, _cursor, _s: _itens(rascunhos.descartar_expirados(c)),
+        "eliminacao_cadastros": lambda c, _cursor, _s: _itens(eliminacao.executar_aprovados(c)),
         "orfaos_repositorio": lambda _c, _cursor, _s: _itens(acervo.remover_orfaos()),
         "verificacao_cadeia": cadeia,
         "idade_assinaturas": assinaturas,

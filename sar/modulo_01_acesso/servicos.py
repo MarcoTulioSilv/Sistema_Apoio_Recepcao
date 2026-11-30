@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 
@@ -565,6 +565,15 @@ def _resumo(u: DadosUsuario) -> UsuarioResumo:
         u.id, u.nome, u.login, Perfil(u.perfil), u.ativo, u.termo_ciencia_em, u.deve_trocar_senha, u.bloqueado_ate,
         u.versao,
     )  # fmt: skip
+
+
+class LeituraNomesUsuarios:
+    """Implementa o NomesUsuarios do contrato. Usuário nunca é excluído (RF-1005): todo id gravado tem nome."""
+
+    def nomes(self, uow: UnidadeDeTrabalho, usuario_ids: Sequence[int]) -> dict[int, str]:
+        repositorio = uow.repositorio(RepositorioUsuario)
+        achados = {i: repositorio.por_id(i) for i in dict.fromkeys(usuario_ids)}
+        return {i: u.nome for i, u in achados.items() if u is not None}
 
 
 class ServicoUsuarios:

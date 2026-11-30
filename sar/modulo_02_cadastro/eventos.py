@@ -36,7 +36,7 @@ def _paciente_do_periodo(uow: UnidadeDeTrabalho, periodo_id: int) -> tuple[Pacie
     if periodo is None:
         raise NaoEncontrado()
     paciente = repositorio.por_id(periodo.paciente_id, travar=True)
-    if paciente is None or paciente.anulado_em is not None:
+    if paciente is None or paciente.fora_de_uso:
         raise NaoEncontrado()
     return paciente, periodo
 
@@ -211,7 +211,7 @@ class ServicoEventos:
         def operacao(uow: UnidadeDeTrabalho) -> None:
             repositorio = uow.repositorio(RepositorioPaciente)
             paciente = repositorio.por_id(paciente_id, travar=True)
-            if paciente is None or paciente.anulado_em is not None:
+            if paciente is None or paciente.fora_de_uso:
                 raise NaoEncontrado()
             periodos = repositorio.periodos(paciente_id)
             obito = next((p.evento_data for p in periodos if p.evento_tipo == TipoEvento.OBITO.value), None)

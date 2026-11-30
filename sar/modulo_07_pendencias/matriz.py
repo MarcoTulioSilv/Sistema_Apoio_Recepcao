@@ -1,7 +1,8 @@
 """Matriz de pendências por perfil (ERS §3.2.13, DDS §11.1): a fonte única de quem vê cada linha, com que prioridade.
 
 DD-55: um teste lê a tabela da ERS e a do DDS e compara com esta; divergência é falha. A ordem é a da matriz, e o
-número de cada linha é o do DDS §11.1. A linha 20 foi retirada pela DEC-74 e o número não é reaproveitado.
+número de cada linha é o do DDS §11.1. A linha 20 foi retirada pela DEC-74 e o número não é reaproveitado; a 21 veio
+com a eliminação do cadastro ao fim da guarda (DD-120).
 """
 
 from __future__ import annotations
@@ -51,6 +52,7 @@ MATRIZ: tuple[LinhaMatriz, ...] = (
     _linha(17, "job_atrasado", "Job agendado que não rodou no horário", {T}, U, de_paciente=False),
     _linha(18, "antimalware_desatualizado", "Assinaturas do antimalware desatualizadas", {T}, U, de_paciente=False),
     _linha(19, "disco_acima_do_limite", "Ocupação de disco acima do limite", {T}, AL, de_paciente=False),
+    _linha(21, "cadastro_fim_guarda", "Cadastro ao fim da guarda legal", {A}, N),
 )
 
 POR_CODIGO: dict[str, LinhaMatriz] = {linha.codigo: linha for linha in MATRIZ}

@@ -13,6 +13,7 @@ from datetime import date
 from enum import Enum
 
 from sar.modulo_02_cadastro.contrato import (
+    ANOS_GUARDA,
     PARENTESCOS,
     DadosPaciente,
     Situacao,
@@ -314,3 +315,23 @@ def validar_evento(
     if limpo is not None and tipo not in EVENTOS_COM_LOCAL:
         raise RegraViolada("evento.local_nao_se_aplica")
     return limpo
+
+
+# ------------------------------------------------------------------ guarda do cadastro (DD-01, DD-120)
+def somar_anos(dia: date, anos: int) -> date:
+    """29 de fevereiro vira 28 no ano sem o dia (a mesma conta do prazo dos documentos, DD-01)."""
+    try:
+        return dia.replace(year=dia.year + anos)
+    except ValueError:
+        return dia.replace(year=dia.year + anos, day=28)
+
+
+def marco_da_guarda(ultimo_evento: date, ultimo_documento: date | None) -> date:
+    """O último registro (Lei nº 13.787/2018, art. 6º): o evento de saída mais recente ou o último documento
+    incorporado, o que vier depois. Só existe sem período aberto; quem chama já conferiu."""
+    return max(ultimo_evento, ultimo_documento) if ultimo_documento is not None else ultimo_evento
+
+
+def prazo_da_guarda(ultimo_evento: date, ultimo_documento: date | None) -> date:
+    """Vinte anos depois do último registro. Vencido (prazo até hoje), o cadastro pode ser eliminado (DD-120)."""
+    return somar_anos(marco_da_guarda(ultimo_evento, ultimo_documento), ANOS_GUARDA)

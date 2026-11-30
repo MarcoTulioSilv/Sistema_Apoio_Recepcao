@@ -37,8 +37,12 @@ class Paciente(Base):
         CheckConstraint("cpf REGEXP '^[0-9]{11}$'", name="cpf"),
         CheckConstraint("cns REGEXP '^[0-9]{15}$'", name="cns"),
         CheckConstraint("cep REGEXP '^[0-9]{8}$'", name="cep"),
-        # DD-89: só o anulado fica sem prontuário e nome; o mínimo da P-03 vale para os demais (0005)
-        CheckConstraint("(prontuario IS NOT NULL AND nome IS NOT NULL) OR anulado_em IS NOT NULL", name="minimo"),
+        # DD-89 e DD-120: só o anulado e o eliminado ficam sem prontuário e nome; o mínimo da P-03 vale para os
+        # demais (0005, 0010)
+        CheckConstraint(
+            "(prontuario IS NOT NULL AND nome IS NOT NULL) OR anulado_em IS NOT NULL OR eliminado_em IS NOT NULL",
+            name="minimo",
+        ),
         Index("ix_paciente__nome", "nome"),
         Index("ix_paciente__nascimento", "data_nascimento"),
     )
@@ -62,6 +66,7 @@ class Paciente(Base):
     cep: Mapped[str | None] = mapped_column(_ascii(8))
     cep_verificado: Mapped[bool] = mapped_column(server_default="0")
     anulado_em: Mapped[datetime | None] = mapped_column(INSTANTE)
+    eliminado_em: Mapped[datetime | None] = mapped_column(INSTANTE)  # DD-120, 0010
     criado_em: Mapped[datetime] = mapped_column(INSTANTE)
     versao: Mapped[int] = mapped_column(mysql.INTEGER(unsigned=True), server_default="1")
 
@@ -159,3 +164,16 @@ class RascunhoCadastro(Base):
     nonce: Mapped[bytes] = mapped_column(mysql.BINARY(12))
     criado_em: Mapped[datetime] = mapped_column(INSTANTE)
     atualizado_em: Mapped[datetime] = mapped_column(INSTANTE)
+
+
+class EliminacaoCadastro(Base):
+    """A aprovação da administração para eliminar o cadastro ao fim da guarda (DD-120, 0010). O job elimina na
+    execução seguinte; a linha fica como registro de quem aprovou."""
+
+    __tablename__ = "eliminacao_cadastro"
+
+    paciente_id: Mapped[int] = mapped_column(BIGINT, _paciente("eliminacao_cadastro"), primary_key=True)
+    aprovada_em: Mapped[datetime] = mapped_column(INSTANTE)
+    aprovada_por: Mapped[int] = mapped_column(
+        BIGINT, ForeignKey("usuario.id", name="fk_eliminacao_cadastro__aprovada_por")
+    )

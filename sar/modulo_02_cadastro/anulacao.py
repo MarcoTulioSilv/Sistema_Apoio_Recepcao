@@ -24,7 +24,7 @@ NOMES_CONTAGEM = {
 
 def _vivo(uow: UnidadeDeTrabalho, paciente_id: int, travar: bool = False) -> PacienteGravado:
     paciente = uow.repositorio(RepositorioPaciente).por_id(paciente_id, travar=travar)
-    if paciente is None or paciente.anulado_em is not None:
+    if paciente is None or paciente.fora_de_uso:
         raise NaoEncontrado()
     return paciente
 
@@ -67,14 +67,14 @@ class ExecutorAnularPaciente:
 
     def descrever(self, uow: UnidadeDeTrabalho, parametros: Mapping[str, Any]) -> str:
         paciente = uow.repositorio(RepositorioPaciente).por_id(int(parametros["paciente_id"]))
-        if paciente is None or paciente.anulado_em is not None:
+        if paciente is None or paciente.fora_de_uso:
             return "Anular cadastro já anulado ou inexistente"
         impacto = descrever_impacto(somar(uow, self._participantes, paciente.id))
         return f"Anular o cadastro do prontuário {paciente.campos.prontuario} ({paciente.campos.nome}). {impacto}"
 
     def versao_atual(self, uow: UnidadeDeTrabalho, entidade_id: str) -> int | None:
         paciente = uow.repositorio(RepositorioPaciente).por_id(int(entidade_id))
-        return paciente.versao if paciente is not None and paciente.anulado_em is None else None
+        return paciente.versao if paciente is not None and not paciente.fora_de_uso else None
 
     def executar(
         self, uow: UnidadeDeTrabalho, autor: Contexto, autorizacao: Autorizacao, parametros: Mapping[str, Any]

@@ -112,6 +112,7 @@ ZERAR_CADASTRO = (
     "DELETE FROM rascunho_cadastro",
     "DELETE FROM emissao_documento",
     "DELETE FROM requisicao_titular",
+    "DELETE FROM eliminacao_cadastro",
     "DELETE FROM paciente",
     "DELETE FROM convenio",
 )

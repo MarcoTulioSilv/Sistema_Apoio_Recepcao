@@ -223,8 +223,8 @@ class PacienteService(Protocol):
 
     def buscar(self, contexto: Contexto, termo: str) -> list[Identificacao]:
         """Pelo nome (contém, sem caixa e acento), pelo começo do prontuário, ou pelo começo do CPF ou do CNS (a
-        partir de 3 dígitos, com ou sem pontuação). Termo com menos de 2 caracteres não busca. Anulados nunca
-        aparecem."""
+        partir de 3 dígitos, com ou sem pontuação). Termo com menos de 2 caracteres não busca. Anulados e
+        eliminados ao fim da guarda nunca aparecem."""
         ...
 
     def listar(
@@ -355,6 +355,46 @@ class AnulacaoService(Protocol):
         ...
 
 
+APROVAR_ELIMINACAO = "cadastro.paciente.aprovar_eliminacao"  # DD-120, só a administração
+ELIMINAR_FIM_GUARDA = "cadastro.paciente.eliminar_fim_guarda"  # DD-120, só o job (contexto de sistema)
+ANOS_GUARDA = 20  # Lei nº 13.787/2018: cadastro, frequência e sessões acompanham o prontuário (ERS §3.4.4)
+
+
+@dataclass(frozen=True, slots=True)
+class CadastroFimGuarda:
+    """Um cadastro cuja guarda venceu (DD-120): à espera da aprovação da administração, ou aprovado e à espera da
+    próxima execução do job."""
+
+    paciente_id: int
+    nome: str
+    prontuario: str
+    ultimo_registro: date  # o marco: o evento mais recente ou o último documento incorporado (DD-01)
+    origem: TipoEvento | None  # o evento que deu o marco; None quando foi o último documento
+    prazo: date  # o marco mais os vinte anos
+    aprovada_em: datetime | None
+    aprovada_por: int | None
+    aprovada_por_nome: str | None = None
+
+
+class EliminacaoService(Protocol):
+    """Eliminação do cadastro ao fim da guarda (DD-120): a administração aprova; o job elimina na execução seguinte."""
+
+    def vencidos(self, contexto: Contexto) -> list[CadastroFimGuarda]:
+        """Os cadastros com a guarda vencida e ainda não eliminados, do prazo mais antigo ao mais novo. Auditado com
+        a quantidade."""
+        ...
+
+    def aprovar(self, contexto: Contexto, paciente_ids: Sequence[int]) -> int:
+        """Aprova a eliminação dos informados, conferindo de novo que a guarda venceu e que ainda não foram
+        aprovados; devolve quantos foram aprovados. RegraViolada("eliminacao.nao_vencido") se algum não venceu."""
+        ...
+
+    def executar_aprovados(self, contexto: Contexto) -> int:
+        """Só o job: elimina os aprovados que continuam vencidos e desfaz a aprovação de quem voltou ao tratamento.
+        Devolve quantos foram eliminados."""
+        ...
+
+
 @dataclass(frozen=True, slots=True)
 class EnderecoSugerido:
     """O que a consulta do CEP devolve para preencher a ficha; a pessoa confere e completa."""
@@ -455,7 +495,8 @@ class PacienteRelatorio:
 
 
 class LeituraCadastro(Protocol):
-    """Para os outros módulos, na unidade de trabalho deles (DDS §6.7). Paciente anulado não existe aqui."""
+    """Para os outros módulos, na unidade de trabalho deles (DDS §6.7). Paciente anulado não existe aqui; o eliminado
+    ao fim da guarda existe, com a identificação neutra e sem dado pessoal, para as contagens antigas (DD-120)."""
 
     def identificacao(self, uow: UnidadeDeTrabalho, paciente_id: int) -> Identificacao | None: ...
 

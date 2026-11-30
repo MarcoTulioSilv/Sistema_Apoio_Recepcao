@@ -21,7 +21,9 @@ from sar.modulo_02_cadastro.regras import (
     idade,
     normalizar,
     pendencias,
+    prazo_da_guarda,
     situacao,
+    somar_anos,
     validar_cobertura,
     validar_contato,
     validar_evento,
@@ -279,3 +281,14 @@ def test_regras_do_evento() -> None:
 )
 def test_cep_generico_e_o_unico_do_municipio(cep: str | None, esperado: bool) -> None:
     assert cep_generico(cep) is esperado
+
+
+# ------------------------------------------------------------------ guarda do cadastro (DD-01, DD-120)
+@pytest.mark.requisito("RF-112", "DD-120", "DD-01")
+def test_prazo_da_guarda_conta_vinte_anos_do_ultimo_registro() -> None:
+    assert prazo_da_guarda(date(2026, 10, 20), None) == date(2046, 10, 20)
+    assert prazo_da_guarda(date(2026, 10, 20), date(2027, 3, 5)) == date(2047, 3, 5)  # documento depois do evento
+    assert prazo_da_guarda(date(2026, 10, 20), date(2025, 1, 1)) == date(2046, 10, 20)  # documento antes não conta
+    assert prazo_da_guarda(date(2028, 2, 29), None) == date(2048, 2, 29)
+    assert prazo_da_guarda(date(2028, 2, 29), date(2028, 2, 29)) == date(2048, 2, 29)
+    assert somar_anos(date(2028, 2, 29), 1) == date(2029, 2, 28)  # ano sem o dia

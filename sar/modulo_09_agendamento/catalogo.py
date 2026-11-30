@@ -18,6 +18,7 @@ CONSUMIDOR_FILA = "consumidor_fila"
 BACKUP = "backup"
 COPIA_PENDRIVE = "copia_pendrive"
 OCUPACAO_DISCO = "ocupacao_disco"
+ELIMINACAO_CADASTROS = "eliminacao_cadastros"  # DD-120
 
 CATALOGO: tuple[Job, ...] = (
     Job(CONSUMIDOR_FILA, "Consumidor da fila de ingestão", "MOD-04",
@@ -26,6 +27,8 @@ CATALOGO: tuple[Job, ...] = (
         Intervalo(15), False, H, True, True),
     Job("descarte_rascunhos", "Descarte de rascunhos vencidos", "MOD-02",
         Diaria(20, 30), False, 2 * D, True, True),
+    Job(ELIMINACAO_CADASTROS, "Eliminação dos cadastros aprovados ao fim da guarda", "MOD-02",
+        Diaria(20, 45), False, 2 * D, True, True),
     Job("orfaos_repositorio", "Varredura de arquivos órfãos no repositório", "MOD-04",
         Diaria(2, 10), True, 2 * D, False, True),
     Job("verificacao_cadeia", "Verificação da cadeia de auditoria e registro da âncora", "MOD-01",

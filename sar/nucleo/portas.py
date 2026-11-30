@@ -131,6 +131,22 @@ class FonteMarcoRetencao(Protocol):
     def marco(self, uow: UnidadeDeTrabalho, paciente_id: int) -> MarcoRetencao: ...
 
 
+# ------------------------------------------------------------------ MOD-02: eliminação do cadastro (DD-120)
+class DocumentosDoCadastro(Protocol):
+    """Implementada pelo MOD-04 para a eliminação do cadastro ao fim da guarda, que o MOD-02 conduz."""
+
+    def ultimo_documento_em(self, uow: UnidadeDeTrabalho, paciente_ids: Sequence[int]) -> dict[int, datetime]:
+        """O instante do último documento incorporado de cada paciente, que também conta no marco da guarda (DD-01)."""
+        ...
+
+    def descartar_todos(
+        self, uow: UnidadeDeTrabalho, contexto: Contexto, paciente_id: int, autorizador_id: int
+    ) -> None:
+        """Descarta os documentos que restarem como na DD-04 (chave e arquivo; o registro fica) e cancela as
+        ingestões em andamento. A aprovação da eliminação pela administração é a autorização (DEC-42)."""
+        ...
+
+
 # ------------------------------------------------------------------ MOD-04: checklist de cadastro (RF-706)
 @dataclass(frozen=True, slots=True)
 class ExigenciaChecklist:

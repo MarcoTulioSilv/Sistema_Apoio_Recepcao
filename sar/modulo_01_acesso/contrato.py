@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from enum import Enum
@@ -209,6 +209,13 @@ class AuditService(Protocol):
         """Sistema. Apaga a trilha com mais de 5 anos (DEC-45) e grava o ponto de corte (RNF-628). Devolve
         quantos registros saíram."""
         ...
+
+
+class NomesUsuarios(Protocol):
+    """Os nomes de quem decidiu algo, para as telas dos outros módulos (por exemplo, quem aprovou a eliminação de um
+    cadastro, DD-120), na unidade de trabalho de quem chama. Só o nome: nunca login, perfil nem situação."""
+
+    def nomes(self, uow: UnidadeDeTrabalho, usuario_ids: Sequence[int]) -> dict[int, str]: ...
 
 
 class AuthService(Protocol):

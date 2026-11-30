@@ -47,7 +47,7 @@ def matriz_do_dds() -> list[tuple[int, frozenset[Perfil], str]]:
 @pytest.mark.requisito("DD-55", "RF-1010", "CT-PEN-01")
 def test_matriz_do_codigo_e_a_da_ers() -> None:
     da_ers = matriz_da_ers()
-    assert len(da_ers) == 19  # o parser leu a tabela inteira
+    assert len(da_ers) == 20  # o parser leu a tabela inteira
     assert [linha.perfis for linha in MATRIZ] == da_ers
 
 

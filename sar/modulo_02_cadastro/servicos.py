@@ -108,8 +108,14 @@ def dados_de(campos: CamposPaciente) -> DadosPaciente:
     return DadosPaciente(**valores)
 
 
+NOME_ELIMINADO = "Cadastro eliminado ao fim da guarda"
+
+
 def _identificacao(p: PacienteGravado) -> Identificacao:
-    """Só de paciente vivo: o anulado não tem mais nome nem prontuário (DD-89), e quem chama já o filtrou."""
+    """O anulado não tem mais nome nem prontuário (DD-89), e quem chama já o filtrou. O eliminado ao fim da guarda
+    continua respondendo, para as contagens antigas não mudarem, mas sem dado pessoal (DD-120)."""
+    if p.eliminado_em is not None:
+        return Identificacao(p.id, NOME_ELIMINADO, "—", None, None)
     c = p.campos
     if c.nome is None or c.prontuario is None:
         raise RuntimeError("paciente anulado não tem identificação")
@@ -413,7 +419,7 @@ class ServicoPacientes:
         def operacao(uow: UnidadeDeTrabalho) -> int:
             repositorio = uow.repositorio(RepositorioPaciente)
             atual = repositorio.por_id(paciente_id, travar=True)
-            if atual is None or atual.anulado_em is not None:
+            if atual is None or atual.fora_de_uso:
                 raise NaoEncontrado()
             if atual.versao != versao:
                 raise ConflitoDeVersao(None, None)
@@ -567,7 +573,7 @@ class ServicoPacientes:
     def verificar_cep(self, contexto: Contexto, paciente_id: int) -> bool:
         GUARDA.exigir(contexto, "cadastro.paciente.atualizar")
         paciente = self._executar(lambda uow: uow.repositorio(RepositorioPaciente).por_id(paciente_id))
-        if paciente is None or paciente.anulado_em is not None:
+        if paciente is None or paciente.fora_de_uso:
             raise NaoEncontrado()
         cep = paciente.campos.cep
         if cep is None:
@@ -618,7 +624,7 @@ class ServicoPacientes:
         def operacao(uow: UnidadeDeTrabalho) -> None:
             repositorio = uow.repositorio(RepositorioPaciente)
             par = [repositorio.por_id(i) for i in (paciente_id, outro_id)]
-            if any(p is None or p.anulado_em is not None for p in par) or paciente_id == outro_id:
+            if any(p is None or p.fora_de_uso for p in par) or paciente_id == outro_id:
                 raise NaoEncontrado()
             a, b = (p for p in par if p is not None)
             if _triade(a.campos) is None or _triade(a.campos) != _triade(b.campos):
@@ -701,7 +707,7 @@ class ServicoPacientes:
         def operacao(uow: UnidadeDeTrabalho) -> Ficha:
             repositorio = uow.repositorio(RepositorioPaciente)
             paciente = repositorio.por_id(paciente_id)
-            if paciente is None or paciente.anulado_em is not None:
+            if paciente is None or paciente.fora_de_uso:
                 raise NaoEncontrado()
             self._auditoria.registrar(
                 uow, contexto, "cadastro.paciente.ver_ficha", "paciente", str(paciente_id)
@@ -783,7 +789,7 @@ def _evento(p: PeriodoGravado) -> TipoEvento | None:
 def _paciente_vivo(repositorio: RepositorioPaciente, paciente_id: int) -> PacienteGravado:
     """Trava o agregado; NaoEncontrado se não existir ou estiver anulado."""
     paciente = repositorio.por_id(paciente_id, travar=True)
-    if paciente is None or paciente.anulado_em is not None:
+    if paciente is None or paciente.fora_de_uso:
         raise NaoEncontrado()
     return paciente
 
@@ -1045,7 +1051,8 @@ class ServicoLeituraCadastro:
             ))  # fmt: skip
         pacientes = [
             PacienteRelatorio(
-                g.id, g.campos.nome or "", g.campos.prontuario or "", Sexo(g.campos.sexo) if g.campos.sexo else None,
+                g.id, NOME_ELIMINADO if g.eliminado_em else g.campos.nome or "", g.campos.prontuario or "—",
+                Sexo(g.campos.sexo) if g.campos.sexo else None,
                 g.campos.data_nascimento, g.campos.municipio, tuple(por_paciente.get(g.id, ())),
             )
             for g in repositorio.vivos(None)

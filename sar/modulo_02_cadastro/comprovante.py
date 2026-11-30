@@ -48,7 +48,7 @@ def manipulador_comprovante(
         repositorio = uow.repositorio(RepositorioPaciente)
         periodo = repositorio.periodo(periodo_id)
         paciente = repositorio.por_id(evento.paciente_id, travar=True)
-        if periodo is None or periodo.paciente_id != evento.paciente_id or paciente is None or paciente.anulado_em:
+        if periodo is None or periodo.paciente_id != evento.paciente_id or paciente is None or paciente.fora_de_uso:
             log.warning(OPERACAO, extra={"resultado": "periodo_de_outro_paciente"})
             return
         if periodo.evento_tipo is None or DOCUMENTO_DO_EVENTO[periodo.evento_tipo] != evento.tipo:

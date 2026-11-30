@@ -42,7 +42,7 @@ def _intervalo(texto: str) -> timedelta:
 @pytest.mark.requisito("DD-61", "CT-JOB-01")
 def test_catalogo_do_codigo_e_o_do_dds() -> None:
     do_dds = linhas_do_dds()
-    assert len(do_dds) == len(CATALOGO) == 12
+    assert len(do_dds) == len(CATALOGO) == 13
     for job, (nome, modulo, quando, intervalo, perdeu, manual) in zip(CATALOGO, do_dds, strict=True):
         assert job.rotulo == re.sub(r" \([^)]*\)$", "", nome), job.nome  # sem o comentário entre parênteses
         assert job.pesado == ("(pesada" in nome), job.nome
