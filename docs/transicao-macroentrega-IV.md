@@ -125,6 +125,11 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   job diário `eliminacao_cadastros` (20h45) elimina na execução seguinte, conferindo o prazo de novo, e desfaz a
   aprovação se o paciente voltou. Saem os dados pessoais, contatos, telefones e documentos restantes; períodos, eventos
   e presenças ficam, sem identificação. Migração 0010; o `sar_worker` ganhou UPDATE só nas colunas pessoais do paciente.
+  **Relatórios de cadastro por período** (pedido da homologação, 30/11/2026; DEC-78, DD-121, CT-REL-04): cidade,
+  convênio, faixa etária e sexo contam, uma vez cada, os pacientes em tratamento em algum dia do período (padrão: o mês
+  corrente até hoje), sem data de referência nem modo do convênio; a faixa etária traz a média de idade; o seletor de
+  período ganhou "Últimos 7 dias" e "Desde a implantação", que mostra todos os que já passaram pelo sistema. A ocupação
+  por escala continua numa data.
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -280,10 +285,10 @@ confirmado (Brother DCP-1610NW); webcam disponível na estação (USB, 1280×720
 
 | Família | Último | Família | Último |
 |---|---|---|---|
-| RF | RF-1011 (e RF-922 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-77 |
+| RF | RF-1011 (e RF-922 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-78 |
 | RNF | RNF-628 | AD | AD-27 |
-| SEG | SEG-31 | DD | DD-120 |
+| SEG | SEG-31 | DD | DD-121 |
 | QAS | QAS-15 | P (pontos validados) | P-29 |
 | INV | INV-15 | R (riscos) | R-43 |
 | MOD | MOD-11 | DOC | DOC-07 |
-| CT (casos de teste) | por área: CT-FRQ-10, CT-AUD-06, CT-ACE-07, CT-CAD-08, CT-DOC-14, CT-EMI-03, CT-REL-03, CT-MIG-05, CT-PEN-05, CT-JOB-07 | PJ | PJ-08 |
+| CT (casos de teste) | por área: CT-FRQ-10, CT-AUD-06, CT-ACE-07, CT-CAD-08, CT-DOC-14, CT-EMI-03, CT-REL-04, CT-MIG-05, CT-PEN-05, CT-JOB-07 | PJ | PJ-08 |

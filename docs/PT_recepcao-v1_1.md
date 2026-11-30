@@ -172,6 +172,7 @@ hora, sem depender do relógio da máquina.
 | CT-REL-01 | Relatório mensal bloqueado com sessão pendente, com a lista do que falta | RF-913 |
 | CT-REL-02 | Tela, PDF e XLSX com as mesmas colunas e marcas | RF-912, DD-44 |
 | CT-REL-03 | Nome iniciando com `=`, `+`, `-` ou `@` sai como texto no XLSX | DD-45 |
+| CT-REL-04 | Relatórios de cadastro por período: cada paciente uma vez, inclusive com dois períodos no intervalo; idade no último dia em tratamento e a média de idade; atalhos "Últimos 7 dias" e "Desde a implantação" | DEC-78, DD-121 |
 
 ### 4.7 Migração
 

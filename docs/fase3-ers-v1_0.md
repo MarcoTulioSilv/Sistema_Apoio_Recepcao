@@ -380,23 +380,24 @@ de documento real de paciente editado por cima (RNF-903).
 |---|---|---|---|
 | RF-901 | Permitir seleção de período em todos os relatórios | T | B1.1 |
 | RF-902 | Entrada de pacientes por período | T | B1.1 |
-| RF-903 | Pacientes por cidade | T | B1.1 |
+| RF-903 | Pacientes por cidade, entre os que estiveram em tratamento em algum dia do período escolhido | T | B1.1, período por **V4** — DEC-78 |
 | RF-904 | Eventos ocorridos por período, filtrados por categoria | T | B1.1 |
-| RF-905 | Pacientes por convênio, em dois modos: situação no momento, ou cobertura vigente num período escolhido | T | B1.1 |
+| RF-905 | Pacientes por convênio, pela cobertura vigente em algum dia do período escolhido | T | B1.1, um modo só por **V4** — DEC-78 |
 | RF-906 | Frequência mensal por paciente, comparando sessões previstas, realizadas, ausências e extras | T | B1.1 |
 | RF-907 | Exibir, em todo relatório de série histórica, a data em que a série começa | T | B1.1 |
 | RF-908 | Ocupação por escala | T | B1.1 |
 | RF-909 | Exibir na tela inicial um lembrete dos aniversariantes do dia | D | B1.1 |
-| RF-910 | Pacientes por faixa etária, em faixas de dez anos: 0–9, 10–19, 20–29, 30–39, 40–49, 50–59, 60–69, 70–79, 80–89, 90–99 e 100 ou mais | T | B1.1, valores por **V4** — DEC-49 |
-| RF-911 | Pacientes por sexo | T | B1.1 |
+| RF-910 | Pacientes por faixa etária, em faixas de dez anos: 0–9, 10–19, 20–29, 30–39, 40–49, 50–59, 60–69, 70–79, 80–89, 90–99 e 100 ou mais, entre os que estiveram em tratamento no período escolhido, com a média de idade | T | B1.1, valores por **V4** — DEC-49; período e média por **V4** — DEC-78 |
+| RF-911 | Pacientes por sexo, entre os que estiveram em tratamento no período escolhido | T | B1.1, período por **V4** — DEC-78 |
 | RF-912 | Baixar qualquer relatório em PDF e em XLSX, contendo apenas as colunas do relatório escolhido | T | B1.1 [R] — ND-94 |
 | RF-913 | Bloquear a emissão do relatório mensal de frequência enquanto houver sessão não confirmada no mês, informando quantas faltam e quais | T | **E01** — modelo de domínio |
 | RF-914 | Sinalizar, nos demais relatórios que usam frequência com recorte livre de período, a existência de sessões não confirmadas no intervalo | T | **E01** — modelo de domínio |
 | RF-915 | Marcar o mês como alterado após o fechamento, com data, responsável e motivo, exibindo essa marca em todo relatório de frequência que inclua aquele período | T | **E01** — modelo de domínio; **V4** — DEC-69 |
 | RF-916 | Balanço mensal por paciente: sessões previstas, realizadas, ausências não compensadas, reposições e extras definitivas | T | **E01** — modelo de domínio |
 
-**Notas.** A faixa etária é calculada na data de referência do relatório (RF-910); as faixas são
-configuração (RF-1206). Todo relatório de série histórica informa que a série começa na implantação
+**Notas.** Nos relatórios de cadastro (RF-903, RF-905, RF-910 e RF-911), cada paciente em tratamento em algum dia
+do período conta uma vez; a idade é a do último dia em tratamento dentro do período, e a média é a dos que têm a data
+de nascimento (DEC-78). As faixas são configuração (RF-1206). Todo relatório de série histórica informa que a série começa na implantação
 (RF-907, RN-05). O relatório mensal de frequência só existe quando o mês está completo (RF-913).
 Relatórios agregados são tratados como dado pessoal, sem supressão de células (DEC-44).
 
@@ -992,6 +993,7 @@ Detalhamentos que não mudam o escopo aprovado, mas mudam texto de requisito ou 
 | RF-806, RF-807 | Removidos: o sistema não emite a carta de recusa (DOC-05) nem o termo de interrupção (DOC-06) | DEC-76 |
 | RF-801, RF-808, §3.2.8 | Documentos emitidos: DOC-01 a DOC-04, DOC-07 e crachá; DOC-01 em lista só com os campos preenchidos; data de nascimento no crachá; modelos a partir dos formulários em branco da clínica | DEC-76 |
 | RF-112, §3.4.4, §3.2.13 | Eliminação dos dados pessoais do cadastro ao fim da guarda, aprovada pela administração e executada pela rotina diária; pendência nova para a administração | DEC-77 |
+| RF-903, RF-905, RF-910, RF-911 | Relatórios de cadastro por período, em vez de data de referência; convênio só pela cobertura no período; média de idade na faixa etária | DEC-78 |
 
 ## Apêndice B — Decisões registradas após a Fase 2
 
@@ -1036,6 +1038,7 @@ As decisões DEC-01 a DEC-40 estão nos documentos das Fases 0 a 2. As posterior
 | DEC-75 | Uma cobertura por período de tratamento. Nova cobertura só no primeiro registro do período; para trocar, o período anterior é encerrado pelo evento e um novo é aberto com a cobertura nova (decidido em 27/10/2026, depois de o uso mostrar vigências acumuladas no mesmo período) |
 | DEC-76 | Emissão com os formulários da clínica (decidido em 04/11/2026, ao montar os modelos). O sistema deixa de emitir a carta de recusa (DOC-05) e o termo de interrupção (DOC-06), que seguem como formulários próprios preenchidos à mão e voltam assinados pela digitalização; saem a RF-806 e a RF-807. A ficha (DOC-01) sai em lista, só com os campos preenchidos. O crachá traz a data de nascimento, como o crachá em uso. Os modelos partem dos formulários em branco da clínica, nunca de cópia preenchida |
 | DEC-77 | Eliminação do cadastro ao fim da guarda (decidido em 30/11/2026, na homologação). Vencidos os vinte anos do último registro, o cadastro aparece como pendência da administração, com a explicação do fim da guarda legal. A administração aprova, e a rotina diária elimina na execução seguinte: apaga os dados pessoais, os contatos, os telefones e os documentos que restarem, e mantém períodos, eventos e frequência ligados a um cadastro sem identificação, para as contagens antigas não mudarem. Se o paciente voltar ao tratamento antes da execução, a aprovação é desfeita. É, ao lado da anulação do cadastro criado por engano (RF-1008), o único caso de exclusão de dado do paciente |
+| DEC-78 | Relatórios de cadastro por período (decidido em 30/11/2026, na homologação). Cidade, convênio, faixa etária e sexo deixam a data de referência: contam, uma vez cada, os pacientes em tratamento em algum dia do período escolhido, com o mês corrente até hoje como padrão. O convênio fica só com a cobertura vigente no período. A faixa etária conta a idade no último dia em tratamento dentro do período e traz a média de idade. O seletor de período ganha os atalhos "Últimos 7 dias" e "Desde a implantação", este para ver todos os que já passaram pelo sistema. A ocupação por escala continua numa data de referência |
 
 ## Apêndice C — Rastreabilidade
 
