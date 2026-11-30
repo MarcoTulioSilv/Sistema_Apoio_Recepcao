@@ -227,6 +227,7 @@ cifrado (RNF-618). A rede é de uso exclusivo dos funcionários da clínica — 
 | RF-109 | Manter uma lista de pendências de cadastro, mostrando quais pacientes têm dado faltante, CEP não verificado ou documento ausente | T | B1.1, **V4** — DEC-58 |
 | RF-110 | Registrar o sexo do paciente | T | B1.1 |
 | RF-111 | Registrar a naturalidade, com município e unidade da federação | T | B1.1 |
+| RF-112 | Eliminar os dados pessoais do cadastro ao fim da guarda (vinte anos a contar do último registro), só depois da aprovação da administração; períodos, eventos e frequência ficam, sem identificação, e as contagens antigas não mudam | T | **V4** — DEC-77 |
 | RF-919 | Guardar automaticamente o preenchimento em andamento como rascunho, vinculado ao usuário, e retomá-lo quando ele voltar ao cadastro | T | **E01** — casos de uso |
 | RF-920 | Descartar rascunhos automaticamente após prazo configurável, avisando antes, e permitir descarte manual | T | **E01** — casos de uso |
 
@@ -471,9 +472,10 @@ Referenciada por RF-1010. Cada linha é uma pendência; cada coluna, o perfil qu
 | **Job agendado que não rodou no horário** | — | — | — | ✓ | — |
 | **Assinaturas do antimalware desatualizadas (SEG-21)** | — | — | — | ✓ | — |
 | **Ocupação de disco acima do limite (RNF-621)** | — | — | — | ✓ | — |
+| **Cadastro ao fim da guarda legal (RF-112)** | — | ✓ | — | — | — |
 
 A coluna da administração nas linhas operacionais decorre da definição do perfil: "tudo da
-recepção" (§1.5). As linhas em negrito foram acrescentadas por DEC-48; as seis seguintes, por DEC-70. A âncora mensal da cadeia de auditoria, acrescentada por DEC-72, saiu da matriz por DEC-74: vai automaticamente no rodapé dos relatórios e dos documentos emitidos, sem tarefa para a administração. Cadastro incompleto,
+recepção" (§1.5). As linhas em negrito foram acrescentadas por DEC-48; as seis seguintes, por DEC-70; a última, por DEC-77. A âncora mensal da cadeia de auditoria, acrescentada por DEC-72, saiu da matriz por DEC-74: vai automaticamente no rodapé dos relatórios e dos documentos emitidos, sem tarefa para a administração. Cadastro incompleto,
 documento do checklist faltante e paciente sem alocação só valem para paciente em tratamento; após o
 evento de saída, permanece apenas a pendência do evento sem documento comprobatório (DEC-71). A pendência de termo aparece também para a enfermagem, que
 acompanha o que gerou. A assinatura e o carimbo da enfermeira na declaração de troca de turno são
@@ -556,7 +558,7 @@ impressa errada em documento real da clínica foi o exemplo que motivou a regra.
 |---|---|---|
 | Documentos de prontuário digitalizados | 20 anos a contar do último registro; eliminação impedida antes do prazo | Lei nº 13.787/2018, RF-709, RNF-610 |
 | Prova de integridade de cada documento | O mesmo do documento | RNF-628 |
-| Cadastro, frequência e sessões | Acompanham o prontuário | Bases legais §6.1 |
+| Cadastro, frequência e sessões | Acompanham o prontuário: vinte anos a contar do último registro. Ao fim do prazo, os dados pessoais do cadastro são eliminados depois da aprovação da administração; períodos, eventos e frequência ficam, sem identificação | Bases legais §6.1, RF-112, DEC-77 |
 | Registro de auditoria | 5 anos, com ponto de corte verificável no expurgo | DEC-45, RNF-628 |
 | Contas de usuário | Inativadas, nunca excluídas | RF-1005 |
 | Rascunho de cadastro | Prazo configurável, com aviso antes do descarte | RF-920 |
@@ -989,6 +991,7 @@ Detalhamentos que não mudam o escopo aprovado, mas mudam texto de requisito ou 
 | RF-302, INV-09 | Uma cobertura por período; a troca de cobertura passa pelo encerramento do período e por um novo período | DEC-75 |
 | RF-806, RF-807 | Removidos: o sistema não emite a carta de recusa (DOC-05) nem o termo de interrupção (DOC-06) | DEC-76 |
 | RF-801, RF-808, §3.2.8 | Documentos emitidos: DOC-01 a DOC-04, DOC-07 e crachá; DOC-01 em lista só com os campos preenchidos; data de nascimento no crachá; modelos a partir dos formulários em branco da clínica | DEC-76 |
+| RF-112, §3.4.4, §3.2.13 | Eliminação dos dados pessoais do cadastro ao fim da guarda, aprovada pela administração e executada pela rotina diária; pendência nova para a administração | DEC-77 |
 
 ## Apêndice B — Decisões registradas após a Fase 2
 
@@ -1032,6 +1035,7 @@ As decisões DEC-01 a DEC-40 estão nos documentos das Fases 0 a 2. As posterior
 | DEC-74 | A âncora da cadeia de auditoria deixa de ser pendência da administração (substitui DEC-72): um código de integridade sai automaticamente no rodapé dos relatórios e dos documentos emitidos, e as cópias guardadas e entregues fazem o papel da anotação fora do sistema |
 | DEC-75 | Uma cobertura por período de tratamento. Nova cobertura só no primeiro registro do período; para trocar, o período anterior é encerrado pelo evento e um novo é aberto com a cobertura nova (decidido em 27/10/2026, depois de o uso mostrar vigências acumuladas no mesmo período) |
 | DEC-76 | Emissão com os formulários da clínica (decidido em 04/11/2026, ao montar os modelos). O sistema deixa de emitir a carta de recusa (DOC-05) e o termo de interrupção (DOC-06), que seguem como formulários próprios preenchidos à mão e voltam assinados pela digitalização; saem a RF-806 e a RF-807. A ficha (DOC-01) sai em lista, só com os campos preenchidos. O crachá traz a data de nascimento, como o crachá em uso. Os modelos partem dos formulários em branco da clínica, nunca de cópia preenchida |
+| DEC-77 | Eliminação do cadastro ao fim da guarda (decidido em 30/11/2026, na homologação). Vencidos os vinte anos do último registro, o cadastro aparece como pendência da administração, com a explicação do fim da guarda legal. A administração aprova, e a rotina diária elimina na execução seguinte: apaga os dados pessoais, os contatos, os telefones e os documentos que restarem, e mantém períodos, eventos e frequência ligados a um cadastro sem identificação, para as contagens antigas não mudarem. Se o paciente voltar ao tratamento antes da execução, a aprovação é desfeita. É, ao lado da anulação do cadastro criado por engano (RF-1008), o único caso de exclusão de dado do paciente |
 
 ## Apêndice C — Rastreabilidade
 

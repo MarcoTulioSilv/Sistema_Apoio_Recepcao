@@ -187,6 +187,7 @@ da Macroentrega III.
 | DD-117 | **Cruzamento da P1 com a P4 pelo CPF, pelo CNS e pelo nome.** Revisa a DD-114 no papel da P4 (decidido em 18/11/2026). A ligação pelo prontuário continua a primeira. A ficha da P1 sem prontuário procura, nas linhas da P4 cujo prontuário nenhuma ficha da P1 usa, as que têm o mesmo CPF, o mesmo CNS ou o mesmo nome normalizado; um CPF ou CNS diferente do da ficha desfaz o candidato. Se sobra um prontuário só, a ficha recebe esse número e é completada como as outras, com os avisos `p4.completou_prontuario` e `p4.ligada_por_cpf`, `p4.ligada_por_cns` ou `p4.ligada_pelo_nome`; com mais de um, nada é ligado (`p4.ligacao_ambigua`) e a ficha segue para a mínima da P-03. Com várias entradas do mesmo paciente, cada campo vem da entrada mais recente que o tem, e não só da mais recente. Todo campo vazio na ficha que a P4 tem vem dela: prontuário, nome, cidade, início, CPF, CNS e CEP, cada um com o aviso `p4.completou_<campo>`; nome e cidade só completam, sem conferir, porque a grafia varia entre as planilhas. CPF gravado como número no Excel recupera os zeros à esquerda. A P1 continua prevalecendo no que tem | Visto no uso: um paciente sem CPF na P1 tinha o CPF na P4, numa entrada antiga, e a carga não o trazia; em 23/11/2026, uma ficha com "PACIENTE:" vazio, ligada à P4 pelo CPF, caía como sem nome. A P4 é a fonte que tem mais documentos; a ligação por CPF é segura, e a pelo nome só vale quando o nome aponta um prontuário só e nenhum documento contradiz. Cada ligação fora do prontuário vira aviso para a conferência |
 | DD-118 | **Cadastro pela tela a partir da exceção da carga.** Complementa a P-28 e a DD-114 (decidido em 23/11/2026, maquete aprovada). No relatório da carga, a exceção de falta do mínimo, de rótulo repetido, de rótulo desconhecido ou de campo ilegível ganha o botão "Cadastrar com estes dados". Ficam de fora quem consta na planilha de eventos, o prontuário, CPF ou CNS já usado e a ficha ilegível. O botão relê a ficha do conteúdo cifrado da linha (a mesma leitura da carga, completada pela P4, mas tolerante ao rótulo repetido, que vira trecho que não entrou), audita a consulta como `carga.excecoes.ver` e grava o resultado como o rascunho do Novo cadastro do usuário, com a linha da carga junto. O cadastro abre preenchido, com a ficha da planilha num quadro e a etiqueta "da planilha de entradas" nos campos que vieram da P4. Ao salvar o paciente, a linha fica como importada à mão, ligada a ele, e a tela volta ao relatório. "Voltar ao relatório sem cadastrar" descarta o rascunho e deixa a exceção como estava. Se o usuário já tem um rascunho de outro cadastro, ele só é substituído com a confirmação. Sem nome na ficha, o card mostra o nome da planilha de entradas, dito de onde veio. Nenhum dado vai à URL: as rotas levam só o id da linha. Sem mudança de esquema nem de permissão: a guarda é `carga.conferencia.registrar`, mais `cadastro.paciente.criar` no salvamento | Pedido no uso: cadastrar a exceção pela tela obrigava a redigitar a ficha que a carga já tinha lido e, depois, voltar ao relatório e digitar o prontuário para dar baixa. Abrir o cadastro dentro do card duplicaria o formulário, com validação, rascunho, CEP e aviso de duplicidade; levar à tela de cadastro mantém um caminho só para criar paciente (DD-67) |
 | DD-119 | **Solução da exceção da carga: seletor e tríade conferida.** Complementa a P-28 e a DD-118 (decidido em 24/11/2026, maquete aprovada). "Cadastrei pela tela" e "Descartar" viram um seletor de duas posições: antes da escolha não aparece campo nenhum; com uma marcada, só o campo dela (prontuário do cadastro ou motivo do descarte), pelo CSS, sem script. O serviço ignora o campo da outra opção. No "Cadastrei pela tela", a tríade do cadastro indicado pelo prontuário (nome, data de nascimento e nome da mãe) tem de bater com a da ficha, lida do conteúdo cifrado e completada pela P4, ou a solução é recusada (`carga.triade_nao_confere`, com os itens que diferem, nunca os valores). Nomes sem acento, caixa nem espaço a mais. Item vazio na ficha não é comparado; presente na ficha e vazio no cadastro diverge; ficha sem nenhum dos três recusa (`carga.triade_sem_dados`). O cadastro aberto pelo botão da DD-118 não é conferido | Visto no uso: com os dois campos à vista, a recepção podia preencher os dois e registrar sem saber qual valia. Sem a conferência, um prontuário digitado errado liga a exceção ao paciente errado, e a ligação sai da carga como verdade; a tríade é o critério de identidade que o cadastro já usa (INV-08). No caminho da DD-118, o cadastro nasce da própria ficha, e o que a recepção mudou foi correção da planilha |
+| DD-120 | **Eliminação do cadastro ao fim da guarda (DEC-77, RF-112).** O prazo é derivado como o dos documentos (DD-01): sem período aberto, vinte anos a contar do último registro, que é o evento de saída mais recente ou o último documento incorporado; com período aberto, não há prazo. Vencido, o cadastro vira a pendência 21, da administração, calculada como as outras (DD-56). A administração aprova na tela dos cadastros ao fim da guarda (`cadastro.paciente.aprovar_eliminacao`), e a aprovação fica em `eliminacao_cadastro`. O job diário `eliminacao_cadastros` (§13.1) elimina os aprovados na execução seguinte, cada um na sua transação e sob a trava do agregado: confere de novo o prazo, descarta os documentos que restarem como na DD-04 (a aprovação é a autorização da DEC-42, registrada como autorizador), apaga os dados pessoais, os contatos e os telefones e marca `paciente.eliminado_em` (`cadastro.paciente.eliminar_fim_guarda`, auditado sem os valores). Se o paciente voltou ao tratamento ou recebeu documento novo depois da aprovação, ela é desfeita e registrada na trilha. Nenhum processo fica esperando a aprovação: cada execução lê o que já foi aprovado. Ao contrário da anulação (DD-89), o cadastro eliminado continua existindo para os outros módulos: períodos, eventos, presenças e alocações ficam ligados a ele, a leitura do cadastro (§6.7) devolve a identificação neutra "Cadastro eliminado ao fim da guarda", e as contagens antigas de entradas, sessões e frequência não mudam. Ele sai da busca, da ficha, das alterações e das pendências. O `sar_worker` ganha UPDATE só nas colunas pessoais, na marca e na versão do paciente, DELETE em contatos, telefones e aprovações desfeitas, e o descarte do documento (migração 0010, §12.3) | A guarda do cadastro acompanha o prontuário (ERS §3.4.4), mas nada a encerrava: o dado ficaria para sempre. A aprovação humana segue a do descarte de documentos (DD-04); a execução pela rotina, e não na aprovação, deixa a eliminação num lugar só, conferida de novo no momento em que acontece. Manter os fatos sem identificação preserva as estatísticas da clínica sem dado pessoal |
 
 ### 2.2 Alterações incorporadas ao DAS
 
@@ -420,6 +421,8 @@ automática (§5.3).
 | `cadastro.paciente.atualizar` | ✓ | ✓ | — | — | — | — | Sim |
 | `cadastro.paciente.descartar_duplicidade` | ✓ | ✓ | — | — | — | — | Sim (INV-08) |
 | `cadastro.paciente.anular` | Aut. | Aut. | — | — | — | — | Sim (RF-1008) |
+| `cadastro.paciente.aprovar_eliminacao` | — | ✓ | — | — | — | — | Sim (DD-120) |
+| `cadastro.paciente.eliminar_fim_guarda` | — | — | — | — | — | ✓ | Sim (DD-120) |
 | `cadastro.contato.gerir` / `cadastro.telefone.gerir` | ✓ | ✓ | — | — | — | — | Sim |
 | `cadastro.periodo.abrir` (retorno) | ✓ | ✓ | — | — | — | — | Sim (RF-605) |
 | `cadastro.cobertura.registrar` | ✓ | ✓ | — | — | — | — | Sim |
@@ -759,6 +762,23 @@ documento na anulação não fere a INV-13: a retenção de vinte anos protege o
 e o papel continua sendo o registro de origem (DEC-04).
 
 ---
+
+### 6.10 Eliminação ao fim da guarda (DD-120)
+
+| **Passo** | **Quem** | **O que acontece** |
+|---|---|---|
+| Prazo | Derivado | Sem período aberto: vinte anos depois do evento de saída mais recente ou do último documento incorporado, o que vier depois (DD-01). Novo período anula o prazo |
+| Pendência 21 | MOD-02, para a administração | "Guarda legal de 20 anos vencida em …: aprove a eliminação dos dados pessoais". Some quando aprovada |
+| Aprovação | Administração | Na tela dos cadastros ao fim da guarda, um ou vários de uma vez; confere de novo que o prazo venceu. Grava `eliminacao_cadastro` e a trilha |
+| Eliminação | Job `eliminacao_cadastros`, na execução seguinte | Por cadastro, numa transação, sob a trava do agregado: confere o prazo de novo; descarta os documentos que restarem (MOD-04, DD-04); apaga os dados pessoais, contatos e telefones; marca `eliminado_em`. Se o prazo não vale mais, desfaz a aprovação |
+
+| **O que fica** | **O que sai** |
+|---|---|
+| O id, as datas de criação e de eliminação e a versão do cadastro; períodos, coberturas e eventos; presenças, alocações e trocas; emissões e pedidos do titular, que só guardam o id; o registro do descarte de cada documento | Prontuário, nome, nascimento, sexo, nome da mãe, CPF, CNS, RG, naturalidade, endereço e CEP; contatos e telefones; a chave e o arquivo dos documentos |
+
+Para os outros módulos, a leitura do cadastro devolve a identificação "Cadastro eliminado ao fim da guarda", sem
+prontuário, nascimento nem nome da mãe; os relatórios contam o cadastro como sem sexo, idade e município. A busca,
+a ficha e as alterações tratam o eliminado como o anulado: ele não existe.
 
 ## 7. MOD-03 — Operação
 
@@ -1309,7 +1329,7 @@ tem teto de 15 dias porque é o limite legal.
 
 ### 11.1 Catálogo de pendências
 
-Linhas 1 a 13 reproduzem a matriz da ERS §3.2.13; as linhas 14 a 19 foram incluídas na ERS por DEC-70 (P-24), e a linha 20, por DEC-72 (P-27).
+Linhas 1 a 13 reproduzem a matriz da ERS §3.2.13; as linhas 14 a 19 foram incluídas na ERS por DEC-70 (P-24), a linha 20, por DEC-72 (P-27), e a linha 21, por DEC-77 (DD-120).
 Prioridade: **U** urgência, sempre no topo; **A** alta; **N** normal. Dentro da mesma prioridade, a mais
 antiga primeiro, com a contagem por tipo (RNF-408, IU-04).
 
@@ -1335,6 +1355,7 @@ antiga primeiro, com a contagem por tipo (RNF-408, IU-04).
 | 18 | Assinaturas do antimalware desatualizadas (SEG-21) | MOD-04 | T | U | Assinaturas atualizadas |
 | 19 | Ocupação de disco acima do limite (RNF-621) | MOD-09 | T | A | Ocupação abaixo do limite |
 | 20 | *Retirada pela DEC-74 (DD-86): a âncora sai no rodapé dos documentos. O número não é reaproveitado* | — | — | — | — |
+| 21 | Cadastro ao fim da guarda legal (DD-120) | MOD-02, com o último documento do MOD-04 | A | N | Eliminação aprovada (o job a executa) |
 
 ### 11.2 Regras de alcance
 
@@ -1343,6 +1364,7 @@ antiga primeiro, com a contagem por tipo (RNF-408, IU-04).
 | Só pacientes não anulados | Todas as de paciente |
 | Só pacientes em tratamento (período aberto) | 1, 2, 6 (P-25, DEC-71) |
 | Pacientes em qualquer situação | 3, 9, 10 |
+| Só pacientes sem período aberto, não eliminados | 21 |
 | Nenhum dado de paciente para o TI | 12, 15, 17, 18, 19 mostram só identificadores internos (RNF-625) |
 
 ### 11.3 Pendências por paciente
@@ -1423,10 +1445,16 @@ O esquema está em código, pronto para o repositório:
 | `migracoes/versions/0001_esquema_inicial.py` | As 40 tabelas, com chaves, índices, restrições `CHECK` e colunas geradas |
 | `migracoes/versions/0003_auditoria_correlacao.py` | Sessão e id da requisição na auditoria (DD-81); testada em ida, volta e ida |
 | `migracoes/versions/0004_ancora_sem_anotacao.py` | Remove `anotada_em` e `anotada_por` da âncora (DD-86); testada em ida, volta e ida |
+| `migracoes/versions/0005_anulacao_apaga_dados.py` | Prontuário e nome anuláveis só no paciente anulado (DD-89) |
+| `migracoes/versions/0006_uma_cobertura_por_periodo.py` | Uma cobertura por período (DD-101) |
+| `migracoes/versions/0007_parentesco_da_lista.py` | Parentesco do contato da lista fechada (DD-102) |
+| `migracoes/versions/0008_cursor_dos_jobs.py` | Cursor das rotinas da madrugada no registro de execução (DD-64) |
+| `migracoes/versions/0009_carga_avisos_amostra.py` | Avisos e amostra da carga, ativos confirmados no lote (DD-114) |
+| `migracoes/versions/0010_eliminacao_fim_da_guarda.py` | `paciente.eliminado_em`, a verificação do mínimo também para o eliminado e a tabela `eliminacao_cadastro` (DD-120) |
 | `migracoes/versions/0002_dados_fixos.py` | Escalas (P-14), tipos de documento (§8.2), faixas etárias (DEC-49), municípios do IBGE (arquivo oficial em CSV) e a cabeça da cadeia |
 | `migracoes/env.py` | Ambiente do Alembic; conexão com fuso `+00:00`, usuário `sar_migracao` |
 | `usuarios_banco.sql` | Usuários `sar_web`, `sar_worker` e `sar_expurgo`, com privilégios por tabela e coluna (§12.3) |
-| `verificar_esquema.sh` | 28 verificações: invariantes estruturais, privilégios e configuração de logs do servidor (DD-82) |
+| `verificar_esquema.sh` | 36 verificações: invariantes estruturais, privilégios e configuração de logs do servidor (DD-82) |
 
 Testado do zero em MySQL 8.0: migração, reversão e nova migração; criação dos usuários; as 24
 verificações passaram. A produção usa MySQL 9.7 LTS (AD-09); os recursos usados — `CHECK`, colunas
@@ -1454,6 +1482,7 @@ outra (P-26, DD-64)**; as semanais e mensais, só aos domingos, quando a clínic
 | Consumidor da fila de ingestão | MOD-04 | Contínuo, a cada 2 s (DD-63) | 5 min com fila não vazia | Retoma ao subir | — |
 | Expiração de ingestões e limpeza da quarentena | MOD-04 | A cada 15 min | 1 h | Roda ao subir | Sim |
 | Descarte de rascunhos vencidos | MOD-02 | Diário, 20:30 | 2 dias | Roda ao subir | Sim |
+| Eliminação dos cadastros aprovados ao fim da guarda | MOD-02 | Diário, 20:45 | 2 dias | Roda ao subir | Sim |
 | Varredura de arquivos órfãos no repositório (pesada) | MOD-04 | Diário, 02:10 | 2 dias | Próximo horário | Sim |
 | Verificação da cadeia de auditoria e registro da âncora (pesada) | MOD-01 | Diário, 02:00 | 2 dias | Roda ao subir, fora da janela de operação | Sim |
 | Idade das assinaturas do antimalware | MOD-04 | A cada hora | 3 h | Roda ao subir | Sim |

@@ -166,6 +166,7 @@ Jobs (DDS §13). A execução manual é do TI, no servidor (DD-112); só os jobs
 sar job listar                               # último sucesso e atraso de cada job; sai com 1 se algum atrasou
 sar job executar ocupacao_disco              # roda agora, com a trava e o registro do agendador (auditado)
 sar job executar hash_acervo --minutos 30    # rotinas do acervo: param no tempo e a próxima continua do cursor
+sar job executar eliminacao_cadastros        # elimina agora os cadastros que a administração já aprovou (DD-120)
 sar job registrar backup --resultado sucesso --inicio 2026-11-10T02:20:00-03:00 --fim 2026-11-10T02:41:00-03:00
 ```
 
@@ -249,7 +250,7 @@ sar criar-superusuario --nome "Seu Nome" --login seu.login      # seção 5
 Para agir no banco de testes, defina `$env:SAR_BANCO_NOME = "sar_teste"` antes (e remova depois com
 `Remove-Item Env:SAR_BANCO_NOME`).
 
-Verificação das invariantes, dos privilégios e dos logs do servidor (`verificar_esquema.sh`, 28 itens).
+Verificação das invariantes, dos privilégios e dos logs do servidor (`verificar_esquema.sh`, 36 itens).
 Roda dentro do contêiner e **insere e apaga dados**: só no banco de testes. O comando é o mesmo no
 PowerShell e no Git Bash:
 

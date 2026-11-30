@@ -104,22 +104,27 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
 **Incremento 8** (homologação e go-live), na branch `incremento-8`.
 
 - **Incremento 8:** em etapas, cada uma parando para revisão: (1) abertura; (2) telas na largura total e (3) histórico
-  de saídas anterior ao sistema, as duas da próxima rodada da §7; (4) preparação da homologação no código: decisão e
-  implementação do R-43, roteiro e evidência dos requisitos de inspeção, análise e demonstração em
-  `testes/verificacao_manual.md`, ZAP e ASVS em desenvolvimento; (5) homologação no ambiente (§7, "Da carga inicial";
-  PT §6.4 e §9), que depende da clínica e do jurídico (PJ-05 e PJ-06 bloqueiam o go-live). **Etapa 1 concluída:** os
-  cinco requisitos "T" que ainda não tinham teste marcado ganharam as marcas e, onde faltava, o teste: RF-110 (sexo
-  gravado, lido, alterado com auditoria e recusado fora de F e M pelo banco), RF-401 (as seis escalas da tabela fixa),
-  RF-505 (a classificação de cada sessão só pelos registros), RF-702 (antimalware) e RF-705 (catálogo fixo de tipos e
-  documento guardado com o tipo). Rastreabilidade: 174 de 256 requisitos verificados, nenhum "T" sem teste. Os 82 sem
-  verificação nenhuma, na maioria de inspeção, análise, demonstração ou medida no ambiente, precisam zerar antes da
-  entrada na homologação (PT §11), pela etapa 4. **Etapa 2 concluída** (maquete aprovada em 26/11/2026): as 14 telas
-  listadas na §7, mais o novo usuário e o cartão de boas-vindas do início, preenchem a largura, com arranjo em colunas
-  na tela larga: o pedido ao lado da decisão (autorização) e da ação (anular, pedido do titular); situação, perfil e
-  ações lado a lado (usuário); cabeçalho ao lado do logotipo, com os campos em quatro colunas (dados da clínica);
-  trocas ao lado das extras (escalas do paciente); o paciente de destino numa coluna à direita (digitalizar, foto,
-  conferência) e as páginas lado a lado (conferência, ver documento). No digitalizar, o botão fica numa coluna logo
-  depois de "Onde está o papel". `pagina-documento` e `video-camera` perderam o limite de largura.
+  de saídas, as duas da próxima rodada da §7 (a 3 suspensa em 26/11/2026, à espera da gestão); (4) preparação da
+  homologação no código: decisão e implementação do R-43, roteiro e evidência dos requisitos de inspeção, análise e
+  demonstração em `testes/verificacao_manual.md`, ZAP e ASVS em desenvolvimento; (5) homologação no ambiente (§7, "Da
+  carga inicial"; PT §6.4 e §9), que depende da clínica e do jurídico (PJ-05 e PJ-06 bloqueiam o go-live). **Etapa 1
+  concluída:** os cinco requisitos "T" que ainda não tinham teste marcado ganharam as marcas e, onde faltava, o teste:
+  RF-110 (sexo gravado, lido, alterado com auditoria e recusado fora de F e M pelo banco), RF-401 (as seis escalas da
+  tabela fixa), RF-505 (a classificação de cada sessão só pelos registros), RF-702 (antimalware) e RF-705 (catálogo fixo
+  de tipos e documento guardado com o tipo). Rastreabilidade: 174 de 256 requisitos verificados, nenhum "T" sem teste.
+  Os 82 sem verificação nenhuma, na maioria de inspeção, análise, demonstração ou medida no ambiente, precisam zerar
+  antes da entrada na homologação (PT §11), pela etapa 4. **Etapa 2 concluída** (maquete aprovada em 26/11/2026): as 14
+  telas listadas na §7, mais o novo usuário e o cartão de boas-vindas do início, preenchem a largura, com arranjo em
+  colunas na tela larga: o pedido ao lado da decisão (autorização) e da ação (anular, pedido do titular); situação,
+  perfil e ações lado a lado (usuário); cabeçalho ao lado do logotipo, com os campos em quatro colunas (dados da
+  clínica); trocas ao lado das extras (escalas do paciente); o paciente de destino numa coluna à direita (digitalizar,
+  foto, conferência) e as páginas lado a lado (conferência, ver documento). No digitalizar, o botão fica numa coluna
+  logo depois de "Onde está o papel". `pagina-documento` e `video-camera` perderam o limite de largura. **Eliminação do
+  cadastro ao fim da guarda** (pedido da homologação, 30/11/2026; DEC-77, DD-120, RF-112, CT-CAD-08): vencidos os vinte
+  anos do último registro, a pendência 21 leva a administração à tela dos cadastros ao fim da guarda, onde ela aprova; o
+  job diário `eliminacao_cadastros` (20h45) elimina na execução seguinte, conferindo o prazo de novo, e desfaz a
+  aprovação se o paciente voltou. Saem os dados pessoais, contatos, telefones e documentos restantes; períodos, eventos
+  e presenças ficam, sem identificação. Migração 0010; o `sar_worker` ganhou UPDATE só nas colunas pessoais do paciente.
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -205,23 +210,32 @@ referência. Um chat no Projeto continua útil para decisões e revisões.
 
 Duas entregas na mesma branch, separadas por commit:
 
-1. **Histórico de saídas anterior ao sistema.** A planilha de eventos (P3) é o único registro das saídas de antes da
-   implantação, e hoje a carga só a usa para conferir (DD-114) e a apaga no aceite (DD-69). As saídas novas já ficam
-   no sistema, como evento do período de tratamento. Etapas, cada uma parando para aprovação:
-   1. Perfilamento da P3 pelo usuário, mascarado: só abas, rótulos, posições das colunas e contagens, sem valor.
-   2. Decisão e requisito: emenda à ERS (RF novo de consulta do histórico) e DD-120, que revê a DD-114 só para o
-      histórico. Define o que é guardado, a retenção, a cifragem, a linha na matriz (administração; recepção se o
-      usuário quiser; TI nunca) e a auditoria da consulta.
-   3. Dados: migração 0010 com a tabela do histórico, carregada da P3 uma vez só (na efetivação da carga ou por
-      comando próprio do TI), sem criar nem tocar paciente.
-   4. Tela, com maquete antes: lista com busca por nome (POST), filtro por tipo de saída e por ano, contagem por ano e
-      tipo; só leitura.
-   5. Testes (planilhas sintéticas com as abas da P3, permissões pela matriz, TI recusado, auditoria) e fechamento.
-
-   Perguntas para o usuário antes da etapa 2: para que a administração consulta (achar uma pessoa, contar saídas por
-   ano e tipo, responder a pedido externo); por quanto tempo o histórico fica; quais colunas importam em cada aba;
-   e se não basta manter a planilha como fonte do histórico, com o sistema mostrando só as saídas registradas daqui
-   para frente.
+1. **Histórico de saídas.** **Suspenso em 26/11/2026, à espera da gestão.** O histórico de quem passa pelo sistema
+   já é guardado: a saída só encerra o período, e cadastro, períodos, eventos, frequência e sessões ficam pela guarda
+   do prontuário (ERS §3.4.4), com entradas e eventos por período desde a implantação (RF-902, RF-904, RF-907). Em
+   aberto com a gestão está só o histórico **anterior** ao sistema, nas planilhas de eventos (P3) e de entradas (P4):
+   trazê-lo, ainda que só como contagem, ou mantê-lo só nas planilhas, já que os prontuários em papel continuam
+   guardados no estoque. Também ficaram pensados, sem decisão: o seletor "que saíram / todos" e a média de idade nos
+   relatórios de cadastro, que hoje contam só quem está em tratamento na data, possíveis com os dados que o sistema já
+   guarda; e uma cópia anônima permanente, só se a estatística tiver de durar além da guarda. Lacuna conhecida: ainda
+   não há rotina que elimine o cadastro ao fim da guarda (o primeiro caso seria por volta de 2046). Nada foi decidido
+   nos documentos (sem DD nem emenda). O que ficou pensado, para retomar:
+   - **Finalidade:** estatística da clínica, não consulta de pessoa: quantos pacientes já passaram, média de idade e
+     faixas etárias. Nos relatórios de cidade, convênio, faixa etária (com uma média de idade nova) e sexo (DD-109),
+     um seletor "em tratamento na data (padrão) / que saíram / todos".
+   - **Forma pensada:** histórico anônimo e permanente, sem nome, CPF, CNS, prontuário, endereço nem nascimento; só
+     idade em anos na entrada e na saída, sexo, município, convênio e tipo de saída. Conta passagens (períodos
+     encerrados), não pessoas, com aviso na legenda. A cópia anônima seria gravada na transação do evento de saída,
+     corrigida junto com o evento (RF-606) e apagada na anulação do cadastro (DD-89). Exigiria DD-120, emenda à ERS
+     (requisitos novos e a guarda em §3.4.4) e uma pendência jurídica nova para confirmar o anonimato.
+   - **Em aberto:** guardar entrada e saída só pelo ano ou por mês e ano (numa clínica pequena, a combinação de idade,
+     sexo, cidade e data pode identificar alguém); e quando cortar a ligação da linha com o período de tratamento (na
+     eliminação do cadastro, por rotina que ainda não existe, ou depois de um prazo fixo).
+   - **A P3 não alimenta a estatística** (perfil mascarado de 26/11/2026, sem valores): óbitos com numeração, nome,
+     data e local; altas só com nome e data; transferências com nome, data, local e destino; transplantes com nome,
+     data e local. Não há nascimento, idade, sexo nem cidade, e a P4 também não tem nascimento nem sexo. Se o
+     histórico for adiante, ele começa na implantação, com as saídas registradas no sistema; das saídas antigas, só
+     daria a contagem por ano e tipo (cerca de 450 com data aproveitável).
 
 2. **Telas na largura total.** Feita na etapa 2 do Incremento 8 (§5). Ficam com limite, de propósito, as telas de
    entrar e de trocar a senha (cartão estreito no centro, sem o menu). Ainda com limite, à espera de decisão: os
@@ -266,10 +280,10 @@ confirmado (Brother DCP-1610NW); webcam disponível na estação (USB, 1280×720
 
 | Família | Último | Família | Último |
 |---|---|---|---|
-| RF | RF-1011 (e RF-922; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-76 |
+| RF | RF-1011 (e RF-922 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-77 |
 | RNF | RNF-628 | AD | AD-27 |
-| SEG | SEG-31 | DD | DD-119 |
+| SEG | SEG-31 | DD | DD-120 |
 | QAS | QAS-15 | P (pontos validados) | P-29 |
 | INV | INV-15 | R (riscos) | R-43 |
 | MOD | MOD-11 | DOC | DOC-07 |
-| CT (casos de teste) | por área: CT-FRQ-10, CT-AUD-06, CT-ACE-07, CT-CAD-07, CT-DOC-14, CT-EMI-03, CT-REL-03, CT-MIG-05, CT-PEN-05, CT-JOB-07 | PJ | PJ-08 |
+| CT (casos de teste) | por área: CT-FRQ-10, CT-AUD-06, CT-ACE-07, CT-CAD-08, CT-DOC-14, CT-EMI-03, CT-REL-03, CT-MIG-05, CT-PEN-05, CT-JOB-07 | PJ | PJ-08 |

@@ -141,6 +141,7 @@ hora, sem depender do relógio da máquina.
 | CT-CAD-05 | Telefones: um dono só; telefone de contato não vai para o paciente | INV-12 |
 | CT-CAD-06 | Anulação: impacto mostrado antes; tudo descartado na aprovação | DEC-61 |
 | CT-CAD-07 | Evento retroativo com presença posterior: impede e oferece a autorização | DEC-65 |
+| CT-CAD-08 | Fim da guarda: pendência só depois dos vinte anos do último registro; nada eliminado sem aprovação; eliminado na execução seguinte do job, com documentos descartados e contagens antigas iguais; aprovação desfeita se o paciente voltou | DEC-77, DD-120 |
 
 ### 4.5 Documentos e ingestão
 
