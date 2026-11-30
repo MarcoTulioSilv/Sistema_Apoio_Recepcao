@@ -18,6 +18,7 @@ from sar.modulo_02_cadastro.contrato import (
     AnulacaoService,
     CepService,
     ContatoService,
+    EliminacaoService,
     EventoService,
     PacienteService,
     RascunhoService,
@@ -85,3 +86,4 @@ class ServicosWeb:
     pendencias: PendenciaService
     agendamento: AgendamentoService
     carga: CargaService
+    eliminacao: EliminacaoService

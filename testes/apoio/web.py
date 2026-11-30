@@ -65,6 +65,7 @@ def servicos_web(
         componentes.pendencias,
         componentes.agendamento,
         componentes.carga,
+        componentes.eliminacao,
     )
 
 

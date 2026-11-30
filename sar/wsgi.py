@@ -80,6 +80,7 @@ def montar() -> Flask:
         componentes.pendencias,
         componentes.agendamento,
         componentes.carga,
+        componentes.eliminacao,
     )
     return criar_app(servicos, config)
 

@@ -66,12 +66,14 @@ PENDENCIAS_CURTAS = {
     "job_atrasado": "Job atrasado",
     "antimalware_desatualizado": "Antimalware desatualizado",
     "disco_acima_do_limite": "Disco acima do alarme",
+    "cadastro_fim_guarda": "Fim da guarda legal",
 }
 ACOES_PENDENCIA = {
     "cadastro_incompleto": "Completar",
     "sessao_nao_confirmada": "Confirmar",
     "aguardando_conferencia": "Conferir",
     "solicitacao_autorizacao": "Decidir",
+    "cadastro_fim_guarda": "Revisar",
     "rascunho_proximo_descarte": "Retomar",
     "job_atrasado": "Ver os jobs",
     "disco_acima_do_limite": "Ver os jobs",

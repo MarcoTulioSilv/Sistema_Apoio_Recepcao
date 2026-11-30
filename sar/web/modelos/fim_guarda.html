@@ -1,0 +1,61 @@
+{% extends "layout.html" %}
+{# Cadastros ao fim da guarda (DDS §6.10, DD-120; maquete aprovada em 30/11/2026): a administração aprova, e a rotina
+   diária elimina na execução seguinte. #}
+{% block titulo_pagina %}Cadastros ao fim da guarda{% endblock %}
+{% block subtitulo %}Vinte anos depois do último registro (Lei nº 13.787/2018). Aprove para eliminar os dados pessoais.{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col gap-5">
+  {% include "_avisos.html" %}
+  <section class="cartao grid grid-cols-1 gap-4 p-5 lg:grid-cols-2" aria-labelledby="sobre-t">
+    <h2 id="sobre-t" class="m-0 text-xl lg:col-span-2">O que a eliminação faz</h2>
+    <div class="flex flex-col gap-1">
+      <strong>Sai do sistema</strong>
+      <p class="m-0 text-[15px]">Nome, prontuário, nascimento, sexo, nome da mãe, CPF, CNS, RG, naturalidade, endereço e
+        CEP; os contatos e os telefones; os documentos digitalizados que ainda restarem.</p>
+    </div>
+    <div class="flex flex-col gap-1">
+      <strong>Fica, sem identificação</strong>
+      <p class="m-0 text-[15px]">Os períodos de tratamento, os eventos de saída, as presenças e as alocações. As contagens
+        antigas de entradas, sessões e frequência não mudam.</p>
+    </div>
+  </section>
+
+  <form class="cartao flex flex-col gap-4 p-5" method="post" action="{{ url_for('fim_guarda.aprovar') }}" aria-labelledby="vencidos-t">
+    <h2 id="vencidos-t" class="m-0 text-xl">Guarda vencida <span class="numero">{{ vencidos|length }}</span></h2>
+    {% if vencidos %}
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse text-left">
+        <caption class="sr-only">Cadastros com a guarda vencida</caption>
+        <thead><tr class="text-sm text-suave">
+          <th scope="col" class="px-3 py-2 font-bold">Aprovar</th>
+          <th scope="col" class="px-3 py-2 font-bold">Paciente</th>
+          <th scope="col" class="px-3 py-2 font-bold">Último registro</th>
+          <th scope="col" class="px-3 py-2 font-bold">Guarda vencida em</th>
+          <th scope="col" class="px-3 py-2 font-bold">Situação</th>
+        </tr></thead>
+        <tbody>
+        {% for v in vencidos %}
+          <tr class="border-t border-linha" data-paciente="{{ v.paciente_id }}">
+            <td class="px-3 py-2">{% if v.aprovada_em is none %}<label class="flex min-h-11 items-center"><input type="checkbox" name="paciente" value="{{ v.paciente_id }}"><span class="sr-only">Aprovar a eliminação de {{ v.nome }}</span></label>{% endif %}</td>
+            <td class="px-3 py-2">{{ v.nome }} <span class="numero text-sm text-suave">· {{ v.prontuario }}</span></td>
+            <td class="px-3 py-2">{{ v.ultimo_registro.strftime('%d/%m/%Y') }} · {{ origens.get(v.origem, "último documento") }}</td>
+            <td class="px-3 py-2">{{ v.prazo.strftime('%d/%m/%Y') }}</td>
+            <td class="px-3 py-2">{% if v.aprovada_em is none %}<span class="etiqueta-a">Aguardando aprovação</span>{% else %}<span class="etiqueta-n">Aprovada em {{ v.aprovada_em|data_hora }}{% if v.aprovada_por_nome %} por {{ v.aprovada_por_nome }}{% endif %}</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if a_aprovar %}
+    <div class="flex flex-wrap items-center gap-3">
+      <button class="btn-urgente" type="submit">Aprovar a eliminação dos selecionados</button>
+      <p class="m-0 text-sm text-suave">A eliminação acontece na próxima execução da rotina diária, às 20h45. Se o
+        paciente voltar ao tratamento antes disso, a aprovação é desfeita.</p>
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="m-0 text-suave">Nenhum cadastro com a guarda vencida.</p>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

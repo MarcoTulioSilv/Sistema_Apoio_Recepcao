@@ -136,6 +136,7 @@ def criar_app(servicos: ServicosWeb | None = None, config: ConfigWeb | None = No
     from sar.web.rotas_documentos import bp as documentos
     from sar.web.rotas_emissao import bp as emissao
     from sar.web.rotas_escalas import bp as escalas
+    from sar.web.rotas_fim_guarda import bp as fim_guarda
     from sar.web.rotas_instituicao import bp as instituicao
     from sar.web.rotas_pacientes import bp as pacientes
     from sar.web.rotas_parametros import bp as parametros
@@ -152,6 +153,7 @@ def criar_app(servicos: ServicosWeb | None = None, config: ConfigWeb | None = No
         for blueprint in (
             acesso,
             cadastro,
+            fim_guarda,  # antes de pacientes: o prefixo /pacientes/fim-da-guarda é mais específico
             pacientes,
             usuarios,
             parametros,
