@@ -13,7 +13,7 @@ from werkzeug.datastructures import MultiDict
 
 from sar.modulo_01_acesso.contrato import PermissionGuard
 from sar.modulo_02_cadastro.contrato import TipoEvento
-from sar.modulo_05_emissao.contrato import CADASTRAIS, Filtros, FormatoExportacao, ModoConvenio, Relatorio
+from sar.modulo_05_emissao.contrato import CADASTRAIS, Filtros, FormatoExportacao, Relatorio
 from sar.nucleo.erros import AcessoNegado, NaoEncontrado, RegraViolada
 from sar.web import contexto_atual
 from sar.web.configuracao import ServicosWeb
@@ -43,7 +43,7 @@ ERROS = {
 }
 # Os dados de cadastro escolhidos na caixa de seleção (DD-109): o que cada um traz, para a lista.
 EXPLICACOES = {Relatorio.CIDADE: "Município de residência", Relatorio.CONVENIO: "Convênio ou SUS",
-               Relatorio.FAIXA_ETARIA: "Idade na data de referência",
+               Relatorio.FAIXA_ETARIA: "Idade no último dia em tratamento, com a média",
                Relatorio.SEXO: "Feminino, masculino e não informado"}  # fmt: skip
 
 
@@ -71,11 +71,9 @@ def _data(texto: str | None) -> date | None:
 
 
 def _filtros(dados: MultiDict[str, str]) -> Filtros:
-    modo = dados.get("modo", ModoConvenio.SITUACAO.value)
     return Filtros(
         inicio=_data(dados.get("inicio")), fim=_data(dados.get("fim")), data_referencia=_data(dados.get("data")),
         competencia=dados.get("competencia") or None, tipo_evento=dados.get("tipo_evento") or None,
-        modo_convenio=ModoConvenio(modo) if modo in ModoConvenio else ModoConvenio.SITUACAO,
     )  # fmt: skip
 
 
@@ -84,10 +82,18 @@ def _hoje() -> date:
 
 
 def _padroes() -> dict[str, str]:
-    """Os filtros já preenchidos: o mês corrente até hoje no período, a data de hoje e o mês anterior na competência."""
+    """Os filtros já preenchidos: o mês corrente até hoje no período, a data de hoje e o mês anterior na competência;
+    e a data de implantação, para o atalho do seletor de período (não é filtro)."""
     hoje = _hoje()
     return {"inicio": hoje.replace(day=1).isoformat(), "fim": hoje.isoformat(), "data": hoje.isoformat(),
-            "competencia": (hoje.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")}  # fmt: skip
+            "competencia": (hoje.replace(day=1) - timedelta(days=1)).strftime("%Y-%m"),
+            "implantacao": _implantacao()}  # fmt: skip
+
+
+def _implantacao() -> str:
+    """Para o atalho "Desde a implantação" do seletor de período (DD-121); vazio sem a data definida."""
+    implantacao = _servicos().relatorios.implantacao(contexto_atual())
+    return implantacao.isoformat() if implantacao else ""
 
 
 @bp.get("")

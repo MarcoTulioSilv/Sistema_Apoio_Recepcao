@@ -1,7 +1,8 @@
 {# Recorte de datas (DD-108): os dois campos de sempre, que o calendario.js troca por um seletor só, com as duas datas
-   no mesmo calendário. Sem script, ficam os dois campos; os nomes enviados são os mesmos nos dois casos. #}
-{% macro intervalo(rotulo, nome_inicio, valor_inicio, nome_fim, valor_fim, rotulo_inicio="De", rotulo_fim="Até") %}
-<div class="intervalo-datas" data-intervalo data-rotulo="{{ rotulo }}">
+   no mesmo calendário. Sem script, ficam os dois campos; os nomes enviados são os mesmos nos dois casos. Com a data de
+   implantação (ISO), o seletor ganha o atalho "Desde a implantação" (DD-121). #}
+{% macro intervalo(rotulo, nome_inicio, valor_inicio, nome_fim, valor_fim, rotulo_inicio="De", rotulo_fim="Até", implantacao="") %}
+<div class="intervalo-datas" data-intervalo data-rotulo="{{ rotulo }}"{% if implantacao %} data-implantacao="{{ implantacao }}"{% endif %}>
   <fieldset class="m-0 flex flex-wrap items-end gap-3 border-0 p-0" data-campos>
     <legend class="sr-only">{{ rotulo }}</legend>
     <label class="campo"><span class="rotulo">{{ rotulo_inicio }}</span>

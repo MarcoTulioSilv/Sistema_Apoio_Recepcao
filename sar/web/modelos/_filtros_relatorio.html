@@ -8,7 +8,7 @@
     <input class="entrada" type="date" name="data" value="{{ a.get('data', padrao.data) }}"></label>
   {% endif %}
   {% if "periodo" in f %}
-  {{ intervalo("Período", "inicio", a.get("inicio", padrao.inicio), "fim", a.get("fim", padrao.fim)) }}
+  {{ intervalo("Período", "inicio", a.get("inicio", padrao.inicio), "fim", a.get("fim", padrao.fim), implantacao=padrao.implantacao) }}
   {% endif %}
   {% if "competencia" in f %}
   <label class="campo"><span class="rotulo">Mês</span>

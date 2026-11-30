@@ -63,19 +63,10 @@
         </div>
       </fieldset>
       <div class="flex flex-wrap items-end gap-3">
-        <label class="campo"><span class="rotulo">Data de referência</span>
-          <input class="entrada" type="date" name="data" value="{{ a.get('data', hoje) }}"></label>
-        {% if "convenio" in cadastrais | map(attribute="value") %}
-        <label class="campo"><span class="rotulo">Convênio: contar</span>
-          <select class="entrada" name="modo">
-            <option value="situacao"{% if a.get('modo', 'situacao') == 'situacao' %} selected{% endif %}>A cobertura na data de referência</option>
-            <option value="periodo"{% if a.get('modo') == 'periodo' %} selected{% endif %}>A cobertura vigente no período</option>
-          </select></label>
-        <div class="so-no-periodo">{{ intervalo("Período do convênio", "inicio", a.get("inicio", ""), "fim", a.get("fim", hoje)) }}</div>
-        {% endif %}
+        {{ intervalo("Período", "inicio", a.get("inicio", padrao.inicio), "fim", a.get("fim", padrao.fim), implantacao=padrao.implantacao) }}
         <button class="btn-primario" type="submit">Gerar relatório</button>
       </div>
-      <p class="m-0 text-sm text-suave">Todos os escolhidos saem num relatório só, um embaixo do outro, na tela, no PDF e na planilha.</p>
+      <p class="m-0 text-sm text-suave">Contam os pacientes em tratamento em algum dia do período. Todos os escolhidos saem num relatório só, um embaixo do outro, na tela, no PDF e na planilha.</p>
     </form>
   </section>
   {% endif %}

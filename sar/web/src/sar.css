@@ -264,10 +264,6 @@
 @utility bloco-relatorio { @apply flex flex-col overflow-hidden rounded-lg border border-borda bg-superficie; }
 @utility rolagem-bloco { @apply max-h-[23rem] overflow-y-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-acao; }
 
-/* Campo que só vale com a opção "período" escolhida no mesmo formulário (o convênio no relatório de cadastro):
-   some sem a opção, sem script. */
-@utility so-no-periodo { @apply hidden; form:has(option[value="periodo"]:checked) & { @apply flex; } }
-
 /* Card de relatório com filtros: um <details> com cara de card; aberto, ganha a borda de ação e mostra os filtros.
    Sem a seta do navegador. */
 @utility cartao-filtros { @apply cartao p-4 open:border-acao; & > summary { @apply cursor-pointer list-none rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-acao; } & > summary::-webkit-details-marker { display: none; } }

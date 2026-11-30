@@ -172,7 +172,7 @@ class Relatorio(StrEnum):
     @property
     def filtros(self) -> frozenset[str]:
         """Os filtros que o relatório pede (os demais são ignorados): periodo, data_referencia, competencia,
-        tipo_evento, modo_convenio, paciente_id."""
+        tipo_evento, paciente_id."""
         return _FILTROS[self]
 
 
@@ -196,23 +196,16 @@ _TITULOS_RELATORIO = {
 }
 _FILTROS = {
     Relatorio.ENTRADAS: frozenset({"periodo"}),
-    Relatorio.CIDADE: frozenset({"data_referencia"}),
+    Relatorio.CIDADE: frozenset({"periodo"}),
     Relatorio.EVENTOS: frozenset({"periodo", "tipo_evento"}),
-    Relatorio.CONVENIO: frozenset({"modo_convenio", "data_referencia", "periodo"}),
+    Relatorio.CONVENIO: frozenset({"periodo"}),
     Relatorio.FREQUENCIA_MENSAL: frozenset({"competencia", "paciente_id"}),
     Relatorio.PREVIA: frozenset({"paciente_id"}),
     Relatorio.OCUPACAO: frozenset({"data_referencia"}),
-    Relatorio.FAIXA_ETARIA: frozenset({"data_referencia"}),
-    Relatorio.SEXO: frozenset({"data_referencia"}),
+    Relatorio.FAIXA_ETARIA: frozenset({"periodo"}),
+    Relatorio.SEXO: frozenset({"periodo"}),
     Relatorio.RECORTE_LIVRE: frozenset({"periodo"}),
 }
-
-
-class ModoConvenio(StrEnum):
-    """RF-905: a situação numa data, ou a cobertura vigente em algum momento do período."""
-
-    SITUACAO = "situacao"
-    PERIODO = "periodo"
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,7 +215,6 @@ class Filtros:
     data_referencia: date | None = None
     competencia: str | None = None  # AAAA-MM
     tipo_evento: str | None = None  # TipoEvento do MOD-02; None: todos
-    modo_convenio: ModoConvenio = ModoConvenio.SITUACAO
     paciente_id: int | None = None
 
 
@@ -266,6 +258,7 @@ class Tabela:
     codigo_integridade: str  # DD-86
     blocos: tuple[Bloco, ...] = ()
     total_geral: str = ""
+    notas: tuple[str, ...] = ()  # informação neutra depois da tabela, como a média de idade (DD-121)
 
 
 @dataclass(frozen=True, slots=True)
@@ -320,6 +313,11 @@ class RelatorioService(Protocol):
         self, contexto: Contexto, relatorios: Sequence[Relatorio], filtros: Filtros, formato: FormatoExportacao
     ) -> ArquivoRelatorio:
         """O mesmo, num arquivo só (PDF ou XLSX), só pela administração; cada um auditado como em `exportar`."""
+        ...
+
+    def implantacao(self, contexto: Contexto) -> date | None:
+        """O início da série (RF-907), para o atalho "Desde a implantação" do seletor de período (DD-121). None sem a
+        data definida. AcessoNegado para quem não vê nenhum relatório."""
         ...
 
     def aniversariantes(self, contexto: Contexto, data: date) -> list[str]:

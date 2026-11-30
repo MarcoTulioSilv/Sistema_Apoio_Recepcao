@@ -21,6 +21,7 @@
   .filtros { margin: 0 0 2mm; }
   .filtros span { margin-right: 6mm; }
   .marca { border-left: 1mm solid #000; padding: 1mm 2mm; margin: 1mm 0; font-weight: bold; }
+  .nota { margin: 1mm 0; }
   table { width: 100%; border-collapse: collapse; margin-top: 3mm; }
   thead { display: table-header-group; }
   th { text-align: left; border-bottom: 0.8pt solid #000; padding: 1mm 1.5mm; }
@@ -72,6 +73,7 @@
   </tbody>
 </table>
 {% endif %}
+{% for nota in tabela.notas %}<p class="nota">{{ nota }}</p>{% endfor %}
 {% endmacro %}
 {% if doc.tabelas | length > 1 %}
 {% for tabela in doc.tabelas %}<section class="secao"><h2>{{ tabela.titulo }}</h2>{{ conteudo(tabela) }}</section>{% endfor %}

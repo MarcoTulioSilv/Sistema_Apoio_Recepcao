@@ -35,8 +35,11 @@ def toca(periodo: PeriodoRelatorio, inicio: date, fim: date) -> bool:
     return periodo.inicio <= fim and (periodo.evento_data is None or periodo.evento_data >= inicio)
 
 
-def _periodo_em(paciente: PacienteRelatorio, data: date) -> PeriodoRelatorio | None:
-    return next((p for p in reversed(paciente.periodos) if em_tratamento(p, data)), None)
+def ultimo_dia_no_periodo(paciente: PacienteRelatorio, inicio: date, fim: date) -> date | None:
+    """O último dia em que o paciente esteve em tratamento dentro do intervalo (DD-121); None se não esteve. É o dia em
+    que se conta a idade na faixa etária: o fim do intervalo, ou o dia do evento de quem saiu antes."""
+    dias = [min(fim, p.evento_data) if p.evento_data else fim for p in paciente.periodos if toca(p, inicio, fim)]
+    return max(dias) if dias else None
 
 
 def _sim(valor: bool) -> str:
@@ -83,12 +86,13 @@ def eventos(base: Iterable[PacienteRelatorio], inicio: date, fim: date, tipo: Ti
     return colunas, linhas
 
 
-def por_cidade(base: Iterable[PacienteRelatorio], data: date, municipios: Mapping[str, str]) -> Resultado:
-    """RF-903: pacientes em tratamento na data por município de residência ("Nome-UF")."""
+def por_cidade(base: Iterable[PacienteRelatorio], inicio: date, fim: date, municipios: Mapping[str, str]) -> Resultado:
+    """RF-903: pacientes em tratamento em algum dia do período, por município de residência ("Nome-UF"); cada
+    paciente uma vez (DD-121)."""
     contados = Counter(
         municipios.get(paciente.municipio, NAO_INFORMADO) if paciente.municipio else NAO_INFORMADO
         for paciente in base
-        if _periodo_em(paciente, data) is not None
+        if ultimo_dia_no_periodo(paciente, inicio, fim) is not None
     )
     return _contagem("Município", contados)
 
@@ -101,19 +105,11 @@ def _cobertura(periodo: PeriodoRelatorio, convenios: Mapping[int, str]) -> str:
     return NAO_INFORMADO
 
 
-def convenio_na_data(base: Iterable[PacienteRelatorio], data: date, convenios: Mapping[int, str]) -> Resultado:
-    """RF-905, situação na data: a cobertura do período que cobre a data (DD-101)."""
-    contados = Counter(
-        _cobertura(periodo, convenios) for paciente in base if (periodo := _periodo_em(paciente, data)) is not None
-    )
-    return _contagem("Convênio ou SUS", contados)
-
-
 def convenio_no_periodo(
     base: Iterable[PacienteRelatorio], inicio: date, fim: date, convenios: Mapping[int, str]
 ) -> Resultado:
-    """RF-905, cobertura vigente no período: cada paciente conta uma vez por cobertura que teve no intervalo; quem
-    trocou de cobertura aparece nas duas, e o total é de pacientes distintos."""
+    """RF-905, cobertura vigente no período (o único modo desde a DD-121): cada paciente conta uma vez por cobertura
+    que teve no intervalo; quem trocou de cobertura aparece nas duas, e o total é de pacientes distintos."""
     por_cobertura: dict[str, set[int]] = {}
     pacientes: set[int] = set()
     for paciente in base:
@@ -131,22 +127,49 @@ def idade(nascimento: date, data: date) -> int:
     return data.year - nascimento.year - ((data.month, data.day) < (nascimento.month, nascimento.day))
 
 
-def por_faixa_etaria(base: Iterable[PacienteRelatorio], data: date, faixas: Sequence[FaixaEtaria]) -> Resultado:
-    """RF-910: idade na data de referência, nas faixas da RF-1206; todas as faixas aparecem."""
+def idades_no_periodo(base: Iterable[PacienteRelatorio], inicio: date, fim: date) -> list[int | None]:
+    """A idade de cada paciente em tratamento no período, no último dia em tratamento dentro dele (DD-121); None sem
+    data de nascimento."""
+    idades: list[int | None] = []
+    for paciente in base:
+        dia = ultimo_dia_no_periodo(paciente, inicio, fim)
+        if dia is not None:
+            idades.append(idade(paciente.data_nascimento, dia) if paciente.data_nascimento else None)
+    return idades
 
-    def faixa(nascimento: date | None) -> str:
-        if nascimento is None:
+
+def por_faixa_etaria(
+    base: Iterable[PacienteRelatorio], inicio: date, fim: date, faixas: Sequence[FaixaEtaria]
+) -> tuple[tuple[Coluna, ...], Linhas, str]:
+    """RF-910: idade no último dia em tratamento no período, nas faixas da RF-1206; todas as faixas aparecem. Devolve
+    também a nota da média de idade (DD-121), dos que têm nascimento informado."""
+
+    def faixa(anos: int | None) -> str:
+        if anos is None:
             return NAO_INFORMADO
-        anos = idade(nascimento, data)
         return next(f.rotulo for f in faixas if anos >= f.inicio and (f.fim is None or anos <= f.fim))
 
-    contados = Counter(faixa(p.data_nascimento) for p in base if _periodo_em(p, data) is not None)
-    return _contagem("Faixa etária", contados, [f.rotulo for f in faixas] + [NAO_INFORMADO])
+    idades = idades_no_periodo(base, inicio, fim)
+    colunas, linhas = _contagem(
+        "Faixa etária", Counter(faixa(a) for a in idades), [f.rotulo for f in faixas] + [NAO_INFORMADO]
+    )
+    return colunas, linhas, nota_media(idades)
 
 
-def por_sexo(base: Iterable[PacienteRelatorio], data: date) -> Resultado:
-    """RF-911, com a linha de não informado."""
-    contados = Counter(SEXOS[p.sexo] if p.sexo else NAO_INFORMADO for p in base if _periodo_em(p, data) is not None)
+def nota_media(idades: Sequence[int | None]) -> str:
+    """ "Média de idade: 58,3 anos (10 com nascimento informado)", com uma casa decimal e vírgula."""
+    conhecidas = [a for a in idades if a is not None]
+    if not conhecidas:
+        return "Média de idade: sem nascimento informado no período"
+    media = f"{sum(conhecidas) / len(conhecidas):.1f}".replace(".", ",")
+    return f"Média de idade: {media} anos ({len(conhecidas)} com nascimento informado)"
+
+
+def por_sexo(base: Iterable[PacienteRelatorio], inicio: date, fim: date) -> Resultado:
+    """RF-911, com a linha de não informado; cada paciente em tratamento no período uma vez (DD-121)."""
+    contados = Counter(
+        SEXOS[p.sexo] if p.sexo else NAO_INFORMADO for p in base if ultimo_dia_no_periodo(p, inicio, fim) is not None
+    )
     return _contagem("Sexo", contados, ["Feminino", "Masculino", NAO_INFORMADO])
 
 

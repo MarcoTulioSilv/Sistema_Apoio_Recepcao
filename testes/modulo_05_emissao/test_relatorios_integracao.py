@@ -17,7 +17,7 @@ from sqlalchemy import Engine, text
 
 from sar.modulo_01_acesso.servicos import ServicoAuditoria
 from sar.modulo_03_operacao.leitura import ServicoLeituraOperacao
-from sar.modulo_05_emissao.contrato import Filtros, FormatoExportacao, ModoConvenio, Relatorio
+from sar.modulo_05_emissao.contrato import Filtros, FormatoExportacao, Relatorio
 from sar.modulo_05_emissao.relatorios import ServicoRelatorios
 from sar.modulo_06_configuracao.servicos import ServicoReferencias
 from sar.nucleo.contexto import Contexto, Perfil
@@ -32,6 +32,8 @@ SEG_1, TER_2 = 1, 4
 IMPLANTACAO = date(2026, 9, 28)
 SETEMBRO = [(date(2026, 9, d), e) for d, es in ((28, (1, 3, 5)), (29, (2, 4, 6)), (30, (1, 3, 5))) for e in es]
 OUTUBRO = Filtros(inicio=date(2026, 9, 28), fim=date(2026, 10, 13))
+NO_PERIODO = Filtros(inicio=date(2026, 10, 1), fim=date(2026, 10, 13))  # os de cadastro (DD-121)
+NA_DATA = Filtros(data_referencia=date(2026, 10, 13))  # a ocupação continua numa data
 
 
 @dataclass
@@ -124,7 +126,7 @@ def test_mes_alterado_aparece_nos_relatorios_de_frequencia_do_periodo(cenario: C
             m.texto for m in cenario.relatorios.gerar(admin, relatorio, filtros).marcas if m.tipo == "mes_alterado"
         ]
         assert marcas == ["Mês 09/2026 alterado após o fechamento em 13/10/2026. Motivo: Presença lançada por engano"]
-    sexo = cenario.relatorios.gerar(admin, Relatorio.SEXO, Filtros(data_referencia=date(2026, 9, 30)))
+    sexo = cenario.relatorios.gerar(admin, Relatorio.SEXO, Filtros(inicio=date(2026, 9, 1), fim=date(2026, 9, 30)))
     assert sexo.marcas == ()  # a marca é só dos relatórios de frequência (DEC-69)
 
 
@@ -141,19 +143,18 @@ def test_recorte_livre_sinaliza_sessoes_nao_confirmadas_e_o_inicio_da_serie(cena
 @pytest.mark.requisito("RF-902", "RF-903", "RF-905", "RF-908", "RF-910", "RF-911", "RF-901")
 def test_relatorios_gerenciais_e_ocupacao(cenario: Cenario) -> None:
     visualizador = cenario.de(Perfil.VISUALIZADOR)
-    na_data = Filtros(data_referencia=date(2026, 10, 13))
     setembro = Filtros(inicio=date(2026, 9, 1), fim=date(2026, 9, 30))
     entradas = cenario.relatorios.gerar(visualizador, Relatorio.ENTRADAS, setembro)
     assert len(entradas.linhas) == 3 and entradas.marcas[0].tipo == "inicio_serie"
     for relatorio in (Relatorio.CIDADE, Relatorio.SEXO, Relatorio.FAIXA_ETARIA):
-        total = cenario.relatorios.gerar(visualizador, relatorio, na_data).linhas[-1]
-        assert total == ("Total", 3), relatorio
-    convenio = cenario.relatorios.gerar(visualizador, Relatorio.CONVENIO, na_data)
-    assert convenio.linhas == (("Não informado", 3), ("Total", 3)) and ("Modo", "Situação na data") in convenio.filtros
-    periodo = cenario.relatorios.gerar(visualizador, Relatorio.CONVENIO, Filtros(
-        modo_convenio=ModoConvenio.PERIODO, inicio=date(2026, 9, 1), fim=date(2026, 10, 13)))  # fmt: skip
-    assert periodo.linhas[-1] == ("Total de pacientes", 3)
-    ocupacao = cenario.relatorios.gerar(cenario.de(Perfil.ENFERMAGEM), Relatorio.OCUPACAO, na_data)
+        tabela = cenario.relatorios.gerar(visualizador, relatorio, NO_PERIODO)
+        assert tabela.linhas[-1] == ("Total", 3) and ("Período", "01/10/2026 a 13/10/2026") in tabela.filtros
+    faixa = cenario.relatorios.gerar(visualizador, Relatorio.FAIXA_ETARIA, NO_PERIODO)
+    assert len(faixa.notas) == 1 and faixa.notas[0].startswith("Média de idade: ")
+    assert faixa.notas[0].endswith(" anos (3 com nascimento informado)")
+    convenio = cenario.relatorios.gerar(visualizador, Relatorio.CONVENIO, NO_PERIODO)
+    assert convenio.linhas == (("Não informado", 3), ("Total de pacientes", 3))
+    ocupacao = cenario.relatorios.gerar(cenario.de(Perfil.ENFERMAGEM), Relatorio.OCUPACAO, NA_DATA)
     primeiro, segundo, terca = cenario.pacientes
     blocos = {b.titulo: b for b in ocupacao.blocos}
     assert next(iter(blocos)) == "Primeiro turno — segunda, quarta e sexta" and len(blocos) == 6  # ninguém sem alocação
@@ -172,11 +173,12 @@ def test_relatorios_gerenciais_e_ocupacao(cenario: Cenario) -> None:
     [
         (Relatorio.ENTRADAS, Filtros(), "relatorio.filtro.periodo"),
         (Relatorio.ENTRADAS, Filtros(inicio=date(2026, 10, 2), fim=date(2026, 10, 1)), "relatorio.filtro.periodo"),
-        (Relatorio.SEXO, Filtros(), "relatorio.filtro.data_referencia"),
+        (Relatorio.SEXO, Filtros(), "relatorio.filtro.periodo"),
+        (Relatorio.OCUPACAO, Filtros(), "relatorio.filtro.data_referencia"),
         (Relatorio.FREQUENCIA_MENSAL, Filtros(competencia="2026-13"), "relatorio.filtro.competencia"),
         (Relatorio.EVENTOS, Filtros(inicio=date(2026, 1, 1), fim=date(2026, 2, 1), tipo_evento="fuga"),
          "relatorio.filtro.tipo_evento"),
-        (Relatorio.CONVENIO, Filtros(modo_convenio=ModoConvenio.PERIODO), "relatorio.filtro.periodo"),
+        (Relatorio.CONVENIO, Filtros(data_referencia=date(2026, 10, 13)), "relatorio.filtro.periodo"),
     ],
 )  # fmt: skip
 def test_filtro_faltante_ou_invalido_e_recusado(
@@ -195,22 +197,21 @@ def test_cada_perfil_ve_os_relatorios_que_lhe_cabem(cenario: Cenario) -> None:
     assert cenario.relatorios.disponiveis(cenario.de(Perfil.VISUALIZADOR)) == list(Relatorio)
     assert cenario.relatorios.disponiveis(cenario.de(Perfil.ADMINISTRACAO)) == list(Relatorio)
     assert cenario.relatorios.disponiveis(cenario.de(Perfil.TI)) == []
-    na_data = Filtros(data_referencia=date(2026, 10, 13))
     for perfil in (Perfil.RECEPCAO, Perfil.ENFERMAGEM, Perfil.TI):
         with pytest.raises(AcessoNegado):
-            cenario.relatorios.gerar(cenario.de(perfil), Relatorio.SEXO, na_data)
+            cenario.relatorios.gerar(cenario.de(perfil), Relatorio.SEXO, NO_PERIODO)
     with pytest.raises(AcessoNegado):
-        cenario.relatorios.gerar(cenario.de(Perfil.TI), Relatorio.OCUPACAO, na_data)
+        cenario.relatorios.gerar(cenario.de(Perfil.TI), Relatorio.OCUPACAO, NA_DATA)
 
 
 @pytest.mark.requisito("RNF-607", "DD-45", "RF-912")
 def test_ver_e_exportar_auditados_com_os_filtros_e_so_a_administracao_exporta(
     cenario: Cenario, engine_web: Engine
 ) -> None:
-    na_data = Filtros(data_referencia=date(2026, 10, 13))
-    cenario.relatorios.gerar(cenario.de(Perfil.VISUALIZADOR), Relatorio.SEXO, na_data)
+    na_data = NA_DATA
+    cenario.relatorios.gerar(cenario.de(Perfil.VISUALIZADOR), Relatorio.SEXO, NO_PERIODO)
     assert auditorias(engine_web, "relatorio.gerencial.ver") == [
-        ("sexo", {"filtros": [None, "data_referencia=2026-10-13"]})
+        ("sexo", {"filtros": [None, "inicio=2026-10-01; fim=2026-10-13"]})
     ]
     for perfil in (Perfil.RECEPCAO, Perfil.VISUALIZADOR, Perfil.ENFERMAGEM):
         with pytest.raises(AcessoNegado):
@@ -230,7 +231,7 @@ def test_ver_e_exportar_auditados_com_os_filtros_e_so_a_administracao_exporta(
 @pytest.mark.requisito("DD-109", "RF-903", "RF-905", "RF-910", "RF-911", "RNF-607")
 def test_dados_de_cadastro_escolhidos_num_relatorio_so(cenario: Cenario, engine_web: Engine) -> None:
     visualizador = cenario.de(Perfil.VISUALIZADOR)
-    na_data = Filtros(data_referencia=date(2026, 10, 13))
+    na_data = NO_PERIODO
     # Fora de ordem e com repetição: saem na ordem do catálogo, uma vez cada, as tabelas iguais às de cada relatório.
     composto = cenario.relatorios.gerar_cadastrais(
         visualizador, [Relatorio.SEXO, Relatorio.CIDADE, Relatorio.SEXO], na_data
@@ -238,15 +239,12 @@ def test_dados_de_cadastro_escolhidos_num_relatorio_so(cenario: Cenario, engine_
     assert [t.relatorio for t in composto.tabelas] == [Relatorio.CIDADE, Relatorio.SEXO]
     sozinho = cenario.relatorios.gerar(visualizador, Relatorio.SEXO, na_data)
     assert composto.tabelas[1].linhas == sozinho.linhas and composto.tabelas[1].colunas == sozinho.colunas
-    assert composto.filtros == (("Data de referência", "13/10/2026"), ("Incluídos", "cidade, sexo"))
+    assert composto.filtros == (
+        ("Período", "01/10/2026 a 13/10/2026"), ("Série histórica", "a partir de 28/09/2026"),
+        ("Incluídos", "cidade, sexo"),
+    )  # fmt: skip
+    assert all(t.marcas == () for t in composto.tabelas)  # o início da série vai uma vez só, no alto (DD-121)
     assert [e for e, _ in auditorias(engine_web, "relatorio.gerencial.ver")] == ["cidade", "sexo", "sexo"]
-
-    # Convênio no período: o período entra nos filtros comuns, e a marca do início da série fica na tabela dele.
-    periodo = Filtros(data_referencia=date(2026, 10, 13), modo_convenio=ModoConvenio.PERIODO,
-                      inicio=date(2026, 9, 28), fim=date(2026, 10, 13))  # fmt: skip
-    com_convenio = cenario.relatorios.gerar_cadastrais(visualizador, [Relatorio.CONVENIO, Relatorio.SEXO], periodo)
-    assert ("Período", "28/09/2026 a 13/10/2026") in com_convenio.filtros
-    assert com_convenio.tabelas[0].marcas[0].tipo == "inicio_serie" and com_convenio.tabelas[1].marcas == ()
 
     with pytest.raises(RegraViolada) as vazia:
         cenario.relatorios.gerar_cadastrais(visualizador, [], na_data)
@@ -260,7 +258,7 @@ def test_dados_de_cadastro_escolhidos_num_relatorio_so(cenario: Cenario, engine_
 
 @pytest.mark.requisito("DD-109", "RF-912", "RNF-607")
 def test_dados_de_cadastro_exportados_num_arquivo_so_pela_administracao(cenario: Cenario, engine_web: Engine) -> None:
-    na_data = Filtros(data_referencia=date(2026, 10, 13))
+    na_data = NO_PERIODO
     escolhidos = [Relatorio.CIDADE, Relatorio.FAIXA_ETARIA]
     with pytest.raises(AcessoNegado):
         cenario.relatorios.exportar_cadastrais(cenario.de(Perfil.VISUALIZADOR), escolhidos, na_data,

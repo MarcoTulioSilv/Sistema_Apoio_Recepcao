@@ -85,6 +85,12 @@ def para_xlsx(saida: Saida) -> ArquivoRelatorio:
         if not varias:
             linha += 1
         linha = _tabela(folha, tabela, linha, valores, cabecalho, negrito, subtitulo, congelar=not varias)
+        if tabela.notas:  # logo depois da tabela, antes da linha em branco que a separa da próxima (DD-121)
+            linha -= 1
+            for nota in tabela.notas:
+                folha.write_string(linha, 0, nota)
+                linha += 1
+            linha += 1
     folha.write_string(linha, 0, f"Gerado em {gerado_em(doc)}")
     folha.write_string(linha + 1, 0, f"Código de integridade: {doc.codigo_integridade}")
     livro.close()

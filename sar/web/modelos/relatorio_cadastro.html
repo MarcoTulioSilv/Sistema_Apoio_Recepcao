@@ -4,7 +4,7 @@
 {# Os dados de cadastro escolhidos, num relatório só (DD-109): as tabelas de sempre, uma embaixo da outra, cada uma
    com o seu título e as suas marcas; os filtros comuns no alto. O PDF e a planilha trazem o mesmo (DD-44). #}
 {% block titulo_pagina %}{{ composto.titulo }}{% endblock %}
-{% block subtitulo %}Dados de cadastro dos pacientes em tratamento, num relatório só{% endblock %}
+{% block subtitulo %}Dados de cadastro dos pacientes em tratamento no período, num relatório só{% endblock %}
 {% block junto_do_titulo %}<a class="btn-pequeno" href="{{ url_for('relatorios.lista') }}">Todos os relatórios</a>{% endblock %}
 {% block conteudo %}
 {% set nomes = {"cidade": "municípios", "convenio": "coberturas", "faixa_etaria": "faixas", "sexo": "categorias"} %}
@@ -23,7 +23,7 @@
         {% for formato, rotulo in [("pdf", "Baixar PDF"), ("xlsx", "Baixar planilha")] %}
         <form method="post" action="{{ url_for('relatorios.exportar_cadastro') }}">
           {% for codigo in a.getlist("incluir") %}<input type="hidden" name="incluir" value="{{ codigo }}">{% endfor %}
-          {% for chave in ["data", "modo", "inicio", "fim"] %}{% if a.get(chave) %}<input type="hidden" name="{{ chave }}" value="{{ a.get(chave) }}">{% endif %}{% endfor %}
+          {% for chave in ["inicio", "fim"] %}{% if a.get(chave) %}<input type="hidden" name="{{ chave }}" value="{{ a.get(chave) }}">{% endif %}{% endfor %}
           <input type="hidden" name="formato" value="{{ formato }}">
           <button class="btn-secundario" type="submit">{{ rotulo }}</button>
         </form>
@@ -61,6 +61,7 @@
         </div>
         {% if total %}{{ rodape(total[0], total[1], linhas | length, nomes[tabela.relatorio.value], tabela.titulo | lower,
                                "Pesquisar " ~ (tabela.colunas[0].titulo | lower)) }}{% endif %}
+        {% for nota in tabela.notas %}<p class="m-0 border-t border-borda px-3 py-2 text-sm" data-nota>{{ nota }}</p>{% endfor %}
       </section>
       {% endfor %}
     </div>

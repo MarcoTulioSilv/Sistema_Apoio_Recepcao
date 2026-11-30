@@ -58,37 +58,46 @@ def test_eventos_no_periodo_por_tipo_com_o_comprovante() -> None:
     assert [linha[2] for linha in obitos] == ["Óbito"]
 
 
-@pytest.mark.requisito("RF-903", "DEC-44")
-def test_cidade_conta_os_em_tratamento_com_nao_informado_e_total() -> None:
-    _, linhas = consultas.por_cidade(BASE, D(2026, 10, 10), {"5211909": "Jataí-GO"})
-    assert linhas == [("Jataí-GO", 2), ("Não informado", 1), ("Total", 3)]  # o dia do óbito ainda conta (P-09)
-    _, depois = consultas.por_cidade(BASE, D(2026, 10, 11), {"5211909": "Jataí-GO"})
+@pytest.mark.requisito("RF-903", "DEC-44", "DD-121")
+def test_cidade_conta_quem_esteve_em_tratamento_no_periodo_uma_vez() -> None:
+    municipios = {"5211909": "Jataí-GO"}
+    _, um_dia = consultas.por_cidade(BASE, D(2026, 10, 10), D(2026, 10, 10), municipios)
+    assert um_dia == [("Jataí-GO", 2), ("Não informado", 1), ("Total", 3)]  # o dia do óbito ainda conta (P-09)
+    _, depois = consultas.por_cidade(BASE, D(2026, 10, 11), D(2026, 10, 31), municipios)
     assert depois == [("Jataí-GO", 1), ("Não informado", 1), ("Total", 2)]
+    _, tudo = consultas.por_cidade(BASE, D(2025, 1, 1), D(2026, 10, 31), municipios)
+    assert tudo == [("Jataí-GO", 2), ("Não informado", 1), ("Total", 3)]  # Ana tem dois períodos e conta uma vez
 
 
-@pytest.mark.requisito("RF-905", "DD-101")
-def test_convenio_na_data_e_no_periodo() -> None:
-    _, na_data = consultas.convenio_na_data(BASE, D(2026, 10, 6), {7: "Unimed Fictícia"})
-    assert na_data == [("SUS", 1), ("Unimed Fictícia", 1), ("Não informado", 1), ("Total", 3)]
+@pytest.mark.requisito("RF-905", "DD-101", "DD-121")
+def test_convenio_pela_cobertura_vigente_no_periodo() -> None:
     _, no_periodo = consultas.convenio_no_periodo(BASE, D(2025, 1, 1), D(2026, 10, 31), {7: "Unimed Fictícia"})
     # Ana conta no SUS e no "não informado" (período de 2025 sem cobertura): os pacientes distintos são 3.
     assert no_periodo == [("SUS", 1), ("Unimed Fictícia", 1), ("Não informado", 2), ("Total de pacientes", 3)]
 
 
-@pytest.mark.requisito("RF-910", "RF-1206")
-def test_faixa_etaria_na_data_de_referencia_com_todas_as_faixas() -> None:
-    _, linhas = consultas.por_faixa_etaria(BASE, D(2026, 10, 10), FAIXAS)
+@pytest.mark.requisito("RF-910", "RF-1206", "DD-121", "CT-REL-04")
+def test_faixa_etaria_pelo_ultimo_dia_em_tratamento_no_periodo_com_a_media() -> None:
+    _, linhas, media = consultas.por_faixa_etaria(BASE, D(2026, 10, 1), D(2026, 10, 31), FAIXAS)
     contagem = dict(linhas)
-    assert contagem["60–69"] == 1 and contagem["100 ou mais"] == 1 and contagem["Não informado"] == 1
-    assert contagem["70–79"] == 0 and contagem["Total"] == 3 and len(linhas) == 13
-    _, depois = consultas.por_faixa_etaria(BASE, D(2026, 10, 20), FAIXAS)  # Ana faz 70 no dia 20
-    assert dict(depois)["60–69"] == 0 and dict(depois)["70–79"] == 1
+    # Ana faz 70 no dia 20 e está em tratamento até o fim; Bruno conta no dia do óbito, com 100.
+    assert contagem["70–79"] == 1 and contagem["100 ou mais"] == 1 and contagem["Não informado"] == 1
+    assert contagem["60–69"] == 0 and contagem["Total"] == 3 and len(linhas) == 13
+    assert media == "Média de idade: 85,0 anos (2 com nascimento informado)"
+    _, antes, _ = consultas.por_faixa_etaria(BASE, D(2026, 10, 1), D(2026, 10, 10), FAIXAS)
+    assert dict(antes)["60–69"] == 1 and dict(antes)["70–79"] == 0
+    _, em_2025, media_2025 = consultas.por_faixa_etaria(BASE, D(2025, 1, 1), D(2025, 12, 31), FAIXAS)
+    assert dict(em_2025)["60–69"] == 1 and dict(em_2025)["Total"] == 1  # Ana, na alta de 30/06/2025, com 68
+    assert media_2025 == "Média de idade: 68,0 anos (1 com nascimento informado)"
+    assert consultas.nota_media([None]) == "Média de idade: sem nascimento informado no período"
 
 
-@pytest.mark.requisito("RF-911")
-def test_sexo_com_nao_informado() -> None:
-    _, linhas = consultas.por_sexo(BASE, D(2026, 10, 6))
+@pytest.mark.requisito("RF-911", "DD-121")
+def test_sexo_com_nao_informado_no_periodo() -> None:
+    _, linhas = consultas.por_sexo(BASE, D(2026, 10, 1), D(2026, 10, 31))
     assert linhas == [("Feminino", 1), ("Masculino", 1), ("Não informado", 1), ("Total", 3)]
+    _, em_2025 = consultas.por_sexo(BASE, D(2025, 1, 1), D(2025, 12, 31))
+    assert em_2025 == [("Feminino", 1), ("Masculino", 0), ("Não informado", 0), ("Total", 1)]
 
 
 @pytest.mark.requisito("RF-908", "DD-75")
