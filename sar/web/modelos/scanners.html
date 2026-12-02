@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block titulo_pagina %}Scanners{% endblock %}
+{% block subtitulo %}Os da rede da recepção que já ganharam apelido; aparecem na tela de digitalizar{% endblock %}
+{% block conteudo %}
+<div class="flex flex-col gap-4">
+  {% include "_avisos.html" %}
+  {% if scanners %}
+  <div class="cartao overflow-x-auto">
+    <table class="w-full border-collapse text-left">
+      <caption class="sr-only">Scanners conhecidos</caption>
+      <thead><tr class="text-sm text-suave">
+        <th scope="col" class="px-4 py-2 font-bold">Apelido</th>
+        <th scope="col" class="px-4 py-2 font-bold">Modelo</th>
+        <th scope="col" class="px-4 py-2 font-bold">Respondeu pela última vez</th>
+        <th scope="col" class="px-4 py-2 font-bold"><span class="sr-only">Ações</span></th>
+      </tr></thead>
+      <tbody>
+      {% for s in scanners %}
+        <tr class="border-t border-linha" data-scanner="{{ s.id }}">
+          <td class="px-4 py-2.5">
+            {% if pode_renomear %}
+            <form class="flex flex-wrap items-center gap-2" method="post" action="{{ url_for('documentos.renomear_scanner', scanner_id=s.id) }}">
+              <input class="entrada w-72" type="text" name="apelido" value="{{ s.apelido }}" maxlength="40" required autocomplete="off" aria-label="Apelido de {{ s.apelido }}">
+              <button class="btn-secundario" type="submit">Renomear<span class="sr-only"> {{ s.apelido }}</span></button>
+            </form>
+            {% else %}{{ s.apelido }}{% endif %}
+          </td>
+          <td class="px-4 py-2.5">{{ s.modelo or "—" }}</td>
+          <td class="px-4 py-2.5">{{ s.visto_em|data_hora or "—" }}</td>
+          <td class="px-4 py-2.5 text-right">
+            <form method="post" action="{{ url_for('documentos.remover_scanner', scanner_id=s.id) }}"><button class="btn-urgente" type="submit">Remover<span class="sr-only"> {{ s.apelido }}</span></button></form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="cartao m-0 p-5">Nenhum scanner ganhou apelido ainda.</p>
+  {% endif %}
+  <p class="m-0 max-w-[75ch] text-sm text-suave">Para acrescentar um scanner, procure-o na tela de digitalizar e dê o apelido na primeira escolha. Remova o que saiu da recepção; se ele voltar, é só escolhê-lo de novo.</p>
+</div>
+{% endblock %}

@@ -68,7 +68,7 @@ class Documentos:
 
     def capturar(self, contexto: Contexto, paciente_id: int, tipo: str, paginas: list[bytes],
                  origem: str = "scanner", **opcoes: str) -> IngestaoAberta:  # fmt: skip
-        """Abre, envia as páginas e conclui, como o agente faz (§8.5)."""
+        """Abre, envia as páginas e conclui, como a captura pelo servidor faz (§8.5)."""
         aberta = self.ingestao.abrir(contexto, paciente_id, tipo, origem, **opcoes)
         for numero, pagina in enumerate(paginas, start=1):
             self.ingestao.receber_pagina(aberta.id, aberta.token, numero, io.BytesIO(pagina))

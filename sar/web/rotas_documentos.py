@@ -1,6 +1,6 @@
-"""Telas de documentos (DDS §8.3 a §8.6): digitalizar pelo agente e fotografar pela câmera, acompanhar a ingestão, a
-fila e a tela de conferência, os documentos do paciente, as páginas como imagem, o download da administração, a
-revinculação e os pedidos de descarte e de desbloqueio.
+"""Telas de documentos (DDS §8.3 a §8.6): digitalizar pelo scanner da rede (DD-122) e fotografar pela câmera,
+acompanhar a ingestão, a fila e a tela de conferência, os documentos do paciente, as páginas como imagem, o download da
+administração, a revinculação, os pedidos de descarte e de desbloqueio e a lista de scanners.
 
 A página do documento é sempre imagem JPEG, com `no-store` e `nosniff` (SEG-19), que o `after_request` da aplicação
 põe em toda resposta. Os campos lidos que a recepcionista confirma vão ao cadastro pelo contrato de atualização do
@@ -27,14 +27,16 @@ from sar.modulo_04_documentos.contrato import (
     Conferencia,
     DocumentoDoTipo,
     EstadoIngestao,
+    ScannerRede,
     SituacaoIngestao,
     VersaoDocumento,
 )
 from sar.nucleo.contexto import Contexto
 from sar.nucleo.erros import ConflitoDeVersao, IntegridadeViolada, NaoEncontrado, RegraViolada
 from sar.web import contexto_atual
-from sar.web.configuracao import ConfigWeb, ServicosWeb
+from sar.web.configuracao import ServicosWeb
 from sar.web.mensagens_cadastro import ERROS_FICHA
+from sar.web.rotas_acesso import OPCOES_COOKIE
 
 bp = Blueprint("documentos", __name__, url_prefix="/documentos")
 GUARDA = PermissionGuard()
@@ -90,6 +92,27 @@ ERROS = {
     "retencao.vigente": "O prazo de guarda deste documento ainda não venceu.",
     "documento.desbloqueio": "Só o bloqueio do antivírus se desfaz assim. Arquivo alterado o TI restaura do backup.",
 }
+# Scanner da rede (DD-122, §8.5) → o que a recepcionista lê.
+ERROS_SCANNER = {
+    "scanner.rede": "A busca de scanners não está configurada neste servidor. Avise o TI.",
+    "scanner.escolha": "Escolha o scanner.",
+    "scanner.indisponivel": (
+        "O scanner não respondeu. Confira se ele está ligado e no cabo da rede, ou procure de novo."
+    ),
+    "scanner.ocupado": "O scanner está ocupado com outro trabalho. Espere terminar e clique em Digitalizar de novo.",
+    "scanner.sem_papel": "O scanner não achou papel. Coloque a folha e clique em Digitalizar de novo.",
+    "scanner.papel": "Este scanner não tem essa entrada de papel. Escolha a outra.",
+    "scanner.formato": "Este scanner não entrega a imagem num formato que o SAR aceita.",
+    "scanner.falha": "O scanner parou no meio. Nada foi guardado: clique em Digitalizar de novo.",
+    "scanner.apelido": "Dê ao scanner um apelido de até 40 caracteres.",
+    "scanner.apelido_repetido": "Já há um scanner com esse apelido. Escolha outro.",
+    "scanner.nao_encontrado": "Este scanner não respondeu na última busca. Procure de novo.",
+}
+RESULTADOS_SCANNER = {"renomeado": "Apelido alterado.", "removido": "Scanner removido da lista."}
+# O último scanner usado nesta estação, para já vir marcado (DD-122). Só o id do scanner, nenhum dado de paciente;
+# o servidor grava e lê, sem script.
+COOKIE_SCANNER = "__Host-sar_scanner"
+VALIDADE_COOKIE_SCANNER = 400 * 24 * 3600  # o máximo que o navegador aceita
 # Campos lidos que vão ao cadastro pela atualização (DD-40). A carteirinha é da cobertura: só é mostrada.
 ATUALIZAVEIS = ("cpf", "cns", "cep", "data_nascimento")
 NOMES_CAMPOS = {"cpf": "CPF", "cns": "CNS", "cep": "CEP", "data_nascimento": "Nascimento", "carteirinha": "Carteirinha"}
@@ -98,11 +121,6 @@ NOMES_CAMPOS = {"cpf": "CPF", "cns": "CNS", "cep": "CEP", "data_nascimento": "Na
 def _servicos() -> ServicosWeb:
     servicos: ServicosWeb = current_app.config["SAR_SERVICOS"]
     return servicos
-
-
-def _config() -> ConfigWeb:
-    config: ConfigWeb = current_app.config["SAR"]
-    return config
 
 
 def _pode(contexto: Contexto) -> dict[str, bool]:
@@ -128,11 +146,26 @@ def digitalizar(paciente_id: int) -> str:
     contexto = contexto_atual()
     ficha = _servicos().pacientes.ver_ficha(contexto, paciente_id)
     tipos = [t for t in _servicos().ingestao.tipos(contexto) if t.origem == "scanner"]
+    scanners = _servicos().scanners.conhecidos(contexto)
     return render_template(
         "documentos_digitalizar.html", ficha=ficha, tipos=tipos, tipo=request.args.get("tipo", ""),
         vinculo=request.args.get("vinculo", ""), substitui=request.args.get("substitui", ""),
-        agente=_config().endereco_agente,
+        **_opcoes_de_scanner(scanners, request.cookies.get(COOKIE_SCANNER, "")),
     )  # fmt: skip
+
+
+def _valor(scanner: ScannerRede) -> str:
+    """O que a opção devolve: o id do apelidado, ou a identidade do achado sem apelido (vai ao `apelidar`)."""
+    return str(scanner.id) if scanner.id is not None else scanner.identidade
+
+
+def _opcoes_de_scanner(scanners: list[ScannerRede], preferido: str, **extra: Any) -> dict[str, Any]:
+    """As opções da tela, com a marcada: a preferida (a da tela ou a do cookie), se ainda está na lista; senão, a
+    única, quando só há uma."""
+    opcoes = [(_valor(s), s) for s in scanners]
+    valores = [v for v, _ in opcoes]
+    marcado = preferido if preferido in valores else (valores[0] if len(valores) == 1 else "")
+    return {"opcoes": opcoes, "marcado": marcado, **extra}
 
 
 @bp.get("/foto/<int:paciente_id>")
@@ -147,7 +180,8 @@ def foto(paciente_id: int) -> str:
 
 @bp.post("/ingestoes")
 def abrir() -> tuple[Response, int]:
-    """Chamada pelo script da tela: devolve o id e o token, que vão ao agente ou ao envio da foto (§8.5)."""
+    """Chamada pelo script da tela: devolve o id e o token, que vão à digitalização pelo servidor ou ao envio da foto
+    (§8.5)."""
     contexto = contexto_atual()
     f = request.form
     try:
@@ -158,7 +192,93 @@ def abrir() -> tuple[Response, int]:
     except RegraViolada as erro:
         return jsonify({"erro": ERROS.get(erro.codigo, "Não foi possível começar a digitalização.")}), 422
     situacao = url_for("documentos.situacao", ingestao_id=aberta.id)
-    return jsonify({"id": aberta.id, "token": aberta.token, "situacao": situacao}), 201
+    digitalizar = url_for("documentos.capturar", ingestao_id=aberta.id)
+    return jsonify({"id": aberta.id, "token": aberta.token, "situacao": situacao, "digitalizar": digitalizar}), 201
+
+
+@bp.post("/ingestoes/<ingestao_id>/digitalizar")
+def capturar(ingestao_id: str) -> tuple[Response, int]:
+    """O servidor aciona o scanner e entrega as páginas à ingestão (§8.5); a tela acompanha pela situação. A resposta
+    vem no fim, com o número de páginas, e grava o scanner usado no cookie da estação."""
+    f = request.form
+    escolhido = f.get("scanner", "")
+    if not escolhido.isdecimal():
+        return jsonify({"erro": ERROS_SCANNER["scanner.escolha"]}), 422
+    try:
+        paginas = _servicos().scanners.digitalizar(
+            contexto_atual(), int(escolhido), f.get("papel", ""), ingestao_id, f.get("token", "")
+        )
+    except NaoEncontrado:
+        return jsonify({"erro": ERROS_SCANNER["scanner.nao_encontrado"]}), 422
+    except RegraViolada as erro:
+        texto = ERROS_SCANNER.get(erro.codigo) or MOTIVOS.get(erro.codigo) or ERROS.get(erro.codigo)
+        return jsonify({"erro": texto or "Não foi possível digitalizar. Clique em Digitalizar de novo."}), 422
+    resposta = jsonify({"paginas": paginas})
+    resposta.set_cookie(COOKIE_SCANNER, escolhido, max_age=VALIDADE_COOKIE_SCANNER, **OPCOES_COOKIE)
+    return resposta, 200
+
+
+# ------------------------------------------------------------------ scanners da rede (DD-122)
+@bp.post("/scanners/procurar")
+def procurar_scanners() -> str:
+    """Pedida pela tela de digitalizar: devolve só as opções, com a que estava marcada."""
+    contexto = contexto_atual()
+    marcado = request.form.get("scanner", "")
+    try:
+        scanners = _servicos().scanners.procurar(contexto)
+    except RegraViolada as erro:
+        falhou = ERROS_SCANNER.get(erro.codigo, "Não foi possível procurar.")
+        conhecidos = _servicos().scanners.conhecidos(contexto)
+        return render_template("_scanners_opcoes.html", **_opcoes_de_scanner(conhecidos, marcado, aviso=falhou))
+    aviso = None
+    if not any(s.encontrado for s in scanners):
+        aviso = "Nenhum scanner respondeu na rede da recepção. Confira se ele está ligado e no cabo da rede."
+    return render_template("_scanners_opcoes.html", **_opcoes_de_scanner(scanners, marcado, aviso=aviso))
+
+
+@bp.post("/scanners/apelidar")
+def apelidar_scanner() -> tuple[Response, int]:
+    """Primeira escolha de um aparelho achado na busca: grava o apelido e devolve o id, que vai à digitalização."""
+    f = request.form
+    try:
+        scanner = _servicos().scanners.apelidar(contexto_atual(), f.get("identidade", ""), f.get("apelido", ""))
+    except RegraViolada as erro:
+        return jsonify({"erro": ERROS_SCANNER.get(erro.codigo, "Não foi possível guardar o apelido.")}), 422
+    return jsonify({"id": scanner.id, "apelido": scanner.apelido}), 200
+
+
+def _tela_scanners(contexto: Contexto, **extra: Any) -> str:
+    return render_template(
+        "scanners.html", scanners=_servicos().scanners.conhecidos(contexto),
+        pode_renomear=GUARDA.pode(contexto, "documento.scanner.apelidar"), **extra,
+    )  # fmt: skip
+
+
+@bp.get("/scanners")
+def scanners() -> str:
+    """Recepção, administração e TI: renomear (quem pode) e remover o que saiu da recepção. Sem dado de paciente."""
+    contexto = contexto_atual()
+    GUARDA.exigir(contexto, "documento.scanner.remover")
+    return _tela_scanners(contexto, resultado=RESULTADOS_SCANNER.get(request.args.get("resultado", "")))
+
+
+@bp.post("/scanners/<int:scanner_id>/renomear")
+def renomear_scanner(scanner_id: int) -> str | RespostaWerkzeug:
+    contexto = contexto_atual()
+    alvo = next((s for s in _servicos().scanners.conhecidos(contexto) if s.id == scanner_id), None)
+    if alvo is None:
+        raise NaoEncontrado()
+    try:
+        _servicos().scanners.apelidar(contexto, alvo.identidade, request.form.get("apelido", ""))
+    except RegraViolada as erro:
+        return _tela_scanners(contexto, erro=ERROS_SCANNER.get(erro.codigo, "Não foi possível renomear."))
+    return redirect(url_for("documentos.scanners", resultado="renomeado"))
+
+
+@bp.post("/scanners/<int:scanner_id>/remover")
+def remover_scanner(scanner_id: int) -> RespostaWerkzeug:
+    _servicos().scanners.remover(contexto_atual(), scanner_id)
+    return redirect(url_for("documentos.scanners", resultado="removido"))
 
 
 def _situacao(situacao: SituacaoIngestao) -> str:

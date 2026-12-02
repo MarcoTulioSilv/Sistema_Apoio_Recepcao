@@ -13,11 +13,25 @@
 
   <noscript><p class="m-0 rounded-lg border border-urgencia-borda bg-urgencia-fundo p-3 font-bold text-urgencia">A digitalização precisa do JavaScript ligado no navegador.</p></noscript>
 
-  <form id="captura" class="cartao grid grid-cols-1 items-start gap-4 p-5 lg:col-start-1 2xl:grid-cols-[minmax(0,1fr)_auto_auto] 2xl:gap-x-6" method="post" action="{{ url_for('documentos.abrir') }}" data-agente="{{ agente }}">
+  <form id="captura" class="cartao grid grid-cols-1 items-start gap-4 p-5 lg:col-start-1 2xl:grid-cols-[minmax(0,1fr)_auto_auto] 2xl:gap-x-6" method="post" action="{{ url_for('documentos.abrir') }}" data-procurar="{{ url_for('documentos.procurar_scanners') }}" data-apelidar="{{ url_for('documentos.apelidar_scanner') }}">
     <input type="hidden" name="paciente_id" value="{{ ficha.paciente_id }}">
     <input type="hidden" name="origem" value="scanner">
     <input type="hidden" name="vinculo" value="{{ vinculo }}">
     <input type="hidden" name="substitui" value="{{ substitui }}">
+    {# O scanner da rede (DD-122): o último usado nesta estação vem marcado, pelo cookie. #}
+    <fieldset class="m-0 flex flex-col gap-2 border-0 p-0 2xl:col-span-3">
+      <legend class="rotulo mb-1">Scanner</legend>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="contents" data-opcoes>{% include "_scanners_opcoes.html" %}</div>
+        <button class="btn-secundario" type="button" data-procurar>{{ "Procurar de novo" if opcoes else "Procurar scanners" }}</button>
+      </div>
+      <p class="m-0 text-sm empty:hidden" role="status" data-busca></p>
+      <div class="flex flex-col gap-1" data-apelido hidden>
+        <label class="campo"><span class="rotulo">Apelido deste scanner</span>
+          <input class="entrada" type="text" name="apelido" maxlength="40" required disabled autocomplete="off"></label>
+        <p class="m-0 text-sm text-suave">Na primeira vez, dê um nome para reconhecê-lo depois, como “Recepção” ou “Balcão 2”. Ele vale para todas as estações.</p>
+      </div>
+    </fieldset>
     <label class="campo"><span class="rotulo">Tipo de documento</span>
       <select class="entrada" name="tipo" required>
         <option value="">Selecione…</option>
@@ -32,8 +46,8 @@
     <label class="campo 2xl:col-span-3"><span class="rotulo">Motivo da nova versão</span><input class="entrada" type="text" name="motivo" maxlength="300" required></label>
     {% endif %}
     {# Na tela larga, o botão é a terceira coluna, depois de "Onde está o papel", na altura do campo (abaixo do
-       rótulo: text-sm mais o espaço do .campo). #}
-    <div class="2xl:col-start-3 2xl:row-start-1 2xl:mt-[1.625rem]"><button class="btn-primario" type="submit" data-digitalizar>Digitalizar</button></div>
+       rótulo: text-sm mais o espaço do .campo). A primeira linha é a do scanner. #}
+    <div class="2xl:col-start-3 2xl:row-start-2 2xl:mt-[1.625rem]"><button class="btn-primario" type="submit" data-digitalizar>Digitalizar</button></div>
     <p class="ajuda-erro m-0 empty:hidden 2xl:col-span-3" role="alert" data-mensagem></p>
   </form>
 

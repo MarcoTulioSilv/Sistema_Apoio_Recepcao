@@ -93,6 +93,11 @@ espera_erro "worker: excluir paciente" "$(sql_como sar_worker "$WORKER_SENHA" "D
 espera_erro "sem nome só anulado ou eliminado (DD-120)" "$(sql_admin "UPDATE paciente SET nome=NULL WHERE id=$P2")" "ck_paciente__minimo"
 espera_valor "worker: eliminar ao fim da guarda (DD-120)" "$(sql_como sar_worker "$WORKER_SENHA" "UPDATE paciente
      SET nome=NULL, prontuario=NULL, eliminado_em=NOW(6), versao=versao+1 WHERE id=$P2; SELECT ROW_COUNT()")" "1"
+sql_admin "INSERT INTO scanner (identidade, apelido, protocolo, endereco, criado_em, criado_por, visto_em)
+  VALUES ('urn:uuid:teste', 'Teste', 'wsd', 'http://192.0.2.1/WebServices/Device', NOW(6), $U, NOW(6))" >/dev/null
+espera_erro "web: trocar a identidade do scanner (DD-122)" "$(sql_como sar_web "$WEB_SENHA" "UPDATE scanner SET identidade='urn:uuid:outro'")" "denied"
+espera_valor "web: renomear o scanner (DD-122)" "$(sql_como sar_web "$WEB_SENHA" "UPDATE scanner SET apelido='Recepção' WHERE identidade='urn:uuid:teste'; SELECT ROW_COUNT()")" "1"
+espera_erro "worker: remover scanner" "$(sql_como sar_worker "$WORKER_SENHA" "DELETE FROM scanner")" "denied"
 espera_erro "expurgo: alterar paciente" "$(sql_como sar_expurgo "$EXPURGO_SENHA" "UPDATE paciente SET nome='x'")" "denied"
 espera_valor "expurgo: excluir auditoria" "$(sql_como sar_expurgo "$EXPURGO_SENHA" "DELETE FROM auditoria WHERE id=999999999; SELECT ROW_COUNT()")" "1"
 
@@ -102,7 +107,7 @@ sql_admin "SET FOREIGN_KEY_CHECKS=0;
   DELETE FROM sessao_usuario WHERE usuario_id=$U; DELETE FROM contato WHERE paciente_id=$P1;
   DELETE c FROM cobertura c JOIN periodo_tratamento p ON p.id=c.periodo_id WHERE p.paciente_id IN ($P1,$P2);
   DELETE FROM periodo_tratamento WHERE paciente_id IN ($P1,$P2); DELETE FROM paciente WHERE id IN ($P1,$P2);
-  DELETE FROM usuario WHERE id=$U; UPDATE auditoria_cabeca SET ultimo_registro_id=0, ultimo_hash=REPEAT('0',64);
+  DELETE FROM scanner WHERE criado_por=$U; DELETE FROM usuario WHERE id=$U; UPDATE auditoria_cabeca SET ultimo_registro_id=0, ultimo_hash=REPEAT('0',64);
   SET FOREIGN_KEY_CHECKS=1;" >/dev/null
 
 echo; [ "$falhas" -eq 0 ] && echo "Todas as verificações passaram." || echo "$falhas verificação(ões) falharam."

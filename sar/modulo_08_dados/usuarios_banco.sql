@@ -49,6 +49,8 @@ GRANT INSERT ON {{BANCO}}.municipio          TO 'sar_web'@'%';   -- DD-52: inclu
 GRANT INSERT ON {{BANCO}}.mes_alterado       TO 'sar_web'@'%';   -- RF-915
 GRANT INSERT ON {{BANCO}}.emissao_documento  TO 'sar_web'@'%';
 GRANT INSERT ON {{BANCO}}.eliminacao_cadastro TO 'sar_web'@'%';   -- aprovação da eliminação (DD-120)
+GRANT INSERT, DELETE ON {{BANCO}}.scanner    TO 'sar_web'@'%';   -- scanners da rede (DD-122)
+GRANT UPDATE (apelido, protocolo, endereco, modelo, visto_em) ON {{BANCO}}.scanner TO 'sar_web'@'%';  -- identidade fixa
 
 -- Trilha de auditoria: inserção e avanço da cabeça; nunca alteração nem exclusão (RNF-609)
 GRANT INSERT ON {{BANCO}}.auditoria                                       TO 'sar_web'@'%';

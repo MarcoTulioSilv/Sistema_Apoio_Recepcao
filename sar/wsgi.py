@@ -6,9 +6,10 @@ ambiente: banco pelo usuário sar_web (DD-58), chave mestra do segredo, origem e
   SAR_SUPERUSUARIOS   logins separados por vírgula; só em desenvolvimento, senão o servidor não sobe (DD-85).
                       Login que não existe também impede a subida, com o nome dele na mensagem.
   SAR_PROXIES         quantos proxies confiáveis na frente (Caddy: 1); padrão 0
-  SAR_AGENTE_PORTA    porta do agente de captura nas estações, no loopback; padrão 47830 (DD-98)
   SAR_COFRE           pasta do cofre de documentos (no backup); obrigatória em produção (DD-34)
   SAR_QUARENTENA      pasta da quarentena (fora do backup, SEG-29); obrigatória em produção
+  SAR_SCANNER_REDE    faixa IPv4 privada da rede da recepção, de /24 a /32, onde o servidor procura e aciona os
+                      scanners (DD-122), por exemplo 192.168.0.0/24; vazia, a digitalização pela rede fica desligada
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ import os
 from flask import Flask
 from waitress import serve
 
-from sar.composicao import Ambiente, ambiente_atual, compor, ids_dos_logins, pastas_do_ambiente
+from sar.composicao import Ambiente, ambiente_atual, busca_na_rede, compor, ids_dos_logins, pastas_do_ambiente
 from sar.modulo_08_dados.banco import ConfigBanco, criar_engine
 from sar.modulo_08_dados.cifra import carregar_chave_mestra
 from sar.nucleo.logs import configurar
@@ -38,7 +39,12 @@ def montar() -> Flask:
     if logins and not desenvolvimento:
         raise RuntimeError("SAR_SUPERUSUARIOS só vale em desenvolvimento: o servidor não sobe assim (DD-85)")
     engine = criar_engine(ConfigBanco.do_ambiente("sar_web"))
-    componentes = compor(engine, carregar_chave_mestra(), pastas=pastas_do_ambiente())
+    componentes = compor(
+        engine,
+        carregar_chave_mestra(),
+        pastas=pastas_do_ambiente(),
+        busca_scanners=busca_na_rede(os.environ.get("SAR_SCANNER_REDE")),
+    )
     superusuarios = ids_dos_logins(componentes.executar, logins) if logins else {}
     faltando = sorted(set(logins) - superusuarios.keys())
     if faltando:
@@ -52,7 +58,6 @@ def montar() -> Flask:
         desenvolvimento=desenvolvimento,
         superusuarios=frozenset(superusuarios.values()),
         proxies_confiaveis=int(os.environ.get("SAR_PROXIES", "0")),
-        porta_agente=int(os.environ.get("SAR_AGENTE_PORTA", "47830")),
     )
     servicos = ServicosWeb(
         componentes.autenticacao,
@@ -81,6 +86,7 @@ def montar() -> Flask:
         componentes.agendamento,
         componentes.carga,
         componentes.eliminacao,
+        componentes.scanners,
     )
     return criar_app(servicos, config)
 

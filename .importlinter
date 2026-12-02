@@ -461,3 +461,8 @@ forbidden_modules =
 ignore_imports =
     sar.modulo_02_cadastro.cep -> httpx
     sar.modulo_05_emissao.conversor -> httpx
+# Os scanners, só na faixa privada da rede da recepção, sempre por IP literal dela (DD-122).
+    sar.modulo_04_documentos.rede.busca -> httpx
+    sar.modulo_04_documentos.rede.comum -> httpx
+    sar.modulo_04_documentos.rede.escl -> httpx
+    sar.modulo_04_documentos.rede.wsd -> httpx

@@ -1,6 +1,7 @@
-"""Rotas de captura (DDS §8.5, DD-94): chamadas pelo agente da estação e pelo módulo de câmera, autenticadas só pelo
-token de uso único da ingestão, no cabeçalho `Authorization: Bearer`. Não usam o cookie de sessão, por isso ficam fora
-da conferência de `Origin` (DD-84). Nenhum cabeçalho de CORS: uma página de outra origem não consegue chamá-las.
+"""Rotas de captura (DDS §8.3, DD-94): chamadas pelo módulo de câmera, autenticadas só pelo token de uso único da
+ingestão, no cabeçalho `Authorization: Bearer`. O scanner da rede não passa por aqui: o servidor entrega as páginas à
+ingestão direto (DD-122). Não usam o cookie de sessão, por isso ficam fora da conferência de `Origin` (DD-84). Nenhum
+cabeçalho de CORS: uma página de outra origem não consegue chamá-las.
 
 Respostas curtas em JSON, sem dado de paciente: 204 quando deu certo, 403 com token inválido, 422 com o código da
 regra violada.

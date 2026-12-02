@@ -70,7 +70,7 @@ from sar.modulo_03_operacao.sessoes import ServicoSessoes
 from sar.modulo_03_operacao.termos import manipulador_revinculo_termos, manipulador_termos
 from sar.modulo_04_documentos.antimalware import Antimalware, Clamd, conferir_assinaturas
 from sar.modulo_04_documentos.armazenamento import Cofre, Pastas, Quarentena
-from sar.modulo_04_documentos.contrato import DocumentoService, IngestaoService, LeituraDocumentos
+from sar.modulo_04_documentos.contrato import DocumentoService, IngestaoService, LeituraDocumentos, ScannerService
 from sar.modulo_04_documentos.documentos import ServicoDocumentos
 from sar.modulo_04_documentos.executores import (
     DocumentosDoCadastroSQL,
@@ -81,8 +81,11 @@ from sar.modulo_04_documentos.executores import (
 from sar.modulo_04_documentos.ingestao import ServicoIngestao
 from sar.modulo_04_documentos.leitura import ServicoLeituraDocumentos
 from sar.modulo_04_documentos.pendencias import fontes as fontes_documentos
+from sar.modulo_04_documentos.rede.busca import BuscaRede
+from sar.modulo_04_documentos.rede.comum import Rede
 from sar.modulo_04_documentos.rotinas import Resultado as ResultadoAcervo
 from sar.modulo_04_documentos.rotinas import RotinasDocumentos
+from sar.modulo_04_documentos.scanners import ServicoScanners
 from sar.modulo_04_documentos.worker import ProcessadorIngestoes
 from sar.modulo_05_emissao.contrato import EmissaoService, ModeloService, RelatorioService
 from sar.modulo_05_emissao.conversor import ConversorDocumentos, ConversorGotenberg
@@ -296,6 +299,7 @@ class Componentes:
     emissao: EmissaoService
     titular: TitularService
     ingestao: IngestaoService
+    scanners: ScannerService
     documentos: DocumentoService
     leitura_documentos: LeituraDocumentos
     carga: CargaService
@@ -325,12 +329,14 @@ def compor(
     pastas: Pastas | None = None,
     antimalware: Antimalware | None = None,
     conversor: ConversorDocumentos | None = None,
+    busca_scanners: BuscaRede | None = None,
 ) -> Componentes:
     """O hasher só muda nos testes, que usam um custo menor; em produção é bcrypt com custo 12 (DD-83). O provedor
     de CEP também, para os testes nunca acessarem a internet; em produção é ViaCEP com BrasilAPI (DD-88). O relógio
     também: a tela inicial depende da hora, e o teste a fixa. As pastas do cofre e da quarentena vêm do ambiente
     (pastas_do_ambiente), e os testes passam as suas. O antimalware da web só responde à pendência 18 (DD-97), com
-    tempo curto; os testes passam um falso. O conversor de documentos vem de SAR_CONVERSOR (DD-104)."""
+    tempo curto; os testes passam um falso. O conversor de documentos vem de SAR_CONVERSOR (DD-104). A busca de
+    scanners vem de busca_na_rede(SAR_SCANNER_REDE); sem ela, a digitalização pela rede fica desligada (DD-122)."""
     relogio = relogio or RelogioSistema()
     barramento = montar_barramento(relogio)
     executar = montar_executor(engine, barramento, gravar_auditoria)
@@ -382,6 +388,7 @@ def compor(
         *fontes_titular(leitura_cadastro, parametros),
         *fontes_agendamento(CATALOGO, parametros),
     )
+    ingestao = ServicoIngestao(executar, auditoria, parametros, quarentena, cofre, cifra, relogio)
     return Componentes(
         relogio=relogio,
         cifra=cifra,
@@ -417,11 +424,17 @@ def compor(
         modelos=ServicoModelos(executar, auditoria, referencias, conversor),
         emissao=emissao,
         titular=ServicoTitular(executar, auditoria, leitura_cadastro, parametros, leitura_documentos, emissao),
-        ingestao=ServicoIngestao(executar, auditoria, parametros, quarentena, cofre, cifra, relogio),
+        ingestao=ingestao,
+        scanners=ServicoScanners(executar, auditoria, ingestao, busca_scanners),
         documentos=ServicoDocumentos(executar, auditoria, cofre),
         leitura_documentos=leitura_documentos,
         carga=ServicoCarga(executar, auditoria, pacientes, referencias, cifra, pacientes, leitura_cadastro),
     )
+
+
+def busca_na_rede(cidr: str | None) -> BuscaRede | None:
+    """A busca de scanners na faixa da rede da recepção (SAR_SCANNER_REDE, DD-122); vazia, nenhuma."""
+    return BuscaRede(Rede(cidr)) if cidr and cidr.strip() else None
 
 
 def compor_worker(

@@ -21,11 +21,11 @@ from sar.web import formatos
 from sar.web.configuracao import ConfigWeb, ServicosWeb
 from sar.web.rotulos import PERFIS
 
-# DD-09: nenhum recurso de fora do servidor, nenhum código ou estilo inline. A única conexão além do próprio servidor
-# é o agente de captura no loopback da estação (DD-98).
+# DD-09: nenhum recurso de fora do servidor, nenhum código ou estilo inline, nenhuma conexão além do próprio servidor
+# (o scanner é acionado pelo servidor, DD-122).
 POLITICA_CONTEUDO = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; "
-    "connect-src 'self' {agente}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+    "connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 )
 CABECALHO_REQUISICAO = "X-Requisicao-Id"
 CABECALHO_AUTOMATICA = "X-SAR-Automatica"  # requisição da própria tela, que não renova a inatividade (DD-57)
@@ -83,6 +83,7 @@ MENU: tuple[ItemMenu, ...] = (
     ItemMenu("Convênios", "convenios.lista", (("config.convenio.gerir", None),)),
     ItemMenu("Dados da clínica", "instituicao.ver", (("config.institucional.alterar", None),)),
     ItemMenu("Modelos de documento", "emissao.modelos", (("emissao.modelo.enviar", None),)),
+    ItemMenu("Scanners", "documentos.scanners", (("documento.scanner.remover", None),)),
     ItemMenu(
         "Autorizações",
         "autorizacoes.lista",
@@ -235,7 +236,7 @@ def criar_app(servicos: ServicosWeb | None = None, config: ConfigWeb | None = No
 
     @app.after_request
     def cabecalhos_e_registro(resposta: Response) -> Response:
-        resposta.headers["Content-Security-Policy"] = POLITICA_CONTEUDO.format(agente=config.endereco_agente)
+        resposta.headers["Content-Security-Policy"] = POLITICA_CONTEUDO
         resposta.headers["X-Content-Type-Options"] = "nosniff"
         # same-origin, e não no-referrer: com no-referrer o navegador manda "Origin: null" até no formulário da
         # própria página, e a conferência da DD-84 recusaria tudo. Para outros sites, nada vaza.

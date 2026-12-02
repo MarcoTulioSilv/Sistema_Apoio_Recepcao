@@ -117,3 +117,24 @@ class Ingestao(Base):
     criada_em: Mapped[datetime] = mapped_column(INSTANTE)
     criada_por: Mapped[int] = mapped_column(BIGINT, _fk("ingestao", "criada_por", "usuario.id"))
     atualizada_em: Mapped[datetime] = mapped_column(INSTANTE)
+
+
+class Scanner(Base):
+    """Scanner da rede com o apelido dado na primeira escolha (DD-122, migração 0011). A identidade é a do aparelho
+    (urn:uuid, número de série ou, sem os dois, o endereço); o endereço é o último em que ele respondeu."""
+
+    __tablename__ = "scanner"
+    __table_args__ = (
+        UniqueConstraint("identidade", name="uq_scanner__identidade"),
+        UniqueConstraint("apelido", name="uq_scanner__apelido"),
+    )
+
+    id: Mapped[int] = mapped_column(SMALLINT, primary_key=True, autoincrement=True)
+    identidade: Mapped[str] = mapped_column(mysql.VARCHAR(160, charset="ascii", collation="ascii_bin"))
+    apelido: Mapped[str] = mapped_column(String(40))
+    protocolo: Mapped[str] = mapped_column(Enum("wsd", "escl", name="protocolo_scanner"))
+    endereco: Mapped[str] = mapped_column(mysql.VARCHAR(255, charset="ascii", collation="ascii_bin"))
+    modelo: Mapped[str | None] = mapped_column(String(120))
+    criado_em: Mapped[datetime] = mapped_column(INSTANTE)
+    criado_por: Mapped[int] = mapped_column(BIGINT, _fk("scanner", "criado_por", "usuario.id"))
+    visto_em: Mapped[datetime] = mapped_column(INSTANTE)

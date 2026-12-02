@@ -247,7 +247,7 @@ ORIGEM_CARGA = "cli.carga"
 NOMES_PLANILHA = {"p1": "P1 (endereços e telefones)", "p4": "P4 (entradas)", "p3": "P3 (eventos)"}
 # Recusas da carga explicadas ao TI: só o código, a planilha e o que fazer; nada do conteúdo (DD-65).
 RECUSAS_CARGA = {
-    "carga.planilha_ausente": "não está na pasta, com o nome que a carga espera (comandos.md, seção 10).",
+    "carga.planilha_ausente": "não está na pasta, com o nome que a carga espera (comandos.md, seção 9).",
     "carga.planilha_grande": "passa de 20 MB.",
     "carga.planilha_ilegivel": "não abre como planilha .xlsx. Abra no Excel ou no LibreOffice e salve como .xlsx.",
     "carga.planilha_sem_aba": "abriu sem nenhuma aba legível (a definição da aba no arquivo está inválida). Abra no "

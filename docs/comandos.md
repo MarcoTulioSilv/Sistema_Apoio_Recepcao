@@ -55,7 +55,7 @@ export WEASYPRINT_DLL_DIRECTORIES="C:\msys64\ucrt64\bin"
 | `SAR_SUPERUSUARIOS` | Logins que trocam de perfil pelo cabeçalho (DD-85) | o seu login; só em desenvolvimento |
 | `SAR_WEB_PORTA` | Porta da aplicação | `8080` (padrão) |
 | `SAR_PROXIES` | Proxies confiáveis na frente (Caddy) | `0` em desenvolvimento; `1` no servidor |
-| `SAR_AGENTE_PORTA` | Porta do agente de captura nas estações, no loopback (DD-98); a mesma da configuração do agente | `47830` (padrão) |
+| `SAR_SCANNER_REDE` | Faixa da rede da recepção onde o servidor procura e aciona os scanners (DD-122), IPv4 privada de /24 a /32; vazia, a digitalização pela rede fica desligada | `192.168.0.0/24` na rede da clínica; em casa, a faixa da sua rede |
 | `SAR_COFRE` / `SAR_QUARENTENA` | Pastas do cofre de documentos (vai para o backup) e da quarentena (fora do backup, SEG-29); obrigatórias em produção | `armazenamento\cofre` e `armazenamento\quarentena` no projeto (padrão em desenvolvimento) |
 | `SAR_CLAMAV_HOST` / `SAR_CLAMAV_PORTA` | Onde o clamd escuta (SEG-09) | `127.0.0.1` e `3310` (padrão, o do compose) |
 | `SAR_CONVERSOR` | Endereço do conversor .docx → PDF (Gotenberg, DD-104) | `http://127.0.0.1:3000` (padrão, a ponte do compose) |
@@ -311,10 +311,10 @@ As mesmas etapas do pipeline do GitHub (PT §8), na ordem:
 
 ```powershell
 ruff check .; ruff format --check .                  # 1. estilo
-mypy sar agente_captura                              # 2. tipos
+mypy sar                                             # 2. tipos
 lint-imports                                         # 3. fronteiras entre módulos (25 contratos)
 pip-audit --skip-editable                            # 4. dependências com vulnerabilidade
-bandit -q -c pyproject.toml -r sar agente_captura    # 5. análise estática
+bandit -q -c pyproject.toml -r sar                   # 5. análise estática
 python scripts\verificar_rastreabilidade.py --estrito-citacoes   # 11. rastreabilidade com a ERS
 ```
 
@@ -349,35 +349,7 @@ CSS do protótipo e do guia de componentes (`docs\prototipo\componentes.html`):
 
 ---
 
-## 8. Agente de captura (estação da recepção)
-
-O agente fica em `agente_captura\`, fora do servidor, com dependências próprias (`agente_captura\requirements.txt`).
-Na estação ele roda como `sar-agente.exe`; a instalação e a medição dos 30 s estão em `docs\INSTALACAO_AGENTE.md`.
-
-Gerar o executável (numa máquina de desenvolvimento com Windows, na pasta do projeto):
-
-```powershell
-py -3.14 -m venv .venv-agente                                        # só na primeira vez
-.\.venv-agente\Scripts\python.exe -m pip install -r agente_captura\requirements-construcao.txt
-.\.venv-agente\Scripts\pyinstaller.exe --noconfirm --onefile --noconsole --name sar-agente --paths . `
-  --distpath agente_captura\dist --workpath agente_captura\build --specpath agente_captura\build `
-  agente_captura\__main__.py
-```
-
-O executável sai em `agente_captura\dist\sar-agente.exe` (cerca de 17 MB; fora do Git).
-
-Rodar sem empacotar, para testar com um scanner ligado nesta máquina:
-
-```powershell
-$env:SAR_AGENTE_CONFIG = "C:\caminho\agente.json"   # o mesmo formato da estação (docs\INSTALACAO_AGENTE.md)
-.\.venv-agente\Scripts\python.exe -m agente_captura
-```
-
-O registro vai para `$env:LOCALAPPDATA\SAR\agente.log`, só com metadados (data, páginas, tempo, resultado).
-
----
-
-## 9. Dados de referência
+## 8. Dados de referência
 
 Tabela de municípios do IBGE (`dados\municipios_ibge.csv`), regerada quando o IBGE criar ou renomear
 município:
@@ -397,7 +369,7 @@ python -m pytest testes\modulo_05_emissao\test_validacao.py -q
 
 ---
 
-## 10. Carga inicial (MOD-10)
+## 9. Carga inicial (MOD-10)
 
 A carga é do TI, no servidor, e roda uma vez só (DDS §14, DD-65, DD-66). O terminal mostra só contagens; o relatório
 com as linhas fica na aplicação, para a recepção e a administração. O TI entra com o próprio login e a senha, pedida
@@ -436,7 +408,7 @@ Para repetir o ensaio da efetivação no banco de desenvolvimento, zere-o com `s
 
 ---
 
-## 11. Problemas comuns
+## 10. Problemas comuns
 
 | Sintoma | Causa e solução |
 |---|---|

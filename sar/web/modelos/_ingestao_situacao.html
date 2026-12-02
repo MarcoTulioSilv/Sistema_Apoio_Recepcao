@@ -1,7 +1,7 @@
 {# Andamento da ingestão até a conferência (§8.4). O script da tela repete o pedido a cada 2 s enquanto não houver
    data-final. #}
 {% set recusa = s.estado.value in ("rejeitada", "expirada", "cancelada") %}
-<section class="situacao-captura max-w-xl" role="status" data-ingestao="{{ s.id }}"
+<section class="situacao-captura" role="status" data-ingestao="{{ s.id }}"
          data-estado="{{ 'recusada' if recusa else ('pronta' if s.estado.value == 'aguardando_conferencia' else 'processando') }}"
          data-url="{{ url_for('documentos.situacao', ingestao_id=s.id) }}"{% if final %} data-final{% endif %}>
   <h2 class="m-0 text-base">{{ estados[s.estado] }}</h2>

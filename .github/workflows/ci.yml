@@ -89,7 +89,7 @@ jobs:
           ruff format --check .
 
       - name: 2. Tipos
-        run: mypy sar agente_captura
+        run: mypy sar
 
       - name: 3. Fronteiras
         run: lint-imports
@@ -102,7 +102,7 @@ jobs:
           pip-audit --skip-editable
 
       - name: 5. Análise estática
-        run: bandit -q -c pyproject.toml -r sar agente_captura
+        run: bandit -q -c pyproject.toml -r sar
 
       - name: 6. Unidade
         run: |

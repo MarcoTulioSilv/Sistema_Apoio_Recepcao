@@ -13,6 +13,7 @@ from werkzeug.test import TestResponse
 
 from sar.composicao import compor
 from sar.modulo_04_documentos.armazenamento import Pastas
+from sar.modulo_04_documentos.rede.busca import BuscaRede
 from sar.nucleo.portas import Relogio
 from sar.web import criar_app
 from sar.web.configuracao import ConfigWeb, ServicosWeb
@@ -26,10 +27,13 @@ PASTAS = Pastas(_ARMAZENAMENTO / "cofre", _ARMAZENAMENTO / "quarentena")
 
 
 def servicos_web(
-    engine: Engine, provedor_cep: ProvedorCepFalso | None = None, relogio: Relogio | None = None
+    engine: Engine,
+    provedor_cep: ProvedorCepFalso | None = None,
+    relogio: Relogio | None = None,
+    busca_scanners: BuscaRede | None = None,
 ) -> ServicosWeb:
     """O provedor de CEP é sempre falso: nenhum teste acessa a internet. Quem quiser controlá-lo passa o seu; o
-    relógio, quem depende da hora (a tela inicial)."""
+    relógio, quem depende da hora (a tela inicial); a busca de scanners, quem digitaliza (no loopback, DD-122)."""
     componentes = compor(
         engine,
         bytes(32),
@@ -38,6 +42,7 @@ def servicos_web(
         relogio=relogio,
         pastas=PASTAS,
         antimalware=AntimalwareFalso(),
+        busca_scanners=busca_scanners,
     )
     return ServicosWeb(
         componentes.autenticacao,
@@ -66,13 +71,19 @@ def servicos_web(
         componentes.agendamento,
         componentes.carga,
         componentes.eliminacao,
+        componentes.scanners,
     )
 
 
 def montar(
-    engine: Engine, provedor_cep: ProvedorCepFalso | None = None, relogio: Relogio | None = None, **config: object
+    engine: Engine,
+    provedor_cep: ProvedorCepFalso | None = None,
+    relogio: Relogio | None = None,
+    busca_scanners: BuscaRede | None = None,
+    **config: object,
 ) -> Flask:
-    return criar_app(servicos_web(engine, provedor_cep, relogio), ConfigWeb(origem=ORIGEM, **config))  # type: ignore[arg-type]
+    servicos = servicos_web(engine, provedor_cep, relogio, busca_scanners)
+    return criar_app(servicos, ConfigWeb(origem=ORIGEM, **config))  # type: ignore[arg-type]
 
 
 def get(c: FlaskClient, caminho: str) -> TestResponse:

@@ -67,6 +67,19 @@ class DocumentoGravado:
     bloqueio_motivo: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class ScannerGravado:
+    id: int
+    identidade: str
+    apelido: str
+    protocolo: Literal["wsd", "escl"]
+    endereco: str
+    modelo: str | None
+    criado_em: datetime
+    criado_por: int
+    visto_em: datetime
+
+
 class RepositorioDocumentos(Protocol):
     # ---------------------------------------------------------------- tipos e pacientes
     def tipo(self, codigo: str) -> TipoGravado | None: ...
@@ -150,3 +163,24 @@ class RepositorioDocumentos(Protocol):
     def acervo_depois_de(self, documento_id: bytes | None, limite: int) -> list[DocumentoGravado]:
         """Os não descartados em ordem de id, a partir do cursor: as rotinas longas param e retomam (DD-64)."""
         ...
+
+    # ---------------------------------------------------------------- scanners da rede (DD-122)
+    def scanners(self) -> list[ScannerGravado]:
+        """Em ordem de apelido."""
+        ...
+
+    def scanner(self, scanner_id: int) -> ScannerGravado | None: ...
+
+    def scanner_da_identidade(self, identidade: str) -> ScannerGravado | None: ...
+
+    def scanner_com_apelido(self, apelido: str) -> ScannerGravado | None:
+        """Sem diferença de maiúsculas e acentos (a colação da coluna)."""
+        ...
+
+    def criar_scanner(self, scanner: ScannerGravado) -> int:
+        """O `id` do argumento é ignorado; devolve o gerado."""
+        ...
+
+    def salvar_scanner(self, scanner: ScannerGravado) -> None: ...
+
+    def remover_scanner(self, scanner_id: int) -> None: ...

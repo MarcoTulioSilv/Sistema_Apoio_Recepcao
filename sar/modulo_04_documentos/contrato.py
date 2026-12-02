@@ -132,6 +132,54 @@ class IngestaoService(Protocol):
         ...
 
 
+# ------------------------------------------------------------------ digitalização pela rede (§8.5, DD-122)
+PAPEIS = ("vidro", "alimentador")
+
+
+@dataclass(frozen=True, slots=True)
+class ScannerRede:
+    """Um scanner na tela de digitalizar. Sem `id` nem apelido: achado na busca, ainda não escolhido."""
+
+    id: int | None
+    identidade: str  # urn:uuid, número de série ou endereço do aparelho; é o que a tela devolve ao apelidar
+    apelido: str | None
+    modelo: str | None
+    encontrado: bool | None  # respondeu na busca; None quando a lista veio sem procurar
+    visto_em: datetime | None = None  # a última vez que respondeu (busca ou captura); None no achado ainda sem apelido
+
+
+class ScannerService(Protocol):
+    """Busca, apelidos e captura pelo servidor (DD-122). A captura alimenta a mesma ingestão do §8.3: abre-se a
+    ingestão antes, e as páginas entram pelo token dela."""
+
+    def conhecidos(self, contexto: Contexto) -> list[ScannerRede]:
+        """Os apelidados, em ordem de apelido, sem procurar na rede. `AcessoNegado`."""
+        ...
+
+    def procurar(self, contexto: Contexto) -> list[ScannerRede]:
+        """Procura na rede configurada: os apelidados (com `encontrado`) e, depois, os novos. Atualiza o endereço de
+        quem mudou de IP. `RegraViolada("scanner.rede")` sem a rede configurada."""
+        ...
+
+    def apelidar(self, contexto: Contexto, identidade: str, apelido: str) -> ScannerRede:
+        """Dá o apelido na primeira escolha ou troca o de um já apelidado. Só um aparelho achado na última busca pode
+        ser apelidado pela primeira vez. `RegraViolada("scanner.apelido")` vazio ou com mais de 40 caracteres;
+        `RegraViolada("scanner.apelido_repetido")`; `RegraViolada("scanner.nao_encontrado")`."""
+        ...
+
+    def remover(self, contexto: Contexto, scanner_id: int) -> None:
+        """Recepção, administração ou TI: tira da lista um aparelho que saiu da recepção. `NaoEncontrado`."""
+        ...
+
+    def digitalizar(self, contexto: Contexto, scanner_id: int, papel: str, ingestao_id: str, token: str) -> int:
+        """Aciona o scanner e entrega cada página à ingestão aberta, à medida que chega; conclui e devolve o número
+        de páginas. Se o aparelho mudou de IP, procura de novo pela identidade. `RegraViolada("scanner.<código>")`:
+        papel, rede, indisponivel, ocupado, sem_papel, formato, falha. Qualquer falha cancela a ingestão (as páginas
+        recebidas saem da quarentena); a tela abre outra na tentativa seguinte.
+        `AcessoNegado` com token inválido; `NaoEncontrado`."""
+        ...
+
+
 # ------------------------------------------------------------------ documentos (§8.6)
 DESCARTAR = "documento.descartar_fim_retencao"  # operação autorizada (DEC-42, DD-04)
 DESBLOQUEAR = "documento.desbloquear"  # operação autorizada, só do bloqueio por rescan (P-19)

@@ -76,9 +76,10 @@ def test_guarda_decide_cada_operacao_para_cada_perfil(entrada: Entrada, perfil: 
 @pytest.mark.requisito("RF-1004", "CT-ACE-02", "RNF-625")
 def test_ti_so_alcanca_operacoes_sem_dado_de_paciente() -> None:
     """O TI fica no acesso, na configuração, nos jobs, na verificação dos documentos (só identificadores) e na
-    carga pela linha de comando (só contagens). Nada de cadastro, operação, emissão, relatório ou titular."""
+    carga pela linha de comando (só contagens), e na remoção de scanner da rede (DD-122: apelido e modelo do aparelho).
+    Nada de cadastro, operação, emissão, relatório ou titular."""
     permitidos = ("acesso.", "config.", "pendencia.", "agendamento.", "documento.integridade.", "carga.simular",
-                  "carga.efetivar")  # fmt: skip
+                  "carga.efetivar", "documento.scanner.remover")  # fmt: skip
     do_ti = [e.codigo for e in MATRIZ if Perfil.TI in e.celulas]
     assert do_ti and all(codigo.startswith(permitidos) for codigo in do_ti), do_ti
 

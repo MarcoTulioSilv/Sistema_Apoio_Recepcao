@@ -187,6 +187,7 @@ def usuarios(trilha_zerada: Engine) -> Iterator[dict[str, int]]:
             c.execute(text(comando))
         c.execute(text("DELETE FROM sessao_usuario WHERE id = :s"), {"s": ids["sessao"]})
         for chave in perfis:
+            c.execute(text("DELETE FROM scanner WHERE criado_por = :u"), {"u": ids[chave]})  # DD-122
             c.execute(text("DELETE FROM usuario WHERE id = :u"), {"u": ids[chave]})
 
 
@@ -213,6 +214,7 @@ def criar_usuario(trilha_zerada: Engine) -> Iterator[CriarUsuario]:
             c.execute(text(comando))
         for id_ in criados:
             c.execute(text("DELETE FROM sessao_usuario WHERE usuario_id = :u"), {"u": id_})
+            c.execute(text("DELETE FROM scanner WHERE criado_por = :u"), {"u": id_})  # DD-122
             c.execute(text("DELETE FROM usuario WHERE id = :u"), {"u": id_})
 
 

@@ -12,6 +12,7 @@ from playwright.sync_api import Browser, Page, sync_playwright
 from sqlalchemy import Engine
 from werkzeug.serving import WSGIRequestHandler, make_server
 
+from sar.modulo_04_documentos.rede.busca import BuscaRede
 from sar.nucleo.portas import Relogio
 
 if TYPE_CHECKING:
@@ -62,9 +63,20 @@ def relogio_do_servidor() -> Relogio | None:
 
 
 @pytest.fixture
-def endereco(engine_web: Engine, provedor_cep: ProvedorCepFalso, relogio_do_servidor: Relogio | None) -> Iterator[str]:
+def busca_scanners() -> BuscaRede | None:
+    """A busca de scanners do servidor de teste: nenhuma, salvo no teste que liga o scanner falso no loopback."""
+    return None
+
+
+@pytest.fixture
+def endereco(
+    engine_web: Engine,
+    provedor_cep: ProvedorCepFalso,
+    relogio_do_servidor: Relogio | None,
+    busca_scanners: BuscaRede | None,
+) -> Iterator[str]:
     origem = f"http://127.0.0.1:{PORTA}"  # HTTP só em desenvolvimento (DD-80); o cookie é Secure mesmo assim
-    servicos = servicos_web(engine_web, provedor_cep, relogio_do_servidor)
+    servicos = servicos_web(engine_web, provedor_cep, relogio_do_servidor, busca_scanners)
     app = criar_app(servicos, ConfigWeb(origem=origem, desenvolvimento=True))
     servidor = make_server("127.0.0.1", PORTA, em_memoria(app), request_handler=SemLogDeAcesso)
     linha = threading.Thread(target=servidor.serve_forever, daemon=True)

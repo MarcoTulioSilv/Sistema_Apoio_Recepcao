@@ -67,14 +67,14 @@ def abrir(
 
 
 def enviar(app: Flask, ingestao: dict[str, str], paginas: list[bytes]) -> None:
-    """Como o agente faz: sem cookie e sem Origin, só o token (DD-94)."""
-    agente = app.test_client()
+    """Como a câmera faz: sem cookie e sem Origin, só o token (DD-94)."""
+    envio = app.test_client()
     cabecalho = {"Authorization": f"Bearer {ingestao['token']}"}
     for numero, conteudo in enumerate(paginas, start=1):
-        resposta = agente.put(f"/captura/ingestoes/{ingestao['id']}/paginas/{numero}", data=conteudo,
+        resposta = envio.put(f"/captura/ingestoes/{ingestao['id']}/paginas/{numero}", data=conteudo,
                               headers=cabecalho, base_url=ORIGEM)  # fmt: skip
         assert resposta.status_code == 204, resposta.get_data(as_text=True)
-    concluida = agente.post(f"/captura/ingestoes/{ingestao['id']}/concluir", json={"paginas": len(paginas)},
+    concluida = envio.post(f"/captura/ingestoes/{ingestao['id']}/concluir", json={"paginas": len(paginas)},
                             headers=cabecalho, base_url=ORIGEM)  # fmt: skip
     assert concluida.status_code == 204
 
@@ -94,24 +94,24 @@ def test_captura_pelo_token_sem_cookie_nem_cors(app: Flask, criar_usuario: Criar
     pid, _ = novo_paciente(recepcao, fabrica)
     assert post(recepcao, "/documentos/ingestoes", {"paciente_id": str(pid)}, origem=None).status_code == 403
     ingestao = abrir(recepcao, pid)
-    agente = app.test_client()
+    envio = app.test_client()
     url = f"/captura/ingestoes/{ingestao['id']}/paginas/1"
-    errado = agente.put(url, data=b"x", headers={"Authorization": "Bearer outro"}, base_url=ORIGEM)
+    errado = envio.put(url, data=b"x", headers={"Authorization": "Bearer outro"}, base_url=ORIGEM)
     assert errado.status_code == 403 and errado.get_json() == {"erro": "acesso"}
-    assert agente.put(url, data=b"x", base_url=ORIGEM).status_code == 403  # sem token
-    inexistente = agente.put("/captura/ingestoes/" + "0" * 32 + "/paginas/1", data=b"x",
+    assert envio.put(url, data=b"x", base_url=ORIGEM).status_code == 403  # sem token
+    inexistente = envio.put("/captura/ingestoes/" + "0" * 32 + "/paginas/1", data=b"x",
                              headers={"Authorization": f"Bearer {ingestao['token']}"}, base_url=ORIGEM)  # fmt: skip
     assert inexistente.status_code == 403  # não revela se a ingestão existe
-    vazia = agente.put(url, data=b"", headers={"Authorization": f"Bearer {ingestao['token']}"}, base_url=ORIGEM)
+    vazia = envio.put(url, data=b"", headers={"Authorization": f"Bearer {ingestao['token']}"}, base_url=ORIGEM)
     assert vazia.status_code == 422 and vazia.get_json() == {"erro": "arquivo.vazio"}
     enviar(app, ingestao, [pagina(1)])
-    repetida = agente.put(url, data=b"x", headers={"Authorization": f"Bearer {ingestao['token']}"}, base_url=ORIGEM)
+    repetida = envio.put(url, data=b"x", headers={"Authorization": f"Bearer {ingestao['token']}"}, base_url=ORIGEM)
     assert repetida.status_code == 403  # o token deixou de valer na conclusão
     assert "Access-Control-Allow-Origin" not in repetida.headers
 
 
 # ------------------------------------------------------------------ acompanhamento e conferência
-@pytest.mark.requisito("RF-712", "RF-701", "SEG-19", "DD-98")
+@pytest.mark.requisito("RF-712", "RF-701", "SEG-19", "DD-122")
 def test_digitalizar_acompanhar_conferir_e_guardar(
     app: Flask, criar_usuario: CriarUsuario, fabrica: Fabrica, worker: ProcessadorIngestoes, sem_tesseract: None
 ) -> None:
@@ -119,8 +119,9 @@ def test_digitalizar_acompanhar_conferir_e_guardar(
     pid, prontuario = novo_paciente(recepcao, fabrica)
     tela = get(recepcao, f"/documentos/digitalizar/{pid}")
     html = tela.get_data(as_text=True)
-    assert 'data-agente="http://127.0.0.1:47830"' in html and "Cartão do SUS" in html and "Foto do paciente" not in html
-    assert "connect-src 'self' http://127.0.0.1:47830;" in tela.headers["Content-Security-Policy"]
+    assert 'data-procurar="/documentos/scanners/procurar"' in html and "Cartão do SUS" in html
+    assert "Foto do paciente" not in html and "127.0.0.1" not in html
+    assert "connect-src 'self';" in tela.headers["Content-Security-Policy"]
 
     ingestao = abrir(recepcao, pid)
     assert "Esperando as páginas" in get(recepcao, ingestao["situacao"]).get_data(as_text=True)

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import UTC, datetime
-from typing import cast
+from typing import Literal, cast
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from sar.modulo_08_dados.interfaces.documentos import (
@@ -14,10 +14,11 @@ from sar.modulo_08_dados.interfaces.documentos import (
     EstadoIngestao,
     IngestaoGravada,
     Origem,
+    ScannerGravado,
     TipoGravado,
 )
 from sar.modulo_08_dados.modelos.cadastro import Paciente
-from sar.modulo_08_dados.modelos.documentos import Documento, Ingestao, TipoDocumento
+from sar.modulo_08_dados.modelos.documentos import Documento, Ingestao, Scanner, TipoDocumento
 
 
 def _utc(instante: datetime | None) -> datetime | None:
@@ -47,6 +48,12 @@ def _documento(d: Documento) -> DocumentoGravado:
         d.paginas, cast(Origem, d.origem), d.capturado_em.replace(tzinfo=UTC), d.capturado_por, d.local_digitalizacao,
         _utc(d.descartado_em), _utc(d.bloqueado_em), d.bloqueio_motivo,
     )  # fmt: skip
+
+
+def _scanner(s: Scanner) -> ScannerGravado:
+    protocolo: Literal["wsd", "escl"] = "escl" if s.protocolo == "escl" else "wsd"
+    return ScannerGravado(s.id, s.identidade, s.apelido, protocolo, s.endereco, s.modelo,
+                          s.criado_em.replace(tzinfo=UTC), s.criado_por, s.visto_em.replace(tzinfo=UTC))  # fmt: skip
 
 
 class RepositorioDocumentosSQL:
@@ -216,3 +223,37 @@ class RepositorioDocumentosSQL:
         self._s.execute(
             update(Documento).where(Documento.id == documento_id).values(bloqueado_em=None, bloqueio_motivo=None)
         )
+
+    # ---------------------------------------------------------------- scanners da rede (DD-122)
+    def scanners(self) -> list[ScannerGravado]:
+        return [_scanner(s) for s in self._s.scalars(select(Scanner).order_by(Scanner.apelido, Scanner.id))]
+
+    def scanner(self, scanner_id: int) -> ScannerGravado | None:
+        s = self._s.get(Scanner, scanner_id)
+        return _scanner(s) if s is not None else None
+
+    def scanner_da_identidade(self, identidade: str) -> ScannerGravado | None:
+        s = self._s.scalars(select(Scanner).where(Scanner.identidade == identidade)).first()
+        return _scanner(s) if s is not None else None
+
+    def scanner_com_apelido(self, apelido: str) -> ScannerGravado | None:
+        s = self._s.scalars(select(Scanner).where(Scanner.apelido == apelido)).first()
+        return _scanner(s) if s is not None else None
+
+    def criar_scanner(self, scanner: ScannerGravado) -> int:
+        linha = Scanner(
+            identidade=scanner.identidade, apelido=scanner.apelido, protocolo=scanner.protocolo,
+            endereco=scanner.endereco, modelo=scanner.modelo, criado_em=_gravar(scanner.criado_em),
+            criado_por=scanner.criado_por, visto_em=_gravar(scanner.visto_em),
+        )  # fmt: skip
+        self._s.add(linha)
+        self._s.flush()
+        return linha.id
+
+    def salvar_scanner(self, scanner: ScannerGravado) -> None:
+        valores = {"apelido": scanner.apelido, "protocolo": scanner.protocolo, "endereco": scanner.endereco,
+                   "modelo": scanner.modelo, "visto_em": _gravar(scanner.visto_em)}  # fmt: skip
+        self._s.execute(update(Scanner).where(Scanner.id == scanner.id).values(**valores))
+
+    def remover_scanner(self, scanner_id: int) -> None:
+        self._s.execute(delete(Scanner).where(Scanner.id == scanner_id))

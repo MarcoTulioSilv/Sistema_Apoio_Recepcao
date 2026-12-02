@@ -1,35 +1,46 @@
-"""Documentos no navegador (DDS §8.3 a §8.6): digitalização com um agente falso no loopback, foto pela câmera falsa do
-Chromium, conferência e ficha, com teclado e axe-core (RNF-406) e sem erro de script (DD-09)."""
+"""Documentos no navegador (DDS §8.3 a §8.6): digitalização pelo scanner falso da rede, no loopback (DD-122), foto
+pela câmera falsa do Chromium, conferência e ficha, com teclado e axe-core (RNF-406) e sem erro de script (DD-09)."""
 
 from __future__ import annotations
 
-import json
+import re
 import threading
+from collections.abc import Iterator
 from datetime import UTC, datetime
 
-import httpx
 import pytest
-from playwright.sync_api import Browser, Page, Route, expect
+from playwright.sync_api import Browser, Page, expect
 from sqlalchemy import Engine
 
-from agente_captura.captura import Captura
-from agente_captura.envio import Enviador
-from agente_captura.servidor import ServidorAgente
 from sar.composicao import compor_worker
+from sar.modulo_04_documentos.rede.busca import BuscaRede
+from sar.modulo_04_documentos.rede.comum import Rede
 from sar.modulo_04_documentos.worker import ProcessadorIngestoes
 from testes.apoio import corpus
 from testes.apoio.acesso import CriarUsuario
-from testes.apoio.agente import ScannerFalso
 from testes.apoio.cadastro import INICIO, dados_completos, pessoa
 from testes.apoio.cadastro import montar as montar_cadastro
 from testes.apoio.documentos import AntimalwareFalso
 from testes.apoio.fabrica import Fabrica
+from testes.apoio.scanner_rede import Comportamento, ScannerFalso
 from testes.apoio.web import PASTAS
 from testes.web.conftest import entrar_no_navegador, sem_violacao
 
 pytestmark = pytest.mark.sistema
 
-AGENTE = "http://127.0.0.1:47830"
+
+@pytest.fixture
+def scanner() -> Iterator[ScannerFalso]:
+    paginas = [corpus.em_formato(corpus.pagina_ficticia(i), "JPEG") for i in (1, 2)]
+    falso = ScannerFalso("wsd", Comportamento(paginas)).iniciar()
+    yield falso
+    falso.parar()
+
+
+@pytest.fixture
+def busca_scanners(scanner: ScannerFalso) -> BuscaRede:
+    """O servidor de teste procura o scanner falso no loopback (substitui a fixture do conftest)."""
+    return BuscaRede(Rede("127.0.0.1/32"), portas=(scanner.porta,), sondar=False)
 
 
 @pytest.fixture
@@ -53,43 +64,51 @@ def _vigiar(page: Page) -> list[str]:
     return erros
 
 
-@pytest.mark.requisito("RNF-406", "RF-712", "DD-98", "DD-39")
-def test_digitalizar_pelo_agente_conferir_e_ver_na_ficha(
-    criar_usuario: CriarUsuario, paciente: tuple[int, str], endereco: str, page: Page, worker: ProcessadorIngestoes,
+@pytest.fixture
+def fila_do_worker(worker: ProcessadorIngestoes) -> Iterator[None]:
+    """O worker consome a fila enquanto o teste roda, como o `sar worker` (DD-33)."""
+    parar = threading.Event()
+
+    def consumir() -> None:
+        while not parar.is_set():
+            if not worker.processar_proxima():
+                parar.wait(0.2)
+
+    threading.Thread(target=consumir, daemon=True).start()
+    yield
+    parar.set()
+
+
+@pytest.mark.requisito("RNF-406", "RF-712", "RNF-208", "DD-122", "CT-DOC-12", "CT-DOC-15")
+def test_procurar_apelidar_digitalizar_conferir_e_ver_na_ficha(
+    criar_usuario: CriarUsuario, paciente: tuple[int, str], endereco: str, page: Page, fila_do_worker: None,
     sem_tesseract: None,
 ) -> None:  # fmt: skip
+    """Primeira vez: procura, escolhe o aparelho novo pelo modelo, dá o apelido e digitaliza; o servidor aciona o
+    scanner e entrega as páginas; o worker processa; a conferência abre. Na volta, o scanner já vem marcado."""
     pid, nome = paciente
     erros = _vigiar(page)
-
-    def agente_falso(route: Route) -> None:
-        """O que o agente faz (§8.5): envia as páginas pelo token e conclui; aqui o worker processa na hora."""
-        pedido = json.loads(route.request.post_data or "{}")
-        assert pedido["papel"] == "alimentador" and set(pedido) == {"ingestao", "token", "papel"}
-        cabecalho = {"Authorization": f"Bearer {pedido['token']}"}
-        with httpx.Client(base_url=endereco) as servidor:
-            for numero, semente in ((1, 1), (2, 2)):
-                pagina = corpus.em_formato(corpus.pagina_ficticia(semente), "PNG")
-                url = f"/captura/ingestoes/{pedido['ingestao']}/paginas/{numero}"
-                assert servidor.put(url, content=pagina, headers=cabecalho).status_code == 204
-            concluir = f"/captura/ingestoes/{pedido['ingestao']}/concluir"
-            assert servidor.post(concluir, json={"paginas": 2}, headers=cabecalho).status_code == 204
-        worker.processar_proxima()
-        route.fulfill(status=200, content_type="application/json", body='{"paginas": 2}',
-                      headers={"Access-Control-Allow-Origin": endereco})  # fmt: skip
-
-    page.route(f"{AGENTE}/capturar", agente_falso)
     criar_usuario("sistdoc_rec")
     entrar_no_navegador(page, endereco, "sistdoc_rec")
     page.wait_for_load_state("networkidle")  # a tela inicial termina de carregar antes de sair dela
     page.goto(f"{endereco}/pacientes/{pid}")
     page.get_by_role("link", name="Digitalizar documento").click()
-    expect(page.get_by_text("O documento vai para")).to_be_visible()
+    expect(page.get_by_text("Nenhum scanner foi escolhido ainda")).to_be_visible()
+    expect(page.get_by_label("Apelido deste scanner")).to_be_hidden()
+    sem_violacao(page)
+    page.get_by_role("button", name="Procurar scanners").click()
+    novo = page.get_by_role("radio", name=re.compile("Brother DCP-L2540DW"))
+    expect(novo).to_be_visible()
+    expect(page.get_by_role("button", name="Procurar de novo")).to_be_enabled()
+    expect(page.locator("#captura")).not_to_contain_text("127.0.0.1")
+    novo.check()
+    page.get_by_label("Apelido deste scanner").fill("Recepção")
     sem_violacao(page)
     page.get_by_label("Tipo de documento").select_option("cartao_sus")
     page.get_by_label("No alimentador (várias folhas)").check()
     page.get_by_role("button", name="Digitalizar").click()
     conferir = page.get_by_role("link", name="Conferir agora")
-    expect(conferir).to_be_visible(timeout=15000)
+    expect(conferir).to_be_visible(timeout=20000)
     sem_violacao(page)
     conferir.click()
 
@@ -105,25 +124,38 @@ def test_digitalizar_pelo_agente_conferir_e_ver_na_ficha(
     documentos.get_by_role("link", name="Abrir Cartão do SUS").click()
     expect(page.get_by_alt_text("Cartão do SUS, página 2 de 2")).to_be_visible()
     sem_violacao(page)
+
+    # O cookie lembra o scanner nesta estação: na volta, ele vem marcado e sem o campo de apelido.
+    page.goto(f"{endereco}/documentos/digitalizar/{pid}")
+    expect(page.get_by_role("radio", name=re.compile("Recepção"))).to_be_checked()
+    expect(page.get_by_label("Apelido deste scanner")).to_be_hidden()
     assert erros == []
 
 
-@pytest.mark.requisito("DD-39")
-def test_agente_ausente_avisa_a_recepcionista(
-    criar_usuario: CriarUsuario, paciente: tuple[int, str], endereco: str, page: Page
+@pytest.mark.requisito("CT-DOC-11", "CT-DOC-13", "CT-DOC-16", "DD-122")
+def test_scanner_desligado_avisa_a_recepcionista(
+    criar_usuario: CriarUsuario, paciente: tuple[int, str], endereco: str, page: Page, scanner: ScannerFalso
 ) -> None:
     pid, _ = paciente
-    page.route(f"{AGENTE}/capturar", lambda route: route.abort("connectionrefused"))
+    erros = _vigiar(page)
     criar_usuario("sistdoc_sem")
     entrar_no_navegador(page, endereco, "sistdoc_sem")
-    page.wait_for_load_state("networkidle")  # a tela inicial termina de carregar antes de sair dela
+    page.wait_for_load_state("networkidle")
     page.goto(f"{endereco}/documentos/digitalizar/{pid}")
+    page.get_by_role("button", name="Procurar scanners").click()
+    page.get_by_role("radio", name=re.compile("Brother DCP-L2540DW")).check()
+    page.get_by_label("Apelido deste scanner").fill("Recepção")
     page.get_by_label("Tipo de documento").select_option("comprovante_endereco")
+    scanner.parar()  # desligaram o scanner
     page.get_by_role("button", name="Digitalizar").click()
-    expect(page.get_by_role("alert")).to_contain_text("O programa de digitalização não respondeu nesta estação")
-    expect(page.get_by_role("button", name="Cancelar")).to_be_visible()
-    page.get_by_role("button", name="Cancelar").click()
-    expect(page.get_by_role("status")).to_contain_text("Cancelado")
+    expect(page.get_by_role("alert").filter(has_text="O scanner não respondeu")).to_be_visible(timeout=20000)
+    expect(page.locator("#situacao")).to_be_empty()  # a ingestão foi cancelada; a próxima tentativa abre outra
+    expect(page.get_by_role("button", name="Digitalizar")).to_be_enabled()
+    page.get_by_role("button", name="Procurar de novo").click()
+    expect(page.get_by_text("Nenhum scanner respondeu na rede da recepção")).to_be_visible(timeout=20000)
+    expect(page.get_by_role("radio", name=re.compile("Recepção"))).to_be_checked()
+    sem_violacao(page)
+    assert [e for e in erros if "status of 422" not in e] == []  # o 422 da recusa é o esperado; erro de script, não
 
 
 # ------------------------------------------------------------------ câmera (AD-18)
@@ -168,44 +200,3 @@ def test_foto_pela_camera_ate_a_conferencia(
     sem_violacao(page)
     assert erros == []
     contexto.close()
-
-
-# ------------------------------------------------------------------ ponta a ponta com o agente de verdade
-@pytest.mark.requisito("RNF-208", "DD-39", "DD-77", "DD-94", "DD-100")
-def test_agente_de_verdade_ate_a_conferencia(
-    criar_usuario: CriarUsuario, paciente: tuple[int, str], endereco: str, page: Page, worker: ProcessadorIngestoes,
-    sem_tesseract: None,
-) -> None:  # fmt: skip
-    """O agente real no loopback (só o scanner é falso): a página chama, ele digitaliza, converte e envia pelo token
-    ao SAR em teste (HTTP de desenvolvimento, DD-100); o worker processa; a conferência abre."""
-    pid, nome = paciente
-    erros = _vigiar(page)
-    captura = Captura(ScannerFalso(folhas=2), Enviador(endereco, None))
-    agente = ServidorAgente(47830, endereco, captura.executar)
-    parar = threading.Event()
-
-    def consumir_fila() -> None:
-        while not parar.is_set():
-            if not worker.processar_proxima():
-                parar.wait(0.2)
-
-    for alvo in (agente.serve_forever, consumir_fila):
-        threading.Thread(target=alvo, daemon=True).start()
-    try:
-        criar_usuario("sistdoc_ag")
-        entrar_no_navegador(page, endereco, "sistdoc_ag")
-        page.wait_for_load_state("networkidle")
-        page.goto(f"{endereco}/documentos/digitalizar/{pid}")
-        page.get_by_label("Tipo de documento").select_option("comprovante_endereco")
-        page.get_by_label("No alimentador (várias folhas)").check()
-        page.get_by_role("button", name="Digitalizar").click()
-        page.get_by_role("link", name="Conferir agora").click(timeout=20000)
-        expect(page.locator(".destaque-paciente")).to_contain_text(nome)
-        expect(page.get_by_alt_text("Página 2 de 2 do documento capturado")).to_be_visible()
-        page.get_by_role("button", name="Guardar o documento").click()
-        expect(page.get_by_role("table", name="Documentos do paciente")).to_contain_text("Comprovante de endereço")
-    finally:
-        parar.set()
-        agente.shutdown()
-        agente.server_close()
-    assert erros == []

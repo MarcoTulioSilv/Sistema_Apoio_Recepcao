@@ -1,0 +1,10 @@
+{# Opções de scanner da tela de digitalizar (DD-122): os apelidados e, depois de procurar, os novos, pelo modelo.
+   Nenhum endereço de rede aparece. A busca devolve só este pedaço. #}
+{% for valor, s in opcoes %}
+<label class="opcao-simulador"><input type="radio" name="scanner" value="{{ valor }}" required{% if valor == marcado %} checked{% endif %}{% if s.id is none %} data-novo{% endif %}>
+  <span><strong>{{ s.apelido or s.modelo or "Scanner sem nome de modelo" }}</strong>{% if s.apelido and s.modelo %} <span class="text-sm font-normal text-suave">{{ s.modelo }}</span>{% endif %}</span>
+  {%- if s.id is none %} <span class="etiqueta-n">Novo</span>{% elif s.encontrado is sameas false %} <span class="etiqueta-a">Não respondeu</span>{% endif %}</label>
+{% else %}
+<p class="m-0 basis-full">Nenhum scanner foi escolhido ainda. Procure os que estão na rede da recepção.</p>
+{% endfor %}
+{% if aviso %}<p class="m-0 basis-full text-sm font-bold text-alta" role="alert">{{ aviso }}</p>{% endif %}
