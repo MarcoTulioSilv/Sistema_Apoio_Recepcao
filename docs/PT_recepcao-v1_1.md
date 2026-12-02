@@ -157,10 +157,12 @@ hora, sem depender do relógio da máquina.
 | CT-DOC-08 | Extração desligada por configuração: digitalização e conferência seguem | QAS-08, RNF-702 |
 | CT-DOC-09 | Retenção derivada: sem prazo em tratamento; 20 anos do último registro; zerada no retorno | DD-01 |
 | CT-DOC-10 | Descarte destrói a chave; o documento fica ilegível também no backup após o horizonte | DD-04 |
-| CT-DOC-11 | Agente: origem não configurada recebe 403 sem acionar o scanner; segunda captura simultânea recebe 409 | DD-39 |
-| CT-DOC-12 | Agente: página em BMP chega ao servidor como PNG; nenhum arquivo de imagem criado na estação | DD-77, SEG-28 |
-| CT-DOC-13 | Agente: alimentador com N folhas gera N páginas; alimentador vazio gera a mensagem certa | §8.5 do DDS |
-| CT-DOC-14 | Agente: queda de rede no meio do envio repete a página e, esgotadas as tentativas, interrompe sem página faltando em silêncio | §8.5 do DDS |
+| CT-DOC-11 | Scanner pela rede: só IP da faixa configurada é contatado; o endereço anunciado vira o IP de onde veio a resposta; trabalho em outro endereço é recusado; outro aparelho no IP guardado não é usado | DD-122 |
+| CT-DOC-12 | Scanner pela rede: pedido em JPEG, tons de cinza e 300 dpi; cada página chega à ingestão em memória, sem arquivo fora da quarentena, e segue pelo worker até a conferência | DD-122, DD-78, SEG-28 |
+| CT-DOC-13 | Scanner pela rede: alimentador com N folhas gera N páginas, vidro gera uma; alimentador vazio dá `scanner.sem_papel`, a ingestão é cancelada e a tentativa seguinte abre outra | §8.5 do DDS |
+| CT-DOC-14 | Scanner pela rede: falha depois da primeira página cancela a ingestão, sem página faltando em silêncio; aparelho que mudou de IP é reencontrado pela identidade | §8.5 do DDS |
+| CT-DOC-15 | Scanner pela rede: apelido dado na primeira escolha, ligado à identidade do aparelho; apelido vazio, longo ou repetido (sem diferença de caixa e acento) recusado; só aparelho achado na busca ganha apelido | DD-122 |
+| CT-DOC-16 | Tela do scanner pela rede: nenhum endereço de rede na tela; o último scanner usado vem marcado pelo cookie do servidor (`Secure`, `HttpOnly`, `SameSite=Strict`); o erro do scanner vira mensagem e limpa o acompanhamento; a tela "Scanners" deixa recepção e administração renomear, e recepção, administração e TI remover; a enfermagem não a vê | DD-122, RF-1004 |
 
 ### 4.6 Emissão e relatórios
 

@@ -110,7 +110,6 @@ repositórios diretamente.
 | **Superfície** | **Executada em** | **Capacidades** |
 |---|---|---|
 | Aplicação web | Navegador das estações, servida pelo servidor dedicado | Todas as funcionalidades, conforme o perfil |
-| Agente de captura | Estação da recepção | Somente acionar o scanner e enviar a imagem ao servidor. Nenhum dado de paciente armazenado nem exibido |
 | Worker | Servidor dedicado, sem interface | Agendamentos, pipeline de ingestão, verificação da cadeia de auditoria, expurgos |
 
 ---
@@ -137,7 +136,7 @@ Todas as decisões abaixo estão aprovadas.
 | AD-14 | Integridade | Hash SHA-256 de cada documento; trilha de auditoria encadeada por hash; último elo exportado periodicamente para fora do servidor | Torna alterações diretas detectáveis (RNF-615, R-27). A prova de cada documento acompanha o documento por vinte anos, independente do expurgo da trilha (RNF-628) |
 | AD-15 | Pipeline de ingestão | No worker: validação por assinatura binária, varredura com ClamAV, reconstrução por rasterização e geração de PDF/A **sem camada de texto** | Atende SEG-01 a SEG-31. Ferramentas que geram PDF/A pesquisável embutem o texto lido no arquivo, o que violaria SEG-31. Conformidade PDF/A verificada com validador durante a construção |
 | AD-16 | Extração de dados | Tesseract com modelo de português, local, isolado e desligável por configuração | RNF-627 impede serviço externo. RNF-702 exige que o sistema funcione sem ele |
-| AD-17 | Captura do scanner | Agente local em Python na estação da recepção, acionando o scanner por WIA, convertendo a página para PNG em memória e enviando página por página por HTTPS, sem gravar arquivo. Servidor, origem permitida e nome do scanner fixos na configuração (DD-39, DD-77 a DD-80) | Única opção que atende SEG-28 sem depender de recurso do scanner. **Validado no equipamento real** (Brother DCP-1610NW, vidro e alimentador automático; teste do R-34, 06/10/2026). O driver entrega BMP sem compressão, daí a conversão no agente |
+| AD-17 | Captura do scanner | **Revista pela DD-122 (02/12/2026).** O servidor aciona o scanner da recepção pela rede, por protocolo padrão (WSD ou eSCL), e entrega cada página à ingestão em memória, sem software na estação e sem gravar arquivo. O servidor procura os scanners na faixa da rede da recepção, a única configuração; o aparelho é escolhido na tela e ligado a um apelido pela identidade dele, não pelo IP nem pelo nome na rede | Atende SEG-28 sem nada instalado nas estações, o que encerra o R-43. **Validado no equipamento real** (Brother DCP-L2540DW, WSD, vidro e alimentador automático, 02/12/2026). Antes, um agente em Python na estação, pelo WIA (teste do R-34, Brother DCP-1610NW, 06/10/2026). Risco aceito: WSD e eSCL são HTTP sem cifra na rede local |
 | AD-18 | Captura da foto | API de câmera do navegador, em módulo JavaScript próprio | Nenhum software instalado. Exige TLS (AD-08) |
 | AD-19 | Autenticação | Sessão no servidor; cookie Secure, HttpOnly e SameSite Strict; senhas com bcrypt; bloqueio progressivo por tentativas | Mesmo algoritmo do SCE (AD-09 do DAS-001). Atende RNF-601, RNF-602 e RNF-613 |
 | AD-20 | Autorização | Verificação no servidor em toda operação, por perfil e por recurso; matriz de permissões única no código | RNF-623: identificador aleatório não substitui controle de acesso. Uma matriz única evita regra de acesso espalhada pelas telas |
@@ -261,17 +260,15 @@ O grafo acima é verificado a cada alteração pelo `import-linter`, com 25 cont
 - `sar/web/` — rotas, modelos Jinja, fragmentos htmx, estáticos compilados
 - `sar/wsgi.py` — ponto de entrada do processo web
 - `sar/worker.py` — ponto de entrada do worker
-- `agente_captura/` — projeto separado, empacotado para Windows
 
 Mesma convenção de nomes do SCE, para que a navegação entre os dois códigos seja familiar.
 
-### 4.5 Agente de captura
+### 4.5 Digitalização pela rede
 
-Programa pequeno, instalado apenas na estação da recepção e iniciado no logon, porque o WIA precisa de
-sessão de usuário. Recebe do navegador o id e o token de uma ingestão já aberta no servidor; só aceita
-chamada da origem configurada. Aciona o scanner configurado pelo nome, em tons de cinza a 300 dpi,
-converte cada página para PNG em memória e a envia por HTTPS ao servidor, enquanto digitaliza a
-seguinte. Não grava arquivo, não guarda credencial e não exibe dado de paciente. Protocolo, erros e
+Não há programa na estação (DD-122). Na tela de digitalização, a recepcionista escolhe o scanner pelo apelido; na
+primeira vez, o servidor procura os aparelhos da rede da recepção e ela dá o apelido ao escolhido. O processo web
+aciona o scanner pelo WSD ou pelo eSCL, em tons de cinza a 300 dpi, e entrega cada página à ingestão aberta, em
+memória, enquanto o aparelho passa a folha seguinte. Só conversa com endereços da faixa configurada. Protocolo, erros e
 medidas no DDS, §8.5.
 
 ---
@@ -300,8 +297,8 @@ guardado no navegador.
 
 1. A recepcionista escolhe o paciente e o tipo de documento. O servidor abre uma ingestão e emite um
    token de captura.
-2. As páginas chegam pelo agente, já em PNG e uma a uma, ou a foto pela webcam, e vão para a
-   quarentena cifrada, com hash registrado (DD-34, DD-77).
+2. As páginas chegam do scanner da rede, que o servidor aciona (DD-122), uma a uma, ou a foto pela webcam, e vão
+   para a quarentena cifrada, com hash registrado (DD-34).
 3. O worker valida a assinatura binária e os limites, varre com ClamAV e, se aprovado, rasteriza e
    gera o PDF/A sem camada de texto. Cada etapa confere o hash da anterior (SEG-27).
 4. Se a extração estiver ligada, os campos candidatos são lidos e guardados cifrados na própria
@@ -416,7 +413,9 @@ início.
 
 - **Servidor dedicado:** Ubuntu Server LTS com Docker. Hospeda o SAR e o banco do SCE, em local fechado,
   sem uso diário, ligado ao nobreak.
-- **Estação da recepção:** navegador e agente de captura; scanner e webcam.
+- **Estação da recepção:** navegador e webcam.
+- **Scanner da recepção:** na rede local, no cabo pelo switch, acionado pelo servidor (DD-122); hoje a Brother
+  DCP-L2540DW.
 - **Demais estações, inclusive o terminal da enfermagem:** apenas navegador.
 - **Estações com o SCE:** aplicação desktop do SCE, conectando ao banco do SCE no servidor novo.
 - **Impressora:** emissão de documentos e crachá.
@@ -448,6 +447,9 @@ certificadora.
   respeita, e a publicação de porta deve ser feita apenas no endereço da rede local.
 - Saída para a internet restrita à consulta de CEP, às assinaturas do ClamAV e às atualizações do
   sistema operacional e das imagens (RNF-611).
+- Saída do contêiner web para a faixa da rede da recepção (`SAR_SCANNER_REDE`), em HTTP (porta 80) e UDP 3702, para
+  buscar e acionar os scanners (DD-122). O multicast não atravessa a rede do Docker; a sondagem endereçada a cada IP e
+  a varredura HTTP funcionam assim mesmo.
 - Sincronização de relógio ativa. Abertura de sessão, prazos de pendência e cadeia de auditoria
   dependem da hora correta.
 - Nobreak com desligamento ordenado configurado e testado (RNF-508).
@@ -521,7 +523,7 @@ Numeração contínua com o registro de riscos do projeto.
 | **ID** | **Risco** | **Impacto** | **Mitigação** |
 |---|---|---|---|
 | R-33 | htmx 4 tem pouco tempo de mercado | Defeito de biblioteca atrasa a homologação | Uso restrito a atributos básicos; reserva na série 2 com histórico local desligado |
-| R-34 | Agente de captura não conversa bem com o scanner ou com o alimentador | Captura manual por arquivo, violando SEG-28 | **Mitigado.** Testado no equipamento real em 05 e 06/10/2026: vidro e alimentador pelo WIA, 3 de 3 folhas lidas, imagem só em memória. O driver entrega BMP; o agente converte para PNG (DD-77). Repetir o teste se o scanner for trocado |
+| R-34 | Agente de captura não conversa bem com o scanner ou com o alimentador | Captura manual por arquivo, violando SEG-28 | **Mitigado.** Testado no equipamento real em 05 e 06/10/2026: vidro e alimentador pelo WIA, 3 de 3 folhas lidas, imagem só em memória. O driver entrega BMP; o agente converte para PNG (DD-77). Repetir o teste se o scanner for trocado. **Superado pela DD-122** (02/12/2026): sem agente, o scanner é acionado pelo servidor, pela rede |
 | R-35 | Aplicação do SCE não conecta ao MySQL LTS novo | Estoque parado na migração | A série 9 removeu o método de autenticação antigo do MySQL. Testar o driver do SCE antes da troca e ajustar a configuração de conexão, se necessário |
 | R-36 | Portas publicadas pelo Docker contornam o firewall do host | Banco do SCE ou outra porta exposta além do previsto | Regras na cadeia respeitada pelo Docker; publicação só no endereço da rede local; varredura de portas a partir de uma estação na homologação |
 | R-37 | Perda dos dados do Caddy | Certificado raiz novo, reinstalação em todas as estações | Dados do Caddy no backup |
@@ -530,7 +532,7 @@ Numeração contínua com o registro de riscos do projeto.
 | R-40 | Assinaturas do ClamAV desatualizadas | Varredura obsoleta | Saída liberada para os espelhos de assinatura; alerta de defasagem (SEG-21) |
 | R-41 | Worker e web disputam o repositório de documentos | Arquivo parcial ou órfão | Escrita definitiva só pelo CofreDocumentos, com gravação em arquivo temporário e renomeação atômica |
 | R-42 | Notebook provisório com disco único, em operação contínua | Falha de disco ou superaquecimento para o sistema | Verificação de saúde do disco antes e durante o uso, backup diário em disco USB, local ventilado, migração ao servidor dedicado assim que ele chegar |
-| R-43 | Agente de captura em cada estação, sem TI permanente para manter | Estação nova, troca de scanner ou renovação do certificado raiz exige reinstalar ou reconfigurar o agente em cada terminal; sem quem saiba fazer, a digitalização para e a tentação é digitalizar por arquivo, violando SEG-28. Agrava o R-25 | **Aberto, decisão no Incremento 8**, com o servidor e a rede definitivos e o scanner real: (a) testar se o scanner aceita digitalização pela rede por protocolo padrão (eSCL ou WSD); se aceitar, o servidor aciona o scanner e o agente deixa de existir, revisando a AD-17; (b) se não aceitar, agente "à prova de leigo": instalador único que já traz o certificado, o atalho e o servidor, escolha automática quando houver um só scanner no WIA, mensagens que digam à recepção o que fazer e roteiro de instalação e de troca de scanner em linguagem simples. Digitalizar por arquivo e enviar pelo navegador fica descartado (SEG-28) |
+| R-43 | Agente de captura em cada estação, sem TI permanente para manter | Estação nova, troca de scanner ou renovação do certificado raiz exige reinstalar ou reconfigurar o agente em cada terminal; sem quem saiba fazer, a digitalização para e a tentação é digitalizar por arquivo, violando SEG-28. Agrava o R-25 | **Encerrado em 02/12/2026** pelo caminho (a): a Brother DCP-L2540DW digitaliza pela rede por WSD (vidro e alimentador), e o servidor passou a acionar o scanner (DD-122, AD-17 revista). O agente sai do sistema; estação nova ou troca de scanner não exigem instalação: o aparelho novo aparece na busca da tela e ganha um apelido. Modelo sem WSD nem eSCL volta a ser risco, a avaliar antes da compra |
 
 Riscos do projeto que continuam valendo e têm tratamento arquitetural neste documento: R-12 servidor
 compartilhado (§7.2), R-25 dependência de uma pessoa (§7.4 e RNF-706), R-27 acesso administrativo

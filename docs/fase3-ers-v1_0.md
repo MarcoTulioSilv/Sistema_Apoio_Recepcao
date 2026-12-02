@@ -207,7 +207,7 @@ imprimir e colher as assinaturas (RF-809). A recepção continua lançando a fre
 #### 3.1.4 Interfaces de comunicação
 
 Somente rede local, sem exposição de entrada (RF-1007). Saída restrita a consulta de CEP,
-assinaturas antimalware e atualizações de segurança (RNF-611). Tráfego entre estações e servidor
+assinaturas antimalware e atualizações de segurança (RNF-611) e, na rede local, aos scanners da recepção (DEC-79). Tráfego entre estações e servidor
 cifrado (RNF-618). A rede é de uso exclusivo dos funcionários da clínica — administrativos e, com DEC-48, a enfermagem (RNF-619; ver §5, item 9).
 
 ### 3.2 Requisitos funcionais
@@ -651,7 +651,7 @@ Fundamento: LGPD, arts. 37 e 46 a 49.
 | RNF-608 | **Ingestão segura de arquivos.** Lista de permissão por assinatura binária, quarentena, varredura, reconstrução, armazenamento fora da raiz web | Teste com arquivo EICAR e com arquivo de extensão falsificada |
 | RNF-609 | **Irretratabilidade.** Registro de auditoria não alterável pela aplicação | Inspeção de permissões |
 | RNF-610 | **Retenção protegida.** Documento com menos de 20 anos não pode ser eliminado por nenhuma função do sistema | Teste de tentativa de exclusão |
-| RNF-611 | **Superfície de rede.** Sem exposição de entrada. Saída restrita a uma **lista de destinos permitidos**: consulta de CEP, assinaturas antimalware e atualizações de segurança do sistema operacional e das dependências. Qualquer outro destino é bloqueado | Inspeção de configuração |
+| RNF-611 | **Superfície de rede.** Sem exposição de entrada. Saída restrita a uma **lista de destinos permitidos**: consulta de CEP, assinaturas antimalware e atualizações de segurança do sistema operacional e das dependências; na rede local, os scanners da recepção, só na faixa configurada (DEC-79). Qualquer outro destino é bloqueado | Inspeção de configuração |
 | RNF-612 | **Dados enviados a terceiros.** Somente o CEP. Nenhuma identificação do paciente sai do sistema por integração | Inspeção do código de integração |
 | RNF-613 | Bloqueio progressivo após tentativas de login falhas; senhas armazenadas com função de hash adaptativa | Teste de tentativas sucessivas; inspeção do armazenamento |
 | RNF-614 | O banco deste sistema aceita conexão apenas do servidor de aplicação e não é alcançável pela rede. Nenhuma estação conhece sua credencial. Como os terminais do estoque conectam direto ao MySQL, o banco do estoque fica em instância separada (viabilidade, §2.6) | Tentativa de conexão a partir de uma estação e de um terminal do estoque, com a credencial do estoque |
@@ -994,6 +994,7 @@ Detalhamentos que não mudam o escopo aprovado, mas mudam texto de requisito ou 
 | RF-801, RF-808, §3.2.8 | Documentos emitidos: DOC-01 a DOC-04, DOC-07 e crachá; DOC-01 em lista só com os campos preenchidos; data de nascimento no crachá; modelos a partir dos formulários em branco da clínica | DEC-76 |
 | RF-112, §3.4.4, §3.2.13 | Eliminação dos dados pessoais do cadastro ao fim da guarda, aprovada pela administração e executada pela rotina diária; pendência nova para a administração | DEC-77 |
 | RF-903, RF-905, RF-910, RF-911 | Relatórios de cadastro por período, em vez de data de referência; convênio só pela cobertura no período; média de idade na faixa etária | DEC-78 |
+| RNF-611, §3.1.4 | Saída do servidor para os scanners da recepção, na rede local, para digitalizar sem agente na estação; risco do HTTP sem cifra na rede local aceito | DEC-79 |
 
 ## Apêndice B — Decisões registradas após a Fase 2
 
@@ -1039,6 +1040,7 @@ As decisões DEC-01 a DEC-40 estão nos documentos das Fases 0 a 2. As posterior
 | DEC-76 | Emissão com os formulários da clínica (decidido em 04/11/2026, ao montar os modelos). O sistema deixa de emitir a carta de recusa (DOC-05) e o termo de interrupção (DOC-06), que seguem como formulários próprios preenchidos à mão e voltam assinados pela digitalização; saem a RF-806 e a RF-807. A ficha (DOC-01) sai em lista, só com os campos preenchidos. O crachá traz a data de nascimento, como o crachá em uso. Os modelos partem dos formulários em branco da clínica, nunca de cópia preenchida |
 | DEC-77 | Eliminação do cadastro ao fim da guarda (decidido em 30/11/2026, na homologação). Vencidos os vinte anos do último registro, o cadastro aparece como pendência da administração, com a explicação do fim da guarda legal. A administração aprova, e a rotina diária elimina na execução seguinte: apaga os dados pessoais, os contatos, os telefones e os documentos que restarem, e mantém períodos, eventos e frequência ligados a um cadastro sem identificação, para as contagens antigas não mudarem. Se o paciente voltar ao tratamento antes da execução, a aprovação é desfeita. É, ao lado da anulação do cadastro criado por engano (RF-1008), o único caso de exclusão de dado do paciente |
 | DEC-78 | Relatórios de cadastro por período (decidido em 30/11/2026, na homologação). Cidade, convênio, faixa etária e sexo deixam a data de referência: contam, uma vez cada, os pacientes em tratamento em algum dia do período escolhido, com o mês corrente até hoje como padrão. O convênio fica só com a cobertura vigente no período. A faixa etária conta a idade no último dia em tratamento dentro do período e traz a média de idade. O seletor de período ganha os atalhos "Últimos 7 dias" e "Desde a implantação", este para ver todos os que já passaram pelo sistema. A ocupação por escala continua numa data de referência |
+| DEC-79 | Digitalização pelo servidor, pela rede (decidido em 02/12/2026, na homologação, ao encerrar o R-43). O servidor procura e aciona o scanner da recepção pela rede local, por WSD ou eSCL, e o agente instalado na estação sai do sistema. A RNF-611 passa a admitir essa saída, só para a faixa da rede da recepção configurada na instalação. A recepção escolhe o scanner na tela e dá a ele um apelido. Os protocolos dos aparelhos são HTTP sem cifra: a página atravessa a rede local em claro entre o scanner e o servidor, risco aceito pelo responsável, com o scanner no cabo da rede do SAR. A SEG-28 continua atendida: nada é gravado fora da quarentena (AD-17 e R-43 da DAS, DD-122 do DDS) |
 
 ## Apêndice C — Rastreabilidade
 

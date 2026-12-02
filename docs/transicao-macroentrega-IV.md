@@ -100,7 +100,7 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
 | 7 | Carga inicial | MOD-10 com planilhas sintéticas que reproduzem os defeitos reais | CT-MIG passando; contagem fecha em toda simulação |
 | 8 | Homologação e go-live | Servidor provisório ou dedicado; desempenho com base de volume; ensaios de recuperação; ZAP e ASVS; roteiros com as usuárias; carga real; conferência amostral; decisão do R-43 (scanner pela rede ou agente à prova de leigo, DAS §8); ata | Critérios da §9.2 do PT_recepcao |
 
-**Andamento (26/11/2026).** Incrementos 0 a 7 concluídos e na `main` (o 7 pelo PR #8, em 24/11/2026). Atual:
+**Andamento (02/12/2026).** Incrementos 0 a 7 concluídos e na `main` (o 7 pelo PR #8, em 24/11/2026). Atual:
 **Incremento 8** (homologação e go-live), na branch `incremento-8`.
 
 - **Incremento 8:** em etapas, cada uma parando para revisão: (1) abertura; (2) telas na largura total e (3) histórico
@@ -129,7 +129,17 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   convênio, faixa etária e sexo contam, uma vez cada, os pacientes em tratamento em algum dia do período (padrão: o mês
   corrente até hoje), sem data de referência nem modo do convênio; a faixa etária traz a média de idade; o seletor de
   período ganhou "Últimos 7 dias" e "Desde a implantação", que mostra todos os que já passaram pelo sistema. A ocupação
-  por escala continua numa data.
+  por escala continua numa data. **Etapa 4, frente A: R-43 encerrado** (02/12/2026; DEC-79, DD-122, CT-DOC-11 a 16): a
+  Brother DCP-L2540DW, nova máquina da recepção, digitaliza pela rede por WSD (vidro, uma página em 15,8 s; alimentador,
+  duas em 26,8 s; não fala eSCL nem responde à sondagem com o tipo de scanner). O servidor passa a procurar e acionar o
+  scanner pelo WSD ou pelo eSCL, e o agente da estação sai. A única configuração é a faixa da rede
+  (`SAR_SCANNER_REDE`); a recepção escolhe o aparelho na tela e dá um apelido, ligado ao `urn:uuid` do aparelho, que
+  não muda com o IP nem do Wi-Fi para o cabo. Risco do HTTP sem cifra na rede local aceito; o scanner fica no cabo,
+  pelo switch. Feito em duas paradas: documentos e servidor (busca, apelidos, captura que alimenta a mesma ingestão,
+  migração 0011, permissões `documento.scanner.*`); depois a tela (campo "Scanner" na digitalização, com o último usado
+  marcado por cookie e nenhum endereço de rede à vista; tela "Scanners", em que recepção e administração renomeiam e
+  recepção, administração e TI removem) e a saída do agente (`agente_captura/`, seus testes, `INSTALACAO_AGENTE.md`,
+  `SAR_AGENTE_PORTA` e a exceção da CSP). Fica para a homologação medir a captura em tons de cinza pela rede contra o RNF-208 (§8.5 do DDS).
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -158,7 +168,7 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   de mediana por modelo .docx, 0,70 s no pior caso; PDF em leiaute fixo pelo WeasyPrint, 0,13 s. A medição que vale
   é a da homologação, com a base de volume e na rede da clínica (PT §6).
 - **Seguem para depois:** a medição dos 30 s da captura na estação (Incremento 4) e a decisão do R-43 sobre o agente
-  de captura, ambas na homologação (Incremento 8). O backup real (restic, systemd e Docker no Ubuntu) e o primeiro
+  de captura, ambas na homologação (Incremento 8; o R-43 foi encerrado em 02/12/2026 pela DD-122). O backup real (restic, systemd e Docker no Ubuntu) e o primeiro
   ensaio de restauração também ficam para a homologação (PT §6.4).
 
 **Regra de cada incremento:** nenhum requisito sai do incremento sem teste marcado com
@@ -167,7 +177,7 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
 ## 6. Como começar o repositório
 
 Feito no Incremento 0. Para preparar uma máquina nova, siga `docs/comandos.md` (seções 1 e 2). O arquivo
-`dados/municipios_ibge.csv` já está no repositório; para regerá-lo, `comandos.md`, seção 9.
+`dados/municipios_ibge.csv` já está no repositório; para regerá-lo, `comandos.md`, seção 8.
 
 **Ferramenta usada na construção:** Claude Code, trabalhando no repositório, com os documentos de `docs/` como
 referência. Um chat no Projeto continua útil para decisões e revisões.
@@ -285,10 +295,10 @@ confirmado (Brother DCP-1610NW); webcam disponível na estação (USB, 1280×720
 
 | Família | Último | Família | Último |
 |---|---|---|---|
-| RF | RF-1011 (e RF-922 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-78 |
+| RF | RF-1011 (e RF-922 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-79 |
 | RNF | RNF-628 | AD | AD-27 |
-| SEG | SEG-31 | DD | DD-121 |
+| SEG | SEG-31 | DD | DD-122 |
 | QAS | QAS-15 | P (pontos validados) | P-29 |
 | INV | INV-15 | R (riscos) | R-43 |
 | MOD | MOD-11 | DOC | DOC-07 |
-| CT (casos de teste) | por área: CT-FRQ-10, CT-AUD-06, CT-ACE-07, CT-CAD-08, CT-DOC-14, CT-EMI-03, CT-REL-04, CT-MIG-05, CT-PEN-05, CT-JOB-07 | PJ | PJ-08 |
+| CT (casos de teste) | por área: CT-FRQ-10, CT-AUD-06, CT-ACE-07, CT-CAD-08, CT-DOC-16, CT-EMI-03, CT-REL-04, CT-MIG-05, CT-PEN-05, CT-JOB-07 | PJ | PJ-08 |
