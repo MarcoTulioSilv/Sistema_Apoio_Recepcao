@@ -56,6 +56,9 @@ GRANT UPDATE (apelido, protocolo, endereco, modelo, visto_em) ON {{BANCO}}.scann
 GRANT INSERT ON {{BANCO}}.auditoria                                       TO 'sar_web'@'%';
 GRANT UPDATE (ultimo_registro_id, ultimo_hash) ON {{BANCO}}.auditoria_cabeca TO 'sar_web'@'%';
 GRANT UPDATE (encerrado_em, encerrado_por, explicacao) ON {{BANCO}}.aviso_integridade TO 'sar_web'@'%';
+-- Atividade incomum (DD-125): o web abre o alerta e o TI o encerra; tipo, origem e contagem nunca mudam
+GRANT INSERT ON {{BANCO}}.alerta_atividade                                   TO 'sar_web'@'%';
+GRANT UPDATE (encerrado_em, encerrado_por, explicacao) ON {{BANCO}}.alerta_atividade TO 'sar_web'@'%';
 
 -- Documento imutável (INV-06): arquivo, hash, chave e metadados de captura nunca mudam.
 -- Atualização só em vínculo (RF-713), descarte (DD-04), bloqueio (P-19) e prova de encadeamento (DD-37).

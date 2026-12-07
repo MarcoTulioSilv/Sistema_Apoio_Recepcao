@@ -62,6 +62,21 @@ class Aviso:
 
 
 @dataclass(frozen=True, slots=True)
+class Alerta:
+    """Alerta de atividade incomum (DD-125): usuário ou endereço, nunca os dois obrigatórios; nada de paciente."""
+
+    id: int
+    tipo: str
+    detectado_em: datetime
+    usuario_id: int | None
+    origem: str | None
+    contagem: int
+    encerrado_em: datetime | None
+    encerrado_por: int | None
+    explicacao: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class FiltroTrilha:
     """Instantes em UTC, com fuso. Todos opcionais; a consulta vem do mais novo para o mais antigo."""
 
@@ -111,6 +126,16 @@ class RepositorioTrilha(Protocol):
     def abrir_aviso(self, registro_divergente_id: int, em: datetime) -> int: ...
 
     def encerrar_aviso(self, id: int, usuario_id: int, em: datetime, explicacao: str) -> None: ...
+
+    def alertas_abertos(self) -> list[Alerta]: ...
+
+    def alerta(self, id: int) -> Alerta | None: ...
+
+    def abrir_alerta(
+        self, tipo: str, em: datetime, usuario_id: int | None, origem: str | None, contagem: int
+    ) -> int: ...
+
+    def encerrar_alerta(self, id: int, usuario_id: int, em: datetime, explicacao: str) -> None: ...
 
 
 class RepositorioExpurgo(Protocol):

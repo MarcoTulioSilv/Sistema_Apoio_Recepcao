@@ -83,5 +83,38 @@ class FonteFalhaCadeia:
         return []
 
 
+DESCRICOES_ATIVIDADE = {
+    "requisicoes_usuario": "Volume anormal de requisições do usuário nº {usuario}",
+    "negados_endereco": "Muitos acessos negados vindos de {origem}",
+    "falhas_login_endereco": "Muitas falhas de entrada vindas de {origem}",
+}
+
+
+class FonteAtividadeIncomum:
+    """Linha 22: alerta de atividade incomum aberto (DD-125, DEC-80). Só o TI; só identificadores internos e o
+    endereço de rede de onde veio. Encerra quando o TI encerra o alerta com a explicação."""
+
+    codigo = "atividade_incomum"
+    prioridade = Prioridade.ALTA
+
+    def contar(self, uow: UnidadeDeTrabalho, contexto: Contexto) -> int:
+        return len(self.listar(uow, contexto))
+
+    def listar(self, uow: UnidadeDeTrabalho, contexto: Contexto) -> list[ItemPendencia]:
+        if contexto.perfil is not Perfil.TI:
+            return []
+        return [
+            ItemPendencia(self.codigo, self.prioridade, alerta.detectado_em,
+                          DESCRICOES_ATIVIDADE[alerta.tipo].format(usuario=alerta.usuario_id, origem=alerta.origem),
+                          "/integridade", identificador_interno=str(alerta.id))
+            for alerta in uow.repositorio(RepositorioTrilha).alertas_abertos()
+        ]  # fmt: skip
+
+    def listar_por_pacientes(
+        self, uow: UnidadeDeTrabalho, contexto: Contexto, paciente_ids: Sequence[int]
+    ) -> list[ItemPendencia]:
+        return []
+
+
 def fontes(executores: Mapping[str, ExecutorAutorizavel]) -> tuple[FontePendencia, ...]:
-    return (FonteSolicitacaoAutorizacao(executores), FonteFalhaCadeia())
+    return (FonteSolicitacaoAutorizacao(executores), FonteFalhaCadeia(), FonteAtividadeIncomum())

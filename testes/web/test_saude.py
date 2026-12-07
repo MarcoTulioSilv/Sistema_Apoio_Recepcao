@@ -26,6 +26,20 @@ def test_saude_responde_com_politica_de_conteudo_estrita() -> None:
     assert resposta.headers["X-Content-Type-Options"] == "nosniff"
 
 
+@pytest.mark.requisito("DD-123", "DD-09", "AD-18")
+def test_permissoes_e_isolamento_entre_origens() -> None:
+    """Achados do ZAP na etapa 4C: Permissions-Policy e os cabeçalhos Cross-Origin-* em toda resposta."""
+    for caminho in ("/saude", "/entrar", "/static/css/sar.css"):
+        resposta = criar_app().test_client().get(caminho)
+        cabecalhos = resposta.headers
+        resposta.close()  # o estático vem de arquivo aberto
+        assert cabecalhos["Permissions-Policy"] == "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+        assert cabecalhos["Cross-Origin-Opener-Policy"] == "same-origin"
+        assert cabecalhos["Cross-Origin-Resource-Policy"] == "same-origin"
+        assert cabecalhos["Cross-Origin-Embedder-Policy"] == "require-corp"
+        assert cabecalhos["X-Frame-Options"] == "DENY"
+
+
 @pytest.mark.requisito("DD-09")
 @pytest.mark.parametrize("modelo", sorted(MODELOS.rglob("*.html")), ids=lambda p: p.name)
 def test_modelos_sem_codigo_estilo_ou_recurso_externo(modelo: Path) -> None:

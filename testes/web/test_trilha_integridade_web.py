@@ -254,3 +254,29 @@ def test_finalizadas_da_mais_recente_para_a_mais_antiga(
     assert re.findall(r'data-finalizada="([0-9a-f]{32})"', da_rita) == [nova, antiga]  # só as dela
     assert "Minhas solicitações finalizadas" in da_rita and f'data-minha="{pendente}"' in da_rita
     assert "Negada" in da_rita and "Cancelada" in da_rita
+
+
+@pytest.mark.requisito("DD-125", "DEC-80", "CT-ACE-08", "RF-1004")
+def test_varredura_sem_sessao_vira_alerta_que_o_ti_encerra(criar_usuario: CriarUsuario, engine_web: Engine) -> None:
+    criar_usuario("webt_ti9", perfil="ti")
+    criar_usuario("webt_adm9", perfil="administracao")
+    app = montar(engine_web)
+    curioso = app.test_client()
+    for numero in range(30):  # o limite padrão de acessos negados de um endereço em 5 minutos
+        assert get(curioso, f"/wp-admin/{numero}").status_code in (302, 404)
+
+    ti = logado(app, "webt_ti9")
+    painel = get(ti, "/integridade").get_data(as_text=True)
+    assert "Muitos acessos negados ou páginas inexistentes" in painel and "Vindos do endereço 127.0.0.1" in painel
+    pendencias = get(ti, "/pendencias").get_data(as_text=True)
+    assert "Muitos acessos negados vindos de 127.0.0.1" in pendencias
+    assert "Atividade incomum" not in get(logado(app, "webt_adm9"), "/integridade").get_data(as_text=True)
+
+    alerta = re.search(r'data-alerta="(\d+)"', painel)
+    assert alerta is not None
+    vazio = post(ti, f"/integridade/atividade/{alerta.group(1)}/encerrar", {"explicacao": " "})
+    assert "Informe o que foi apurado" in vazio.get_data(as_text=True)
+    feito = post(ti, f"/integridade/atividade/{alerta.group(1)}/encerrar", {"explicacao": "Varredura do teste"})
+    assert feito.status_code == 302 and "resultado=alerta_encerrado" in feito.headers["Location"]
+    depois = get(ti, feito.headers["Location"]).get_data(as_text=True)
+    assert "Alerta encerrado." in depois and "Nenhum alerta aberto" in depois

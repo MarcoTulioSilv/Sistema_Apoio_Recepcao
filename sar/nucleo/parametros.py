@@ -53,6 +53,10 @@ PARAMETROS: dict[str, Parametro] = {
         Parametro("login_tentativas", Unidade.QUANTIDADE, 5, 3, 10, Perfil.TI),
         Parametro("login_bloqueio_inicial", Unidade.MINUTOS, 5, 1, 30, Perfil.TI),
         Parametro("login_bloqueio_teto", Unidade.MINUTOS, 60, 15, 240, Perfil.TI),
+        # Atividade incomum em 5 minutos (DD-125, DEC-80): o que passa do limite vira alerta para o TI
+        Parametro("alerta_requisicoes_usuario", Unidade.QUANTIDADE, 600, 100, 5000, Perfil.TI),
+        Parametro("alerta_negados_endereco", Unidade.QUANTIDADE, 30, 5, 500, Perfil.TI),
+        Parametro("alerta_falhas_login_endereco", Unidade.QUANTIDADE, 20, 5, 200, Perfil.TI),
         Parametro("captura_token_validade", Unidade.MINUTOS, 10, 2, 30, Perfil.TI),
         Parametro("quarentena_prazo", Unidade.HORAS, 24, 1, 72, Perfil.TI),
         Parametro("extracao_ligada", Unidade.BOOLEANO, True, None, None, Perfil.TI),

@@ -27,6 +27,15 @@ POLITICA_CONTEUDO = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; "
     "connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 )
+# DD-123 (ZAP e ASVS, etapa 4C): só a câmera, e só na própria origem (AD-18); nada de microfone, localização,
+# pagamento ou USB. Isolamento entre origens: nenhuma janela, recurso ou moldura de outro site se mistura com o SAR.
+POLITICA_PERMISSOES = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+ISOLAMENTO = {
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+    "Cross-Origin-Embedder-Policy": "require-corp",
+    "X-Frame-Options": "DENY",  # o mesmo que o frame-ancestors 'none' da CSP, para navegador que não o leia
+}
 CABECALHO_REQUISICAO = "X-Requisicao-Id"
 CABECALHO_AUTOMATICA = "X-SAR-Automatica"  # requisição da própria tela, que não renova a inatividade (DD-57)
 COOKIE_SESSAO = "__Host-sar_sessao"  # DD-19: Secure, Path=/ e sem Domain, que o prefixo exige
@@ -238,6 +247,8 @@ def criar_app(servicos: ServicosWeb | None = None, config: ConfigWeb | None = No
     def cabecalhos_e_registro(resposta: Response) -> Response:
         resposta.headers["Content-Security-Policy"] = POLITICA_CONTEUDO
         resposta.headers["X-Content-Type-Options"] = "nosniff"
+        resposta.headers["Permissions-Policy"] = POLITICA_PERMISSOES
+        resposta.headers.update(ISOLAMENTO)
         # same-origin, e não no-referrer: com no-referrer o navegador manda "Origin: null" até no formulário da
         # própria página, e a conferência da DD-84 recusaria tudo. Para outros sites, nada vaza.
         resposta.headers["Referrer-Policy"] = "same-origin"
@@ -247,6 +258,16 @@ def criar_app(servicos: ServicosWeb | None = None, config: ConfigWeb | None = No
             # Sem caminho nem parâmetros: o acesso com caminho é registrado pelo Caddy, sem a query (DD-81).
             duracao = (time.perf_counter() - g.inicio) * 1000
             log.info("web.requisicao", extra={"resultado": str(resposta.status_code), "duracao_ms": duracao})
+        if servicos is not None and request.endpoint != "static":
+            # DD-125: conta para o alerta de atividade incomum; o arquivo estático não conta. Rota inexistente conta
+            # como negada mesmo sem sessão, quando a resposta é o desvio para a entrada, e não o 404.
+            quem: Contexto | None = g.get("contexto")
+            servicos.atividade.observar_requisicao(
+                request.remote_addr or "desconhecida",
+                quem.usuario_id if quem is not None else None,
+                resposta.status_code in (403, 404) or request.endpoint is None,
+                request.headers.get(CABECALHO_AUTOMATICA) == "1",
+            )
         return resposta
 
     @app.teardown_request

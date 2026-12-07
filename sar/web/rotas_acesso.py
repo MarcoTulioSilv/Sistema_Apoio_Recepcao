@@ -30,6 +30,8 @@ ERROS_SENHA = {
     "senha.tamanho": "A senha nova precisa ter de 8 a 64 caracteres.",
     "senha.fraca": "Essa senha é fácil de adivinhar. Use uma frase, ou palavras que só você associe.",
     "senha.contem_nome": "A senha nova não pode conter o seu nome nem o seu login.",
+    "senha.maiuscula": "A senha nova precisa ter ao menos uma letra maiúscula.",
+    "senha.especial": "A senha nova precisa ter ao menos um caractere especial, como ! @ # - _ ou ponto.",
     "senha.igual_a_atual": "A senha nova precisa ser diferente da atual.",
     "senha.confirmacao": "As duas senhas novas não são iguais. Digite de novo.",
 }

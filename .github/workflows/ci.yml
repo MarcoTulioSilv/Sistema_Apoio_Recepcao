@@ -100,6 +100,12 @@ jobs:
             | tar -xz -C /usr/local/bin gitleaks
           gitleaks git --no-banner --redact .
           pip-audit --skip-editable
+          # SBOM (ASVS V14.2.5, DD-124): só o que vai ao servidor, instalado limpo, sem as ferramentas de desenvolvimento.
+          # Sai em relatorios/, no artefato da execução; também audita essas dependências.
+          python -m venv /tmp/sbom
+          /tmp/sbom/bin/pip install -q .
+          mkdir -p relatorios
+          PIPAPI_PYTHON_LOCATION=/tmp/sbom/bin/python pip-audit -f cyclonedx-json -o relatorios/sbom-python.cdx.json
 
       - name: 5. Análise estática
         run: bandit -q -c pyproject.toml -r sar

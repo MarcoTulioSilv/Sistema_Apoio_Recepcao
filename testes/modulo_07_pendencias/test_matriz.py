@@ -47,7 +47,7 @@ def matriz_do_dds() -> list[tuple[int, frozenset[Perfil], str]]:
 @pytest.mark.requisito("DD-55", "RF-1010", "CT-PEN-01")
 def test_matriz_do_codigo_e_a_da_ers() -> None:
     da_ers = matriz_da_ers()
-    assert len(da_ers) == 20  # o parser leu a tabela inteira
+    assert len(da_ers) == 21  # o parser leu a tabela inteira
     assert [linha.perfis for linha in MATRIZ] == da_ers
 
 
@@ -68,8 +68,8 @@ def test_codigos_e_numeros_unicos() -> None:
 
 @pytest.mark.requisito("RF-1004", "RNF-625", "CT-ACE-02")
 def test_ti_so_ve_linhas_sem_paciente_ou_com_identificador() -> None:
-    """§11.2: 12, 15, 17, 18 e 19 mostram ao TI só identificadores internos."""
-    assert {linha.numero for linha in visiveis(Perfil.TI)} == {12, 15, 17, 18, 19}
+    """§11.2: 12, 15, 17, 18, 19 e 22 mostram ao TI só identificadores internos."""
+    assert {linha.numero for linha in visiveis(Perfil.TI)} == {12, 15, 17, 18, 19, 22}
     assert not visiveis(Perfil.SISTEMA)
 
 

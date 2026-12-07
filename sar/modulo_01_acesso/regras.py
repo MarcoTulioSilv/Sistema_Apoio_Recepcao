@@ -99,7 +99,7 @@ def normalizar_codigo(texto: str) -> str | None:
     return limpo if re.fullmatch(rf"[0-9a-f]{{{TAMANHO_CODIGO}}}", limpo) else None
 
 
-# ------------------------------------------------------------------ senha (DD-83) e bloqueio (§5.2)
+# ------------------------------------------------------------------ senha (DD-83, DD-124) e bloqueio (§5.2)
 SENHA_MINIMO, SENHA_MAXIMO, SENHA_MAXIMO_BYTES = 8, 64, 72  # 72 bytes: limite do bcrypt
 _TECLADO = ("qwertyuiop", "asdfghjkl", "zxcvbnm", "1234567890")
 
@@ -128,8 +128,15 @@ def _repeticao(texto: str) -> bool:
     return any(texto == (texto[:n] * len(texto))[: len(texto)] for n in (1, 2, 3))
 
 
+def tem_especial(senha: str) -> bool:
+    """Caractere especial: o que não é letra, número nem espaço ("!", "@", "-", "_", "."...), DD-124."""
+    return any(not (c.isalnum() or c.isspace()) for c in senha)
+
+
 def validar_senha(senha: str, login: str, nome: str) -> None:
-    """Recusa só as muito fracas (DD-83); nenhuma regra de composição. RegraViolada com o motivo."""
+    """Recusa as muito fracas (DD-83) e exige uma letra maiúscula e um caractere especial (DD-124, que revisa a regra
+    sem composição da DD-83). Composição por último: "12345678" ouve que é fácil de adivinhar. RegraViolada com o
+    motivo."""
     if not SENHA_MINIMO <= len(senha) <= SENHA_MAXIMO or len(senha.encode()) > SENHA_MAXIMO_BYTES:
         raise RegraViolada("senha.tamanho", {"minimo": SENHA_MINIMO, "maximo": SENHA_MAXIMO})
     normalizada = _normalizar(senha)
@@ -146,6 +153,10 @@ def validar_senha(senha: str, login: str, nome: str) -> None:
     ]
     if any(parte in normalizada for parte in partes):
         raise RegraViolada("senha.contem_nome")
+    if not any(c.isupper() for c in senha):
+        raise RegraViolada("senha.maiuscula")
+    if not tem_especial(senha):
+        raise RegraViolada("senha.especial")
 
 
 def minutos_de_bloqueio(tentativas: int, limite: int, inicial: int, teto: int) -> int | None:
@@ -176,7 +187,8 @@ def validar_nome(nome: str) -> str:
 
 
 def senha_provisoria(login: str, nome: str) -> str:
-    """12 caracteres aleatórios que já passam na política da DD-83 (sorteia de novo no caso raro de não passar)."""
+    """12 caracteres aleatórios que passam na política (DD-83, DD-124): sorteia de novo até ter maiúscula e
+    especial ("-" ou "_"), em média três sorteios."""
     while True:
         candidata = secrets.token_urlsafe(9)
         try:

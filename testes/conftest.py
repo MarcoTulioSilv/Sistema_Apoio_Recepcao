@@ -77,6 +77,7 @@ def engine_expurgo() -> Iterator[Engine]:
 
 
 ZERAR_TRILHA = (
+    "DELETE FROM alerta_atividade",  # DD-125; referencia usuários
     "DELETE FROM aviso_integridade",
     "DELETE FROM auditoria_ancora",
     "DELETE FROM auditoria_corte",

@@ -353,12 +353,14 @@ class ServicoAutenticacao:
         parametros: LeitorParametros,
         relogio: Relogio,
         hasher: Hasher,
+        ao_falhar: Callable[[str], None] | None = None,
     ) -> None:
         self._executar = executar
         self._auditoria = auditoria
         self._parametros = parametros
         self._relogio = relogio
         self._hasher = hasher
+        self._ao_falhar = ao_falhar  # DD-125: a falha de entrada conta para o alerta de atividade incomum
 
     def entrar(self, login: str, senha: str, origem: str, nova_senha: str | None = None) -> SessaoAberta:
         """CredencialInvalida (sempre a mesma), TermoPendente, TrocaDeSenhaExigida ou RegraViolada (nova senha
@@ -424,6 +426,8 @@ class ServicoAutenticacao:
             return _Desfecho(sessao=self._abrir_sessao(uow, contexto, usuario.nome))
 
         desfecho = self._executar(operacao)
+        if desfecho.erro is CredencialInvalida and self._ao_falhar is not None:
+            self._ao_falhar(origem)
         if desfecho.erro is not None:
             raise desfecho.erro()
         return desfecho

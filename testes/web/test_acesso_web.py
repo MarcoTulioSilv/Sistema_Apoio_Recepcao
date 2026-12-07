@@ -54,8 +54,9 @@ def test_senha_errada_mostra_a_mensagem_unica(criar_usuario: CriarUsuario, engin
     criar_usuario("web_errada")
     c = cliente(montar(engine_web))
     for login in ("web_errada", "nao_existe"):
-        corpo = post(c, "/entrar", {"login": login, "senha": "errada"}).get_data(as_text=True)
+        corpo = post(c, "/entrar", {"login": login, "senha": "senha-digitada-7"}).get_data(as_text=True)
         assert 'role="alert">Login ou senha incorretos' in corpo
+        assert "senha-digitada-7" not in corpo  # a senha nunca volta na página (alerta 10031 do ZAP, etapa 4C)
 
 
 @pytest.mark.requisito("DD-83", "RF-1002")
@@ -64,11 +65,11 @@ def test_senha_provisoria_e_trocada_na_propria_entrada(criar_usuario: CriarUsuar
     c = cliente(montar(engine_web))
     corpo = entrar(c, "web_troca").get_data(as_text=True)
     assert 'name="nova_senha"' in corpo and "provisória" in corpo
-    dados = {"login": "web_troca", "senha": SENHA, "nova_senha": "jabuticaba madura"}
+    dados = {"login": "web_troca", "senha": SENHA, "nova_senha": "Jabuticaba madura!"}
     assert "não são iguais" in post(c, "/entrar", {**dados, "nova_senha_repetida": "outra"}).get_data(as_text=True)
     fraca = {**dados, "nova_senha": "12345678", "nova_senha_repetida": "12345678"}
     assert "fácil de adivinhar" in post(c, "/entrar", fraca).get_data(as_text=True)
-    assert post(c, "/entrar", {**dados, "nova_senha_repetida": "jabuticaba madura"}).status_code == 302
+    assert post(c, "/entrar", {**dados, "nova_senha_repetida": "Jabuticaba madura!"}).status_code == 302
     assert get(c, "/").status_code == 200
 
 
@@ -135,7 +136,7 @@ def test_troca_da_propria_senha(criar_usuario: CriarUsuario, engine_web: Engine)
     criar_usuario("web_senha")
     c = cliente(montar(engine_web))
     entrar(c, "web_senha")
-    errada = {"senha_atual": "não é", "nova_senha": "jabuticaba madura", "nova_senha_repetida": "jabuticaba madura"}
+    errada = {"senha_atual": "não é", "nova_senha": "Jabuticaba madura!", "nova_senha_repetida": "Jabuticaba madura!"}
     assert "atual não confere" in post(c, "/senha", errada).get_data(as_text=True)
     certa = {**errada, "senha_atual": SENHA}
     assert "Senha trocada" in post(c, "/senha", certa).get_data(as_text=True)

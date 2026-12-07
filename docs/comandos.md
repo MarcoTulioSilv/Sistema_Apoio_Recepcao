@@ -318,6 +318,17 @@ bandit -q -c pyproject.toml -r sar                   # 5. análise estática
 python scripts\verificar_rastreabilidade.py --estrito-citacoes   # 11. rastreabilidade com a ERS
 ```
 
+Lista de componentes (SBOM, ASVS V14.2.5, DD-124) das dependências que vão ao servidor, sem as de desenvolvimento,
+em CycloneDX. O CI gera a mesma lista a cada execução, no artefato `relatorios` (`sbom-python.cdx.json`). As imagens
+(MySQL, ClamAV, Gotenberg, socat) têm a versão fixada no `compose.yaml`.
+
+```powershell
+py -3.14 -m venv "$env:TEMP\sar-sbom"; & "$env:TEMP\sar-sbom\Scripts\python.exe" -m pip install -q .
+$env:PIPAPI_PYTHON_LOCATION = "$env:TEMP\sar-sbom\Scripts\python.exe"
+pip-audit -f cyclonedx-json -o sbom-python.cdx.json; Remove-Item Env:PIPAPI_PYTHON_LOCATION
+Remove-Item -Recurse -Force build, "$env:TEMP\sar-sbom"   # sobras da instalação
+```
+
 Corrigir o estilo automaticamente: `ruff format .` e `ruff check --fix .`
 
 Os testes da emissão, dos modelos e dos relatórios usam o conversor do compose e são pulados se ele estiver fora do
@@ -330,6 +341,25 @@ $env:SAR_CAPTURAS = "$env:TEMP\sar-capturas"; New-Item -ItemType Directory -Forc
 pytest testes\web\test_emissao_sistema.py -m sistema
 Remove-Item Env:SAR_CAPTURAS
 ```
+
+Varredura básica do OWASP ZAP (PT §6.1, antes do go-live), pelo Docker, numa estação da rede da clínica. É passiva: o
+robô navega e analisa as respostas, sem atacar nem enviar formulários. Rode uma vez sem sessão e uma por perfil,
+trocando `<token>` pelo valor do cookie `__Host-sar_sessao` de uma sessão aberta no navegador com aquele perfil
+(F12 → Aplicativo → Cookies). O relatório sai na pasta atual. O resultado de desenvolvimento está em
+`docs\zap-desenvolvimento.md`, e a lista do ASVS em `docs\asvs-nivel2.md`.
+
+```powershell
+$alvo = "https://<ip-do-servidor>/"                  # a homologação
+docker run --rm -v "${PWD}:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t $alvo -m 3 -I `
+  -r zap-sem-sessao.html -z "-config spider.postform=false"
+docker run --rm -v "${PWD}:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t $alvo -m 3 -I `
+  -r zap-recepcao.html -z ("-config spider.postform=false -config replacer.full_list(0).description=sessao " +
+  "-config replacer.full_list(0).enabled=true -config replacer.full_list(0).matchtype=REQ_HEADER " +
+  "-config replacer.full_list(0).matchstr=Cookie -config replacer.full_list(0).regex=false " +
+  "-config replacer.full_list(0).replacement=__Host-sar_sessao=<token>")
+```
+
+A sessão expira em 10 min sem uso (DD-19): rode cada perfil logo depois de entrar.
 
 ---
 

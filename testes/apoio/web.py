@@ -72,6 +72,7 @@ def servicos_web(
         componentes.carga,
         componentes.eliminacao,
         componentes.scanners,
+        componentes.atividade,
     )
 
 

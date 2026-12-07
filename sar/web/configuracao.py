@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 from sar.modulo_01_acesso.contrato import (
+    AtividadeService,
     AuditService,
     AuthService,
     AutorizacaoService,
@@ -83,3 +84,4 @@ class ServicosWeb:
     carga: CargaService
     eliminacao: EliminacaoService
     scanners: ScannerService
+    atividade: AtividadeService

@@ -72,7 +72,7 @@ def test_novo_usuario_entra_depois_do_termo_e_da_troca_de_senha(
     s.usuarios.registrar_termo(ti, criado.id, versao(engine_web, criado.id))
     with pytest.raises(TrocaDeSenhaExigida):
         s.auth.entrar("usr_maria", criado.senha_provisoria, "10.0.0.5")
-    aberta = s.auth.entrar("usr_maria", criado.senha_provisoria, "10.0.0.5", nova_senha="jabuticaba madura")
+    aberta = s.auth.entrar("usr_maria", criado.senha_provisoria, "10.0.0.5", nova_senha="Jabuticaba madura!")
     assert aberta.contexto.perfil is Perfil.RECEPCAO
     [criacao] = auditoria_de(engine_web, "acesso.usuario.criar")
     assert criacao is not None and '"login":[null,"usr_maria"]' in criacao

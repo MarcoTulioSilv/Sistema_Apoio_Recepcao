@@ -14,7 +14,9 @@ from pathlib import Path
 
 from sqlalchemy import Engine
 
+from sar.modulo_01_acesso.atividade import ServicoAtividade
 from sar.modulo_01_acesso.contrato import (
+    AtividadeService,
     AuditService,
     AuthService,
     AutorizacaoService,
@@ -271,6 +273,7 @@ class Componentes:
     executar: ExecutorDeOperacao
     auditoria: AuditService
     integridade: IntegridadeService
+    atividade: AtividadeService
     parametros: LeitorParametros
     configuracao: ConfiguracaoService
     referencias: Referencias
@@ -389,6 +392,7 @@ def compor(
         *fontes_agendamento(CATALOGO, parametros),
     )
     ingestao = ServicoIngestao(executar, auditoria, parametros, quarentena, cofre, cifra, relogio)
+    atividade = ServicoAtividade(executar, auditoria, parametros, relogio)  # DD-125
     return Componentes(
         relogio=relogio,
         cifra=cifra,
@@ -396,10 +400,13 @@ def compor(
         executar=executar,
         auditoria=auditoria,
         integridade=ServicoIntegridade(executar, auditoria),
+        atividade=atividade,
         parametros=parametros,
         configuracao=ServicoConfiguracao(executar, auditoria, VERIFICADORES_USO),
         referencias=referencias,
-        autenticacao=ServicoAutenticacao(executar, auditoria, parametros, relogio, hasher),
+        autenticacao=ServicoAutenticacao(
+            executar, auditoria, parametros, relogio, hasher, ao_falhar=atividade.observar_falha_de_login
+        ),
         sessoes=GerenciadorSessao(executar, auditoria, parametros, relogio),
         usuarios=ServicoUsuarios(executar, auditoria, hasher),
         autorizacoes=autorizacoes,

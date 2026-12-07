@@ -44,6 +44,8 @@ ERROS = {
     "autorizacao.motivo": "O motivo pode ter até 500 caracteres.",
     "aviso.explicacao_obrigatoria": "Informe a explicação recebida do TI.",
     "aviso.ja_encerrado": "Este aviso já foi encerrado.",
+    "atividade.explicacao_obrigatoria": "Informe o que foi apurado sobre o alerta.",
+    "atividade.ja_encerrado": "Este alerta já foi encerrado.",
     "ancora.codigo_invalido": "O código tem 16 caracteres, como 7F3A-91C2-4D0B-E58A.",
 }
 CONFERENCIAS = {
@@ -191,9 +193,12 @@ def _pagina_integridade(contexto: Contexto, **dados: Any) -> str:
     servicos = _servicos()
     ve = GUARDA.pode(contexto, "acesso.aviso_integridade.ver")
     avisos = servicos.integridade.ver_avisos(contexto) if ve else []
+    ve_atividade = GUARDA.pode(contexto, "acesso.atividade.ver")
     return render_template(
         "integridade.html",
         avisos=avisos,
+        ve_atividade=ve_atividade,
+        alertas=servicos.atividade.abertos(contexto) if ve_atividade else [],
         diagnostico=any(isinstance(a, AvisoDiagnostico) for a in avisos),
         encerra=GUARDA.pode(contexto, "acesso.aviso_integridade.encerrar"),
         confere=GUARDA.pode(contexto, "acesso.ancora.conferir"),
@@ -203,8 +208,21 @@ def _pagina_integridade(contexto: Contexto, **dados: Any) -> str:
 
 @integridade.get("")
 def painel() -> str:
-    resultado = "Aviso encerrado." if request.args.get("resultado") == "encerrado" else None
+    resultado = {"encerrado": "Aviso encerrado.", "alerta_encerrado": "Alerta encerrado."}.get(
+        request.args.get("resultado", "")
+    )
     return _pagina_integridade(contexto_atual(), resultado=resultado)
+
+
+@integridade.post("/atividade/<int:alerta_id>/encerrar")
+def encerrar_alerta(alerta_id: int) -> Response | str:
+    """DD-125: o TI encerra o alerta de atividade incomum com o que apurou."""
+    contexto = contexto_atual()
+    try:
+        _servicos().atividade.encerrar(contexto, alerta_id, request.form.get("explicacao", ""))
+    except RegraViolada as erro:
+        return _pagina_integridade(contexto, erro=ERROS.get(erro.codigo, erro.codigo))
+    return redirect(url_for("integridade.painel", resultado="alerta_encerrado"))
 
 
 @integridade.post("/avisos/<int:aviso_id>/encerrar")

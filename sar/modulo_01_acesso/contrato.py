@@ -124,6 +124,27 @@ class AvisoDiagnostico(AvisoSimples):
     registro_divergente_id: int
 
 
+class TipoAtividade(str, Enum):
+    """Atividade incomum em 5 minutos (DD-125)."""
+
+    REQUISICOES_USUARIO = "requisicoes_usuario"  # robô ou script numa sessão
+    NEGADOS_ENDERECO = "negados_endereco"  # alguém varrendo o sistema (403 e 404)
+    FALHAS_LOGIN_ENDERECO = "falhas_login_endereco"  # senha tentada em várias contas
+
+
+@dataclass(frozen=True, slots=True)
+class AlertaAtividade:
+    """O que o TI vê de um alerta aberto: tipo, usuário ou endereço, contagem e quando. Nada de paciente."""
+
+    id: int
+    tipo: TipoAtividade
+    detectado_em: datetime
+    usuario_id: int | None
+    login: str | None
+    origem: str | None
+    contagem: int
+
+
 @dataclass(frozen=True, slots=True)
 class CodigoIntegridade:
     """O que sai no rodapé dos relatórios e documentos emitidos (DD-86): o registro da âncora mais recente, o
@@ -353,4 +374,25 @@ class IntegridadeService(Protocol):
     def conferir_codigo(self, contexto: Contexto, registro_id: int, codigo: str) -> Conferencia:
         """Administração ou TI, numa investigação: o código do rodapé de um documento guardado confere com a
         trilha atual? (DD-86). Auditada."""
+        ...
+
+
+class AtividadeService(Protocol):
+    """Atividade incomum (DD-125, DEC-80): conta em memória, numa janela de 5 minutos, e abre um alerta para o TI
+    quando passa do limite. Só alerta; nada é bloqueado."""
+
+    def observar_requisicao(self, origem: str, usuario_id: int | None, negada: bool, automatica: bool) -> None:
+        """Chamada pela web a cada requisição, depois da resposta. Nunca levanta erro."""
+        ...
+
+    def observar_falha_de_login(self, origem: str) -> None:
+        """Chamada pela autenticação a cada entrada recusada. Nunca levanta erro."""
+        ...
+
+    def abertos(self, contexto: Contexto) -> list[AlertaAtividade]:
+        """Só o TI. Auditada."""
+        ...
+
+    def encerrar(self, contexto: Contexto, alerta_id: int, explicacao: str) -> None:
+        """Só o TI, com a explicação do que houve. `RegraViolada`: explicação vazia ou alerta já encerrado."""
         ...

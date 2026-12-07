@@ -2,7 +2,7 @@
 
 DD-55: um teste lê a tabela da ERS e a do DDS e compara com esta; divergência é falha. A ordem é a da matriz, e o
 número de cada linha é o do DDS §11.1. A linha 20 foi retirada pela DEC-74 e o número não é reaproveitado; a 21 veio
-com a eliminação do cadastro ao fim da guarda (DD-120).
+com a eliminação do cadastro ao fim da guarda (DD-120), e a 22, com o alerta de atividade incomum (DD-125).
 """
 
 from __future__ import annotations
@@ -53,6 +53,7 @@ MATRIZ: tuple[LinhaMatriz, ...] = (
     _linha(18, "antimalware_desatualizado", "Assinaturas do antimalware desatualizadas", {T}, U, de_paciente=False),
     _linha(19, "disco_acima_do_limite", "Ocupação de disco acima do limite", {T}, AL, de_paciente=False),
     _linha(21, "cadastro_fim_guarda", "Cadastro ao fim da guarda legal", {A}, N),
+    _linha(22, "atividade_incomum", "Atividade incomum", {T}, AL, de_paciente=False),
 )
 
 POR_CODIGO: dict[str, LinhaMatriz] = {linha.codigo: linha for linha in MATRIZ}

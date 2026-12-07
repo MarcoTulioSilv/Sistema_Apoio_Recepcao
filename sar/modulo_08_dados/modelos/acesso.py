@@ -144,6 +144,33 @@ class AvisoIntegridade(Base):
     explicacao: Mapped[str | None] = mapped_column(Text)
 
 
+class AlertaAtividade(Base):
+    """Atividade incomum (DD-125, migração 0012)."""
+
+    __tablename__ = "alerta_atividade"
+    __table_args__ = (
+        CheckConstraint("(encerrado_em IS NULL) = (explicacao IS NULL)", name="ck_alerta_atividade__encerramento"),
+        Index("ix_alerta_atividade__encerrado_em", "encerrado_em"),
+    )
+
+    id: Mapped[int] = mapped_column(BIGINT, primary_key=True, autoincrement=True)
+    tipo: Mapped[str] = mapped_column(
+        Enum("requisicoes_usuario", "negados_endereco", "falhas_login_endereco", name="tipo_alerta_atividade")
+    )
+    detectado_em: Mapped[datetime] = mapped_column(INSTANTE)
+    usuario_id: Mapped[int | None] = mapped_column(
+        BIGINT, ForeignKey("usuario.id", name="fk_alerta_atividade__usuario")
+    )
+    # IPv4 ou IPv6
+    origem: Mapped[str | None] = mapped_column(mysql.VARCHAR(45, charset="ascii", collation="ascii_bin"))
+    contagem: Mapped[int] = mapped_column(mysql.INTEGER(unsigned=True))
+    encerrado_em: Mapped[datetime | None] = mapped_column(INSTANTE)
+    encerrado_por: Mapped[int | None] = mapped_column(
+        BIGINT, ForeignKey("usuario.id", name="fk_alerta_atividade__encerrado_por")
+    )
+    explicacao: Mapped[str | None] = mapped_column(Text)
+
+
 class SolicitacaoAutorizacao(Base):
     __tablename__ = "solicitacao_autorizacao"
     __table_args__ = (Index("ix_solicitacao_autorizacao__estado", "estado", "solicitada_em"),)

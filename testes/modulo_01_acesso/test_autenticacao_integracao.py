@@ -141,22 +141,23 @@ def test_sem_termo_de_ciencia_nao_entra(
 def test_senha_provisoria_exige_troca_na_entrada(
     criar_usuario: CriarUsuario, engine_web: Engine, relogio: RelogioControlado
 ) -> None:
-    uid = criar_usuario("auth_troca", trocar=True)
+    provisoria = "Provisória-77"  # já dentro da regra (DD-124), para a recusa ser por ser igual à atual
+    uid = criar_usuario("auth_troca", trocar=True, senha_hash=HASHER.gerar(provisoria))
     auth = servico(engine_web, relogio)
     with pytest.raises(TrocaDeSenhaExigida):
-        auth.entrar("auth_troca", SENHA, "10.0.0.5")
+        auth.entrar("auth_troca", provisoria, "10.0.0.5")
     with pytest.raises(RegraViolada) as erro:
-        auth.entrar("auth_troca", SENHA, "10.0.0.5", nova_senha="marco1234")
+        auth.entrar("auth_troca", provisoria, "10.0.0.5", nova_senha="marco1234")
     assert erro.value.codigo == "senha.contem_nome"
     with pytest.raises(RegraViolada) as erro:
-        auth.entrar("auth_troca", SENHA, "10.0.0.5", nova_senha=SENHA)
+        auth.entrar("auth_troca", provisoria, "10.0.0.5", nova_senha=provisoria)
     assert erro.value.codigo == "senha.igual_a_atual"
 
-    auth.entrar("auth_troca", SENHA, "10.0.0.5", nova_senha="jabuticaba madura")
+    auth.entrar("auth_troca", provisoria, "10.0.0.5", nova_senha="Jabuticaba madura!")
     assert estado(engine_web, uid)[2] == 0  # não precisa mais trocar
     with pytest.raises(CredencialInvalida):
-        auth.entrar("auth_troca", SENHA, "10.0.0.5")  # a provisória deixou de valer
-    auth.entrar("auth_troca", "jabuticaba madura", "10.0.0.5")
+        auth.entrar("auth_troca", provisoria, "10.0.0.5")  # a provisória deixou de valer
+    auth.entrar("auth_troca", "Jabuticaba madura!", "10.0.0.5")
     troca = [linha for linha in trilha(engine_web) if linha[0] == "acesso.senha.trocar_propria"]
     assert troca == [("acesso.senha.trocar_propria", uid, str(uid), None, None)]  # sem valores
 
@@ -169,11 +170,11 @@ def test_troca_da_propria_senha_confere_a_atual(
     auth = servico(engine_web, relogio)
     contexto = Contexto(uid, Perfil.RECEPCAO, None, "10.0.0.5", relogio.agora(), "e" * 32)
     with pytest.raises(CredencialInvalida):
-        auth.trocar_propria_senha(contexto, "não é a atual", "jabuticaba madura")
+        auth.trocar_propria_senha(contexto, "não é a atual", "Jabuticaba madura!")
     with pytest.raises(RegraViolada):
         auth.trocar_propria_senha(contexto, SENHA, "12345678")
-    auth.trocar_propria_senha(contexto, SENHA, "jabuticaba madura")
-    auth.entrar("auth_propria", "jabuticaba madura", "10.0.0.5")
+    auth.trocar_propria_senha(contexto, SENHA, "Jabuticaba madura!")
+    auth.entrar("auth_propria", "Jabuticaba madura!", "10.0.0.5")
 
 
 @pytest.mark.requisito("CT-ACE-04")

@@ -268,6 +268,31 @@
    Sem a seta do navegador. */
 @utility cartao-filtros { @apply cartao p-4 open:border-acao; & > summary { @apply cursor-pointer list-none rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-acao; } & > summary::-webkit-details-marker { display: none; } }
 
+/* Campo de senha (DD-124, ASVS V2.1.12): o olho fica dentro do campo, à direita; aberto com a senha oculta (mostrar),
+   fechado com ela à mostra (ocultar), pelo aria-pressed. Sem script, o olho não aparece (hidden). */
+@utility campo-senha { @apply relative; & > .entrada { @apply w-full pr-12; } }
+@utility olho-senha {
+  @apply absolute top-1/2 right-0.5 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-suave hover:text-acao focus-visible:outline-2 focus-visible:outline-acao;
+  & > [data-olho="fechado"] { @apply hidden; }
+  &[aria-pressed="true"] > [data-olho="aberto"] { @apply hidden; }
+  &[aria-pressed="true"] > [data-olho="fechado"] { @apply block; }
+}
+/* Medidor de força (ASVS V2.1.8): quatro traços coloridos pela nota em data-nivel (1 fraca, 2 razoável, 3 boa,
+   4 forte) e as exigências, cada uma com a bola verde quando cumprida (data-ok). Quem decide é o servidor. */
+@utility medidor-forca {
+  @apply grid flex-1 grid-cols-4 gap-1;
+  & > span { @apply h-2 rounded-full bg-borda; }
+  &[data-nivel="1"] > span:nth-child(-n + 1) { @apply bg-urgencia; }
+  &[data-nivel="2"] > span:nth-child(-n + 2) { @apply bg-alta; }
+  &[data-nivel="3"] > span:nth-child(-n + 3) { @apply bg-aprovar; }
+  &[data-nivel="4"] > span { @apply bg-aprovar; }
+}
+@utility exigencia-senha {
+  @apply flex items-center gap-2;
+  &::before { content: ""; @apply size-2.5 shrink-0 rounded-full bg-borda-forte; }
+  &[data-ok]::before { @apply bg-aprovar; }
+}
+
 /* Guia de componentes (só na página do guia) */
 @utility codigo { @apply m-0 overflow-x-auto rounded-lg bg-menu p-3 text-[13px] leading-relaxed text-menu-texto; }
 @utility amostra { @apply flex flex-wrap items-start gap-3 rounded-lg border border-dashed border-borda-forte bg-fundo p-4; }

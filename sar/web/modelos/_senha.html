@@ -1,0 +1,30 @@
+{# Campo de senha (DD-124; ASVS V2.1.8 e V2.1.12). O olho fica dentro do campo: aberto com a senha oculta (mostrar),
+   fechado com ela à mostra (ocultar). O nome do botão vem de um texto oculto, e não de aria-label, para ele não
+   virar rótulo do campo. Na senha nova, o medidor de força e as exigências, com a bola verde quando
+   cumprida. Sem script, o olho e a barra não aparecem e a lista vale como ajuda; quem decide é o servidor. #}
+{% macro olhos() -%}
+<svg data-olho="aberto" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+<svg data-olho="fechado" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10c2 3.5 5.5 5.5 9 5.5s7-2 9-5.5"/><path d="M6.2 13.6 4.5 16M12 15.5V18.5M17.8 13.6 19.5 16"/></svg>
+{%- endmacro %}
+
+{% macro campo(id, nome, rotulo, autocomplete, nova=False, autofocus=False) %}
+<div class="campo"><label class="rotulo" for="{{ id }}">{{ rotulo }}</label>
+  <div class="campo-senha">
+    <input class="entrada" id="{{ id }}" name="{{ nome }}" type="password" autocomplete="{{ autocomplete }}" required{% if nova %} minlength="8" maxlength="64" aria-describedby="{{ id }}_exigencias"{% endif %}{% if autofocus %} autofocus{% endif %}>
+    <button class="olho-senha" type="button" aria-pressed="false" aria-controls="{{ id }}" data-olho-senha hidden><span class="sr-only" data-rotulo-olho>Mostrar a senha</span>{{ olhos() }}</button>
+  </div>
+  {% if nova %}
+  <div class="flex flex-col gap-1.5" data-medidor="{{ id }}">
+    <div class="flex items-center gap-3" data-forca hidden>
+      <div class="medidor-forca" data-nivel="0" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <span class="text-sm font-bold" data-forca-texto>Força</span>
+    </div>
+    <ul class="m-0 flex list-none flex-col gap-0.5 p-0 text-sm" id="{{ id }}_exigencias">
+      <li class="exigencia-senha" data-exigencia="tamanho">8 caracteres ou mais<span class="sr-only" data-situacao-exigencia></span></li>
+      <li class="exigencia-senha" data-exigencia="maiuscula">Uma letra maiúscula<span class="sr-only" data-situacao-exigencia></span></li>
+      <li class="exigencia-senha" data-exigencia="especial">Um caractere especial (! @ # - _ ou ponto)<span class="sr-only" data-situacao-exigencia></span></li>
+    </ul>
+  </div>
+  {% endif %}
+</div>
+{% endmacro %}

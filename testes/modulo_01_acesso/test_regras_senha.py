@@ -4,20 +4,43 @@ from __future__ import annotations
 
 import pytest
 
-from sar.modulo_01_acesso.regras import minutos_de_bloqueio, validar_senha
+from sar.modulo_01_acesso.regras import minutos_de_bloqueio, senha_provisoria, validar_senha
 from sar.modulo_01_acesso.senhas import CUSTO, Hasher
 from sar.nucleo.erros import RegraViolada
 
 LOGIN, NOME = "marco.tulio", "Marco Túlio Fictício"
 
 
-@pytest.mark.requisito("DD-83")
+@pytest.mark.requisito("DD-83", "DD-124")
 @pytest.mark.parametrize(
     "senha",
-    ["cafe com leite", "Quintal-azul-77", "minha bicicleta", "jabuticaba", "tres patos amarelos", "Pé de moleque"],
+    ["Café com leite!", "Quintal-azul-77", "Minha bicicleta.", "Jabuticaba@", "Três patos_amarelos", "É de moleque#"],
 )
-def test_aceita_senha_simples_que_nao_e_muito_fraca(senha: str) -> None:
+def test_aceita_senha_com_maiuscula_e_especial_que_nao_e_muito_fraca(senha: str) -> None:
     validar_senha(senha, LOGIN, NOME)
+
+
+@pytest.mark.requisito("DD-124")
+@pytest.mark.parametrize(
+    ("senha", "codigo"),
+    [
+        ("cafe com leite!", "senha.maiuscula"),
+        ("quintal-azul-77", "senha.maiuscula"),
+        ("Cafe com leite", "senha.especial"),  # espaço não conta como especial
+        ("Jabuticaba77", "senha.especial"),
+        ("jabuticaba", "senha.maiuscula"),  # a maiúscula é cobrada antes do especial
+    ],
+)
+def test_exige_maiuscula_e_caractere_especial(senha: str, codigo: str) -> None:
+    with pytest.raises(RegraViolada) as erro:
+        validar_senha(senha, LOGIN, NOME)
+    assert erro.value.codigo == codigo
+
+
+@pytest.mark.requisito("DD-124")
+def test_senha_provisoria_passa_na_regra() -> None:
+    for _ in range(200):
+        validar_senha(senha_provisoria(LOGIN, NOME), LOGIN, NOME)
 
 
 @pytest.mark.requisito("DD-83")
@@ -86,7 +109,7 @@ def test_conferir_nunca_falha_com_erro() -> None:
 
 
 @pytest.mark.requisito("DD-83")
-@pytest.mark.parametrize("senha", ["jabuticaba123", "rua123azul", "Quintal2026"])
+@pytest.mark.parametrize("senha", ["Jabuticaba123!", "Rua123azul-", "Quintal2026#"])
 def test_numero_na_senha_e_aceito_se_ela_nao_cair_nas_regras_da_dd83(senha: str) -> None:
     """Decisão confirmada em 2026-10-13: a DD-83 não proíbe "123" em si. Só recusa a lista de senhas comuns (também
     com número no fim), sequência ou repetição na senha inteira, e senha com o nome ou o login."""

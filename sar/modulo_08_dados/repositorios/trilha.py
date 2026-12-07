@@ -8,8 +8,18 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, aliased
 
-from sar.modulo_08_dados.interfaces.trilha import Ancora, Aviso, Cabeca, Corte, Elo, FiltroTrilha, RegistroConsultado
+from sar.modulo_08_dados.interfaces.trilha import (
+    Alerta,
+    Ancora,
+    Aviso,
+    Cabeca,
+    Corte,
+    Elo,
+    FiltroTrilha,
+    RegistroConsultado,
+)
 from sar.modulo_08_dados.modelos.acesso import (
+    AlertaAtividade,
     Auditoria,
     AuditoriaAncora,
     AuditoriaCabeca,
@@ -55,6 +65,20 @@ def _elo(linha: Auditoria) -> Elo:
 
 def _ancora(linha: AuditoriaAncora) -> Ancora:
     return Ancora(linha.id, linha.ate_registro_id, linha.hash, _utc(linha.registrada_em))
+
+
+def _alerta(linha: AlertaAtividade) -> Alerta:
+    return Alerta(
+        linha.id,
+        linha.tipo,
+        _utc(linha.detectado_em),
+        linha.usuario_id,
+        linha.origem,
+        linha.contagem,
+        _opcional_utc(linha.encerrado_em),
+        linha.encerrado_por,
+        linha.explicacao,
+    )
 
 
 def _aviso(linha: AvisoIntegridade) -> Aviso:
@@ -177,6 +201,28 @@ class RepositorioTrilhaSQL:
 
     def encerrar_aviso(self, id: int, usuario_id: int, em: datetime, explicacao: str) -> None:
         linha = self._s.get_one(AvisoIntegridade, id)
+        linha.encerrado_em, linha.encerrado_por, linha.explicacao = _banco(em), usuario_id, explicacao
+        self._s.flush()
+
+    def alertas_abertos(self) -> list[Alerta]:
+        linhas = self._s.scalars(
+            select(AlertaAtividade).where(AlertaAtividade.encerrado_em.is_(None)).order_by(AlertaAtividade.id)
+        )
+        return [_alerta(linha) for linha in linhas]
+
+    def alerta(self, id: int) -> Alerta | None:
+        linha = self._s.get(AlertaAtividade, id)
+        return _alerta(linha) if linha is not None else None
+
+    def abrir_alerta(self, tipo: str, em: datetime, usuario_id: int | None, origem: str | None, contagem: int) -> int:
+        linha = AlertaAtividade(tipo=tipo, detectado_em=_banco(em), usuario_id=usuario_id, origem=origem,
+                                contagem=contagem)  # fmt: skip
+        self._s.add(linha)
+        self._s.flush()
+        return linha.id
+
+    def encerrar_alerta(self, id: int, usuario_id: int, em: datetime, explicacao: str) -> None:
+        linha = self._s.get_one(AlertaAtividade, id)
         linha.encerrado_em, linha.encerrado_por, linha.explicacao = _banco(em), usuario_id, explicacao
         self._s.flush()
 

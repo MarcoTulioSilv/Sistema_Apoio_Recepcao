@@ -87,12 +87,19 @@ def montar() -> Flask:
         componentes.carga,
         componentes.eliminacao,
         componentes.scanners,
+        componentes.atividade,
     )
     return criar_app(servicos, config)
 
 
 def main() -> None:
-    serve(montar(), host=os.environ.get("SAR_WEB_HOST", "127.0.0.1"), port=int(os.environ.get("SAR_WEB_PORTA", "8080")))
+    # ident vazio: sem cabeçalho Server, que diria o servidor de aplicação (DD-123, ASVS V14.3.3)
+    serve(
+        montar(),
+        host=os.environ.get("SAR_WEB_HOST", "127.0.0.1"),
+        port=int(os.environ.get("SAR_WEB_PORTA", "8080")),
+        ident="",
+    )
 
 
 if __name__ == "__main__":

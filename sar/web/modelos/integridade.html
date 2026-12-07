@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 {% block titulo_pagina %}Integridade{% endblock %}
-{% block subtitulo %}Avisos da verificação da trilha e conferência do código dos documentos{% endblock %}
+{% block subtitulo %}Avisos da verificação da trilha{% if ve_atividade %}, atividade incomum{% endif %} e conferência do código dos documentos{% endblock %}
 {% block conteudo %}
 <div class="flex flex-col gap-6">
   {% include "_avisos.html" %}
@@ -27,6 +27,32 @@
     </div>
     {% endfor %}
   </section>
+
+  {% if ve_atividade %}
+  {# DD-125: só o TI; usuário pelo login e endereço de rede, nada de paciente #}
+  <section class="flex flex-col gap-3" aria-labelledby="atividade-t">
+    <h2 id="atividade-t" class="m-0 text-xl">Atividade incomum</h2>
+    {% if not alertas %}<p class="m-0 text-[15px] text-suave">Nenhum alerta aberto: nada passou dos limites nos últimos cinco minutos observados.</p>{% endif %}
+    {% for alerta in alertas %}
+    {% set tipo = alerta.tipo.value %}
+    <div class="flex w-full flex-col gap-3 rounded-xl border border-borda bg-alta-fundo px-5 py-4" data-alerta="{{ alerta.id }}">
+      <div class="flex flex-col gap-1">
+        <strong class="text-lg text-alta">{% if tipo == "requisicoes_usuario" %}Volume anormal de requisições{% elif tipo == "negados_endereco" %}Muitos acessos negados ou páginas inexistentes{% else %}Muitas falhas de entrada{% endif %}</strong>
+        <span class="text-[15px]">
+          {% if alerta.usuario_id is not none %}Usuário {{ alerta.login or "—" }} (nº {{ alerta.usuario_id }}){% else %}Vindos do endereço {{ alerta.origem }}{% endif %}:
+          {{ alerta.contagem }} em cinco minutos, detectado em {{ alerta.detectado_em|data_hora }}.
+          {% if tipo == "falhas_login_endereco" %}Pode ser alguém tentando senhas em várias contas.{% elif tipo == "negados_endereco" %}Pode ser alguém varrendo o sistema.{% else %}Pode ser um robô ou programa usando a sessão.{% endif %}
+        </span>
+      </div>
+      <form class="flex flex-col gap-2" method="post" action="{{ url_for('integridade.encerrar_alerta', alerta_id=alerta.id) }}">
+        <div class="campo"><label class="rotulo" for="apurado-{{ alerta.id }}">O que foi apurado</label>
+          <textarea class="entrada min-h-24 py-2" id="apurado-{{ alerta.id }}" name="explicacao" required></textarea></div>
+        <div><button class="btn-secundario" type="submit">Encerrar o alerta</button></div>
+      </form>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
 
   {% if confere %}
   <section class="cartao flex flex-col gap-3 p-5" aria-labelledby="conferir-t">
