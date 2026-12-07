@@ -474,9 +474,10 @@ Referenciada por RF-1010. Cada linha é uma pendência; cada coluna, o perfil qu
 | **Assinaturas do antimalware desatualizadas (SEG-21)** | — | — | — | ✓ | — |
 | **Ocupação de disco acima do limite (RNF-621)** | — | — | — | ✓ | — |
 | **Cadastro ao fim da guarda legal (RF-112)** | — | ✓ | — | — | — |
+| **Atividade incomum: volume anormal de requisições, acessos negados ou falhas de entrada** | — | — | — | ✓ | — |
 
 A coluna da administração nas linhas operacionais decorre da definição do perfil: "tudo da
-recepção" (§1.5). As linhas em negrito foram acrescentadas por DEC-48; as seis seguintes, por DEC-70; a última, por DEC-77. A âncora mensal da cadeia de auditoria, acrescentada por DEC-72, saiu da matriz por DEC-74: vai automaticamente no rodapé dos relatórios e dos documentos emitidos, sem tarefa para a administração. Cadastro incompleto,
+recepção" (§1.5). As linhas em negrito foram acrescentadas por DEC-48; as seis seguintes, por DEC-70; a do cadastro ao fim da guarda, por DEC-77; a da atividade incomum, por DEC-80. A âncora mensal da cadeia de auditoria, acrescentada por DEC-72, saiu da matriz por DEC-74: vai automaticamente no rodapé dos relatórios e dos documentos emitidos, sem tarefa para a administração. Cadastro incompleto,
 documento do checklist faltante e paciente sem alocação só valem para paciente em tratamento; após o
 evento de saída, permanece apenas a pendência do evento sem documento comprobatório (DEC-71). A pendência de termo aparece também para a enfermagem, que
 acompanha o que gerou. A assinatura e o carimbo da enfermeira na declaração de troca de turno são
@@ -995,6 +996,7 @@ Detalhamentos que não mudam o escopo aprovado, mas mudam texto de requisito ou 
 | RF-112, §3.4.4, §3.2.13 | Eliminação dos dados pessoais do cadastro ao fim da guarda, aprovada pela administração e executada pela rotina diária; pendência nova para a administração | DEC-77 |
 | RF-903, RF-905, RF-910, RF-911 | Relatórios de cadastro por período, em vez de data de referência; convênio só pela cobertura no período; média de idade na faixa etária | DEC-78 |
 | RNF-611, §3.1.4 | Saída do servidor para os scanners da recepção, na rede local, para digitalizar sem agente na estação; risco do HTTP sem cifra na rede local aceito | DEC-79 |
+| §3.2.13 | Alerta de atividade incomum para o TI: volume anormal de requisições de um usuário, de acessos negados ou de falhas de entrada de um endereço, em 5 minutos | DEC-80 |
 
 ## Apêndice B — Decisões registradas após a Fase 2
 
@@ -1041,6 +1043,7 @@ As decisões DEC-01 a DEC-40 estão nos documentos das Fases 0 a 2. As posterior
 | DEC-77 | Eliminação do cadastro ao fim da guarda (decidido em 30/11/2026, na homologação). Vencidos os vinte anos do último registro, o cadastro aparece como pendência da administração, com a explicação do fim da guarda legal. A administração aprova, e a rotina diária elimina na execução seguinte: apaga os dados pessoais, os contatos, os telefones e os documentos que restarem, e mantém períodos, eventos e frequência ligados a um cadastro sem identificação, para as contagens antigas não mudarem. Se o paciente voltar ao tratamento antes da execução, a aprovação é desfeita. É, ao lado da anulação do cadastro criado por engano (RF-1008), o único caso de exclusão de dado do paciente |
 | DEC-78 | Relatórios de cadastro por período (decidido em 30/11/2026, na homologação). Cidade, convênio, faixa etária e sexo deixam a data de referência: contam, uma vez cada, os pacientes em tratamento em algum dia do período escolhido, com o mês corrente até hoje como padrão. O convênio fica só com a cobertura vigente no período. A faixa etária conta a idade no último dia em tratamento dentro do período e traz a média de idade. O seletor de período ganha os atalhos "Últimos 7 dias" e "Desde a implantação", este para ver todos os que já passaram pelo sistema. A ocupação por escala continua numa data de referência |
 | DEC-79 | Digitalização pelo servidor, pela rede (decidido em 02/12/2026, na homologação, ao encerrar o R-43). O servidor procura e aciona o scanner da recepção pela rede local, por WSD ou eSCL, e o agente instalado na estação sai do sistema. A RNF-611 passa a admitir essa saída, só para a faixa da rede da recepção configurada na instalação. A recepção escolhe o scanner na tela e dá a ele um apelido. Os protocolos dos aparelhos são HTTP sem cifra: a página atravessa a rede local em claro entre o scanner e o servidor, risco aceito pelo responsável, com o scanner no cabo da rede do SAR. A SEG-28 continua atendida: nada é gravado fora da quarentena (AD-17 e R-43 da DAS, DD-122 do DDS) |
+| DEC-80 | Alerta de atividade incomum para o TI (decidido em 07/12/2026, na homologação, ao responder ao ASVS nível 2, V8.1.4 e V11.1.8). O sistema conta, numa janela de 5 minutos, as requisições de cada usuário, os acessos negados de cada endereço e as falhas de entrada de cada endereço; o que passa do limite, parâmetro do TI, vira uma linha no log técnico e um alerta que o TI vê como pendência e encerra com o que apurou. Só alerta: nada é bloqueado. Só o TI vê, sem dado de paciente. Linha nova na matriz da §3.2.13 |
 
 ## Apêndice C — Rastreabilidade
 

@@ -140,6 +140,15 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   marcado por cookie e nenhum endereço de rede à vista; tela "Scanners", em que recepção e administração renomeiam e
   recepção, administração e TI removem) e a saída do agente (`agente_captura/`, seus testes, `INSTALACAO_AGENTE.md`,
   `SAR_AGENTE_PORTA` e a exceção da CSP). Fica para a homologação medir a captura em tons de cinza pela rede contra o RNF-208 (§8.5 do DDS).
+  **Etapa 4, frente C: ZAP e ASVS em desenvolvimento** (02 a 07/12/2026; DD-123 a DD-125, DEC-80, CT-ACE-08):
+  varredura básica do ZAP 2.17.1, sem sessão e com cada um dos cinco perfis, sem nenhum alerta de risco médio ou alto
+  (`docs/zap-desenvolvimento.md`); corrigidos `Permissions-Policy`, os cabeçalhos `Cross-Origin-*`, `X-Frame-Options`
+  e o cabeçalho `Server` do Waitress (DD-123). Lista do ASVS 4.0.3 nível 2 preenchida (`docs/asvs-nivel2.md`). Os 12
+  itens que não atendiam foram decididos com o usuário: senha de 8 caracteres com maiúscula e especial obrigatórios,
+  olho e medidor de força, SBOM no CI, e como risco aceito o segundo fator, o aviso ao usuário, o pepper e a memória
+  do Python (DD-124); alerta de atividade incomum para o TI, com pendência nova e migração 0012 (DEC-80, DD-125).
+  Ficam para a homologação 13 itens do ASVS (TLS, HSTS e `Server` no Caddy, disco cifrado, relógio) e o ZAP de novo
+  contra o servidor real (comandos.md, seção 6).
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -295,10 +304,10 @@ confirmado (Brother DCP-1610NW); webcam disponível na estação (USB, 1280×720
 
 | Família | Último | Família | Último |
 |---|---|---|---|
-| RF | RF-1011 (e RF-922 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-79 |
+| RF | RF-1011 (e RF-922 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-80 |
 | RNF | RNF-628 | AD | AD-27 |
-| SEG | SEG-31 | DD | DD-122 |
+| SEG | SEG-31 | DD | DD-125 |
 | QAS | QAS-15 | P (pontos validados) | P-29 |
 | INV | INV-15 | R (riscos) | R-43 |
 | MOD | MOD-11 | DOC | DOC-07 |
-| CT (casos de teste) | por área: CT-FRQ-10, CT-AUD-06, CT-ACE-07, CT-CAD-08, CT-DOC-16, CT-EMI-03, CT-REL-04, CT-MIG-05, CT-PEN-05, CT-JOB-07 | PJ | PJ-08 |
+| CT (casos de teste) | por área: CT-FRQ-10, CT-AUD-06, CT-ACE-08, CT-CAD-08, CT-DOC-16, CT-EMI-03, CT-REL-04, CT-MIG-05, CT-PEN-05, CT-JOB-07 | PJ | PJ-08 |

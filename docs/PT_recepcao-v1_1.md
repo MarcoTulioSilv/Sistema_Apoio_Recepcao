@@ -129,6 +129,7 @@ hora, sem depender do relógio da máquina.
 | CT-ACE-05 | Uma sessão ativa por usuário; novo login encerra a anterior | DEC-63 |
 | CT-ACE-06 | Inatividade encerra a sessão; requisição automática de atualização não renova | QAS-09, DD-19 |
 | CT-ACE-07 | Token de sessão e de captura gravados só como hash | DD-05 |
+| CT-ACE-08 | Atividade incomum: passar do limite em 5 minutos abre um alerta só, uma vez por janela, com a linha no log sem o endereço; falhas de entrada de várias contas somam por endereço; só o TI vê a pendência e encerra com o que apurou | DD-125, DEC-80 |
 
 ### 4.4 Cadastro
 
