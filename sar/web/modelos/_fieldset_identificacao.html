@@ -21,7 +21,9 @@
         {{ texto("nome", "Nome completo", v, erros, obrigatorio=True) }}
         {{ texto("prontuario", "Prontuário", v, erros, obrigatorio=True) }}
         {% if not paciente_id %}{{ texto("inicio", "Início do tratamento", v, erros, tipo="date", obrigatorio=True) }}{% endif %}
-        {{ texto("nascimento", "Data de nascimento", v, erros, tipo="date") }}
+        {# A idade aparece no rótulo, calculada na hora (idade.js, RF-105); no rótulo, para não mudar a altura da linha. #}
+        {{ texto("nascimento", "Data de nascimento", v, erros, tipo="date",
+                 apos_rotulo='<span class="font-normal text-suave" data-idade hidden></span>') }}
         <div class="campo pb-6.5">{# listas não têm mensagem de erro: a mesma reserva dos campos de texto #}
           <label class="rotulo" for="sexo">Sexo</label>
           <select class="entrada" id="sexo" name="sexo">

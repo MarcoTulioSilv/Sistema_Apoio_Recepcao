@@ -41,6 +41,13 @@ def _preenchidos(itens: list[tuple[str, str | None]]) -> tuple[tuple[str, str], 
     return tuple((rotulo, valor.strip()) for rotulo, valor in itens if valor and valor.strip())
 
 
+def _rotulo_contato(parentesco: str | None, responsavel: bool) -> str:
+    """O primeiro contato do menor sai como responsável legal (RNF-803, DD-126)."""
+    if responsavel:
+        return f"Responsável legal ({parentesco})" if parentesco else "Responsável legal"
+    return parentesco or "Contato"
+
+
 def secoes(ficha: Ficha) -> list[Secao]:
     d = ficha.dados
     rg = " ".join(p for p in (d.rg, d.rg_orgao) if p) or None
@@ -62,8 +69,8 @@ def secoes(ficha: Ficha) -> list[Secao]:
             (f"Telefone {i}", _telefone(t.ddd, t.numero, t.tipo)) for i, t in enumerate(ficha.telefones, 1)
         )),
         Secao("Contatos", tuple(
-            (c.parentesco or "Contato", " · ".join([c.nome, *(_telefone(t.ddd, t.numero, t.tipo)
-                                                              for t in c.telefones)]))
+            (_rotulo_contato(c.parentesco, c is ficha.responsavel_legal),
+             " · ".join([c.nome, *(_telefone(t.ddd, t.numero, t.tipo) for t in c.telefones)]))
             for c in ficha.contatos
         )),
     ]  # fmt: skip

@@ -149,6 +149,15 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   do Python (DD-124); alerta de atividade incomum para o TI, com pendência nova e migração 0012 (DEC-80, DD-125).
   Ficam para a homologação 13 itens do ASVS (TLS, HSTS e `Server` no Caddy, disco cifrado, relógio) e o ZAP de novo
   contra o servidor real (comandos.md, seção 6).
+  **Etapa 4, frente B: verificação dos requisitos sem evidência** (07/12/2026; DEC-81): dos 82, 13 ganharam a marca
+  em testes que já os cobriam ou em testes novos (INV-10 tentando violar o banco, RN-02 com a captura depois do óbito,
+  RF-1001 com os cinco perfis); 20 foram verificados por inspeção ou análise em `testes/verificacao_manual.md`; 48
+  ficaram com roteiro pronto para a homologação (desempenho com a base de volume, backup e restauração, rede, TLS,
+  estações, nobreak e cronometragem com as usuárias). O `verificar_rastreabilidade.py` passa a contar só a linha com
+  evidência: 208 de 257 verificados. A RNF-301 foi emendada para o MySQL 9.7 LTS (DEC-81). A RNF-803, que estava sem
+  estrutura, foi implementada (DD-126, migração 0013): o menor de 18 anos tem um contato escolhido como responsável
+  legal (o primeiro cadastrado, até a troca explícita), anunciado na ficha, no cadastro e na ficha impressa; remover o
+  responsável do menor exige escolher o novo, e o único contato não sai.
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -304,9 +313,9 @@ confirmado (Brother DCP-1610NW); webcam disponível na estação (USB, 1280×720
 
 | Família | Último | Família | Último |
 |---|---|---|---|
-| RF | RF-1011 (e RF-922 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-80 |
+| RF | RF-1011 (e RF-922 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-81 |
 | RNF | RNF-628 | AD | AD-27 |
-| SEG | SEG-31 | DD | DD-125 |
+| SEG | SEG-31 | DD | DD-126 |
 | QAS | QAS-15 | P (pontos validados) | P-29 |
 | INV | INV-15 | R (riscos) | R-43 |
 | MOD | MOD-11 | DOC | DOC-07 |

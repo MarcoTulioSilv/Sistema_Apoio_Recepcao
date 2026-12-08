@@ -20,6 +20,7 @@ class Sexo(str, Enum):
 
 
 # Parentesco do contato (RF-201): lista fechada (DD-102); o que vier fora dela é recusado.
+MAIORIDADE = 18  # RNF-803, DD-126: menor de idade é quem ainda não completou 18 anos
 PARENTESCOS = ("Cônjuge", "Filho ou filha", "Pai ou mãe", "Irmão ou irmã", "Outro parente", "Vizinho ou amigo")
 
 
@@ -167,6 +168,7 @@ class ContatoFicha:
     nome: str
     parentesco: str | None
     telefones: tuple[TelefoneFicha, ...]
+    responsavel: bool = False  # escolhido como responsável legal (DD-126); só vale para o menor de idade
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,6 +187,24 @@ class Ficha:
     telefones: tuple[TelefoneFicha, ...]  # só os do paciente (INV-12)
     contatos: tuple[ContatoFicha, ...]
     possiveis_duplicatas: tuple[Identificacao, ...]  # tríade coincidente ainda não descartada (INV-08)
+
+    @property
+    def menor_de_idade(self) -> bool:
+        """RNF-803, DD-126: pela idade de hoje, calculada do nascimento; sem nascimento, não se sabe (False)."""
+        return self.idade is not None and self.idade < MAIORIDADE
+
+    @property
+    def responsavel_legal(self) -> ContatoFicha | None:
+        """O contato escolhido como responsável legal, quando o paciente é menor (DD-126). O primeiro contato
+        cadastrado já sai escolhido; trocar é sempre explícito, e remover o responsável pede a escolha do novo."""
+        if not self.menor_de_idade:
+            return None
+        return next((c for c in self.contatos if c.responsavel), None)
+
+    @property
+    def escolher_responsavel(self) -> bool:
+        """Menor com contatos e nenhum escolhido: por exemplo, depois de corrigir o nascimento (DD-126)."""
+        return self.menor_de_idade and bool(self.contatos) and self.responsavel_legal is None
 
 
 # ------------------------------------------------------------------ serviços
@@ -446,8 +466,14 @@ class ContatoService(Protocol):
 
     def alterar_contato(self, contexto: Contexto, contato_id: int, nome: str, parentesco: str | None) -> None: ...
 
-    def remover_contato(self, contexto: Contexto, contato_id: int) -> None:
-        """Os telefones do contato saem com ele."""
+    def remover_contato(self, contexto: Contexto, contato_id: int, novo_responsavel_id: int | None = None) -> None:
+        """Os telefones do contato saem com ele. Se o paciente é menor e o contato é o responsável legal (DD-126):
+        `RegraViolada("contato.responsavel_unico")` se for o único contato; senão, o novo responsável tem de vir
+        escolhido (`contato.escolher_responsavel`) entre os outros contatos (`contato.responsavel_invalido`)."""
+        ...
+
+    def definir_responsavel_legal(self, contexto: Contexto, contato_id: int) -> None:
+        """O contato passa a ser o responsável legal do paciente, no lugar do anterior (DD-126). Auditada."""
         ...
 
     def incluir_telefone(

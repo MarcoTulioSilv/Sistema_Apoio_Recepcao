@@ -6,6 +6,7 @@
   <meta name="htmx-config" content="history:false includeIndicatorCSS:false">
   <script src="{{ url_for('static', filename='js/htmx-4.0.0.min.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/cadastro.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/idade.js') }}" defer></script>
 {% endblock %}
 {% block titulo_pagina %}Novo cadastro{% endblock %}
 {% block subtitulo %}{% if da_carga %}A partir da carga inicial: confira o que veio da planilha e complete{% else %}Na ordem da ficha de papel. Só nome, prontuário e início do tratamento são obrigatórios{% endif %}{% endblock %}
@@ -98,6 +99,8 @@
 
     <fieldset class="cartao m-0 flex flex-col gap-3 px-5 pt-3 pb-5">
       <legend class="px-1.5 text-[17px] font-bold">Contatos</legend>
+      {# RNF-803, DD-126: paciente menor de idade; o primeiro contato é o responsável legal (idade.js) #}
+      <p class="aviso-menor" role="status" data-aviso-menor hidden></p>
       <p class="m-0 text-sm text-suave">Pessoas para avisar ou chamar: familiares, responsáveis, vizinhos.</p>
       <div class="flex flex-col gap-3" data-lista-contatos>
         {% for bloco in contatos %}{{ contato(bloco, parentescos, tipos_telefone, erros) }}{% endfor %}

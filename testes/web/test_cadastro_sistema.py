@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from playwright.sync_api import Page, expect
 from sqlalchemy import Engine, text
@@ -161,3 +163,59 @@ def test_salvar_o_cadastro_cancela_o_salvamento_pendente_do_rascunho(
     page.clock.run_for(2000)
     page.wait_for_timeout(200)
     assert rascunhos == []
+
+
+@pytest.mark.requisito("RNF-803", "DD-126", "RF-105", "RNF-406")
+def test_menor_de_idade_anuncia_o_responsavel_legal(
+    criar_usuario: CriarUsuario, cadastro_zerado: dict[str, int], endereco: str, page: Page, fabrica: Fabrica,
+) -> None:  # fmt: skip
+    """A idade aparece ao preencher o nascimento; menor de 18, o primeiro contato é anunciado como responsável legal,
+    no cadastro (pelo script) e na ficha (pelo servidor)."""
+    criar_usuario("sistcad_menor")
+    entrar_no_navegador(page, endereco, "sistcad_menor")
+    page.goto(f"{endereco}/cadastro/novo")
+    aviso = page.locator("[data-aviso-menor]")
+    expect(aviso).to_be_hidden()
+    page.get_by_label("Nome completo").fill(fabrica.nome())
+    page.get_by_label("Prontuário").fill(fabrica.prontuario())
+    page.get_by_role("combobox", name="Início do tratamento").fill("01/10/2026")
+    nascimento = page.get_by_role("combobox", name="Data de nascimento")
+    nascimento.fill("10/05/2014")
+    nascimento.press("Tab")
+    expect(page.locator("[data-idade]")).to_have_text(re.compile(r"· \d+ anos"))
+    expect(aviso).to_be_visible()
+    expect(aviso).to_contain_text("Paciente menor de idade")
+    page.locator('input[name="contato-0-nome"]').fill("Helena Duarte Fictícia")
+    expect(page.locator("[data-contato]").first.get_by_text("Responsável legal")).to_be_visible()
+    expect(aviso).to_contain_text("O primeiro contato é o responsável legal.")
+    sem_violacao(page)
+    page.get_by_role("button", name="Salvar paciente").click()
+    expect(page.get_by_role("status").filter(has_text="Paciente cadastrado")).to_be_visible()
+
+    secao = page.locator("section[aria-labelledby=cont-t]")
+    expect(secao.locator("[data-aviso-menor]")).to_contain_text("Helena Duarte Fictícia é o responsável legal.")
+    expect(secao.get_by_text("Responsável legal", exact=True)).to_be_visible()
+    # Único contato do menor: a remoção fica desativada, com o motivo (DD-126)
+    expect(secao.get_by_role("button", name="Remover contato Helena Duarte Fictícia")).to_be_disabled()
+    expect(secao.get_by_text("Não pode ser removido")).to_be_visible()
+    sem_violacao(page)
+
+    # Com outro contato, remover a responsável pede a escolha explícita do novo
+    secao.get_by_text("Incluir contato", exact=True).first.click()
+    secao.locator('input[name="nome"]').last.fill("Rui Duarte Fictício")
+    secao.get_by_role("button", name="Incluir contato").click()
+    expect(page.get_by_role("status").filter(has_text="Contato incluído")).to_be_visible()
+    rui = secao.locator("[data-contato]").last
+    expect(rui.get_by_role("button", name=re.compile("Tornar responsável legal"))).to_be_visible()
+    responsavel = secao.locator("[data-contato][data-responsavel]")
+    responsavel.get_by_text("Remover contato").click()
+    expect(responsavel.get_by_text("Para removê-lo, escolha quem passa a ser o responsável legal")).to_be_visible()
+    expect(responsavel.get_by_role("radio", name="Rui Duarte Fictício")).not_to_be_checked()  # nenhuma pré-marcada
+    sem_violacao(page)
+    responsavel.get_by_role("radio", name="Rui Duarte Fictício").check()
+    responsavel.get_by_role("button", name="Remover e trocar o responsável legal").click()
+    expect(page.get_by_role("status").filter(has_text="Contato removido")).to_be_visible()
+    expect(secao.locator("[data-aviso-menor]")).to_contain_text("Rui Duarte Fictício é o responsável legal.")
+
+    page.get_by_role("link", name="Editar dados").click()
+    expect(page.locator("[data-idade]")).to_have_text(re.compile(r"· \d+ anos"))  # a edição mostra a idade

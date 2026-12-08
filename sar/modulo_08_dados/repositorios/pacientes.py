@@ -62,7 +62,7 @@ def _periodo(p: PeriodoTratamento) -> PeriodoGravado:
 
 
 def _contato(c: Contato) -> ContatoGravado:
-    return ContatoGravado(c.id, c.paciente_id, c.nome, c.parentesco)
+    return ContatoGravado(c.id, c.paciente_id, c.nome, c.parentesco, bool(c.responsavel_legal))
 
 
 def _telefone(t: Telefone) -> TelefoneGravado:
@@ -309,6 +309,15 @@ class RepositorioPacienteSQL:
     def remover_contato(self, id: int) -> None:
         self._s.execute(delete(Telefone).where(Telefone.contato_id == id))
         self._s.execute(delete(Contato).where(Contato.id == id))
+
+    def definir_responsavel_legal(self, paciente_id: int, contato_id: int) -> None:
+        # Primeiro tira de todos, depois marca um: o índice único (paciente, responsável) não vê dois marcados.
+        self._s.execute(update(Contato).where(Contato.paciente_id == paciente_id).values(responsavel_legal=None))
+        self._s.execute(
+            update(Contato)
+            .where(Contato.id == contato_id, Contato.paciente_id == paciente_id)
+            .values(responsavel_legal=True)
+        )
 
     def telefone(self, id: int) -> TelefoneGravado | None:
         linha = self._s.get(Telefone, id)

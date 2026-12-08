@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import CheckConstraint, Computed, Date, Enum, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, Computed, Date, Enum, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -73,11 +73,17 @@ class Paciente(Base):
 
 class Contato(Base):
     __tablename__ = "contato"
+    __table_args__ = (
+        CheckConstraint("responsavel_legal = 1", name="ck_contato__responsavel_legal"),
+        UniqueConstraint("paciente_id", "responsavel_legal", name="uq_contato__paciente_responsavel"),
+    )
 
     id: Mapped[int] = mapped_column(BIGINT, primary_key=True, autoincrement=True)
     paciente_id: Mapped[int] = mapped_column(BIGINT, _paciente("contato"))
     nome: Mapped[str] = mapped_column(String(150))
     parentesco: Mapped[str | None] = mapped_column(String(40))
+    # DD-126, migração 0013: 1 no responsável legal, nulo nos demais; o índice único deixa no máximo um por paciente
+    responsavel_legal: Mapped[bool | None] = mapped_column(Boolean)
 
 
 class Telefone(Base):

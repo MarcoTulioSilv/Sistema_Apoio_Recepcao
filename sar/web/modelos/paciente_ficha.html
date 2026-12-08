@@ -236,12 +236,56 @@
 
   <section class="cartao flex flex-col gap-3 p-5" aria-labelledby="cont-t">
     <h2 id="cont-t" class="m-0 text-xl">Contatos</h2>
+    {% if ficha.menor_de_idade %}{# RNF-803, DD-126 #}
+    <p class="aviso-menor" role="status" data-aviso-menor><strong>Paciente menor de idade ({{ ficha.idade }} anos).</strong>
+      {% if ficha.responsavel_legal %}{{ ficha.responsavel_legal.nome }} é o responsável legal.{% elif ficha.escolher_responsavel %}Escolha o responsável legal entre os contatos.{% else %}Cadastre o responsável legal como primeiro contato.{% endif %}</p>
+    {% endif %}
     {% for c in ficha.contatos %}
-    <div class="subquadro" data-contato="{{ c.id }}">
-      <form class="flex flex-wrap items-center justify-between gap-3" method="post" action="{{ url_for('pacientes.remover_contato', paciente_id=ficha.paciente_id, contato_id=c.id) }}">
-        <h3 class="m-0 text-lg">{{ c.nome }}{% if c.parentesco %} <span class="text-base font-normal text-suave">· {{ c.parentesco }}</span>{% endif %}</h3>
-        {% if pode.contatos %}<button class="btn-neutro" type="submit">Remover contato<span class="sr-only"> {{ c.nome }}</span></button>{% endif %}
-      </form>
+    {# DD-126: o responsável do menor só sai com a escolha explícita do novo; sendo o único contato, não sai #}
+    {% set eh_responsavel = ficha.menor_de_idade and c.responsavel %}
+    {% set unico = eh_responsavel and ficha.contatos|length == 1 %}
+    <div class="subquadro" data-contato="{{ c.id }}"{% if eh_responsavel %} data-responsavel{% endif %}>
+      {% if eh_responsavel %}<span class="aba-responsavel">Responsável legal</span>{% endif %}
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 class="m-0 text-lg">{{ c.nome }}{% if c.parentesco %} <span class="text-base font-normal text-suave">· {{ c.parentesco }}</span>{% endif %}{% if eh_responsavel %}<span class="sr-only">, responsável legal</span>{% endif %}</h3>
+        {% if pode.contatos %}
+        <div class="flex flex-wrap items-center gap-2">
+          {% if ficha.menor_de_idade and not c.responsavel %}
+          <form method="post" action="{{ url_for('pacientes.definir_responsavel', paciente_id=ficha.paciente_id, contato_id=c.id) }}">
+            <button class="btn-secundario" type="submit">Tornar responsável legal<span class="sr-only">: {{ c.nome }}</span></button>
+          </form>
+          {% endif %}
+          {% if unico %}
+          <button class="btn-neutro" type="button" disabled aria-describedby="unico-{{ c.id }}">Remover contato<span class="sr-only"> {{ c.nome }}</span></button>
+          {% elif not eh_responsavel %}
+          <form method="post" action="{{ url_for('pacientes.remover_contato', paciente_id=ficha.paciente_id, contato_id=c.id) }}">
+            <button class="btn-neutro" type="submit">Remover contato<span class="sr-only"> {{ c.nome }}</span></button>
+          </form>
+          {% endif %}
+        </div>
+        {% endif %}
+        {% if pode.contatos and eh_responsavel and not unico %}
+        {# Fechado, fica à direita do nome; aberto, ocupa a linha de baixo com a escolha do novo responsável #}
+        <div class="flex flex-col items-end has-[[open]]:basis-full">
+        <details class="w-full">
+          <summary class="btn-neutro ml-auto flex w-fit list-none">Remover contato<span class="sr-only"> {{ c.nome }}</span></summary>
+          <form class="mt-3 flex flex-col gap-3 rounded-lg border border-urgencia-borda bg-urgencia-fundo p-4" method="post" action="{{ url_for('pacientes.remover_contato', paciente_id=ficha.paciente_id, contato_id=c.id) }}">
+          <p class="m-0 font-bold text-urgencia">{{ c.nome }} é o responsável legal deste paciente menor de idade. Para removê-lo, escolha quem passa a ser o responsável legal.</p>
+          <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+            <legend class="rotulo mb-1">Novo responsável legal</legend>
+            {% for outro in ficha.contatos if outro.id != c.id %}
+            <label class="opcao-simulador w-fit"><input type="radio" name="novo_responsavel" value="{{ outro.id }}" required> {{ outro.nome }}</label>
+            {% endfor %}
+          </fieldset>
+          <div><button class="btn-urgente" type="submit">Remover e trocar o responsável legal</button></div>
+          </form>
+        </details>
+        </div>
+        {% endif %}
+      </div>
+      {% if pode.contatos and unico %}
+      <p class="m-0 text-sm text-suave" id="unico-{{ c.id }}">Não pode ser removido: é o único contato e o responsável legal de um paciente menor de idade. Inclua outro contato e torne-o responsável antes.</p>
+      {% endif %}
       {% if pode.contatos %}
       <details><summary class="cursor-pointer font-bold text-acao">Editar o contato<span class="sr-only"> {{ c.nome }}</span></summary>
         <form class="mt-2 flex flex-wrap items-end gap-3" method="post" action="{{ url_for('pacientes.alterar_contato', paciente_id=ficha.paciente_id, contato_id=c.id) }}">

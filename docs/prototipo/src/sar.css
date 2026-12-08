@@ -115,7 +115,7 @@
 /* Ação curta ao lado de um rótulo: o texto do tamanho do rótulo; 28px de alto, acima do alvo mínimo de 24px (WCAG 2.5.8). */
 @utility btn-pequeno { @apply inline-flex min-h-7 cursor-pointer items-center rounded-md border border-acao bg-superficie px-2.5 text-sm font-bold text-acao no-underline transition-colors hover:bg-acao-clara; }
 @utility btn-neutro {
-  @apply btn border border-borda bg-superficie font-normal text-tinta hover:border-borda-forte;
+  @apply btn border border-borda bg-superficie font-normal text-tinta hover:border-borda-forte disabled:cursor-not-allowed disabled:bg-fundo disabled:text-suave;
   &[aria-pressed="true"] { @apply border-ausente-borda bg-ausente-fundo font-bold text-ausente; }
 }
 @utility btn-urgente { @apply btn bg-urgencia text-white hover:bg-urgencia-texto; }
@@ -231,7 +231,21 @@
    é posicionada, para o tamanho próprio da foto não esticar as linhas. */
 @utility foto-edicao { @apply relative aspect-[3/4] h-30 shrink-0 overflow-hidden rounded-lg border border-borda bg-fundo md:h-auto; & > img { @apply absolute inset-0 size-full object-cover; } }
 @utility moldura-foto { @apply flex h-80 w-80 shrink-0 items-center justify-center justify-self-center rounded-xl border-2 border-borda-forte bg-fundo md:h-[26rem]; }
-@utility subquadro { @apply flex min-w-0 flex-col gap-3 rounded-xl border-2 border-borda-forte bg-fundo p-4; }
+@utility subquadro {
+  @apply flex min-w-0 flex-col gap-3 rounded-xl border-2 border-borda-forte bg-fundo p-4;
+  &[data-responsavel] { @apply relative mt-7 rounded-tl-none border-alta; }  /* DD-126: com a aba-responsavel */
+}
+/* Bloco de contato do formulário do cadastro; o do responsável legal ganha a aba, como na ficha (DD-126). */
+@utility bloco-contato {
+  @apply flex flex-col gap-3 rounded-lg border border-borda p-4;
+  &[data-responsavel] { @apply relative mt-7 rounded-tl-none border-2 border-alta; }
+}
+/* Aba de fichário do responsável legal (DD-126): no canto superior esquerdo do cartão, o lado direito cortado a 45°,
+   como a aba de uma pasta de arquivo. */
+@utility aba-responsavel {
+  @apply absolute bottom-full -left-0.5 rounded-tl-lg bg-alta py-1 pr-9 pl-3.5 text-sm leading-5 font-bold text-white;
+  clip-path: polygon(0 0, calc(100% - 1.6rem) 0, 100% 100%, 0 100%);
+}
 @utility altura-resumo { @apply md:h-[26rem]; }
 @utility rolagem { @apply flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1; }
 @utility botao-detalhes { @apply btn-secundario list-none; &::-webkit-details-marker { display: none; } }
@@ -292,6 +306,9 @@
   &::before { content: ""; @apply size-2.5 shrink-0 rounded-full bg-borda-forte; }
   &[data-ok]::before { @apply bg-aprovar; }
 }
+
+/* Aviso do paciente menor de idade (RNF-803, DD-126): o primeiro contato é o responsável legal. */
+@utility aviso-menor { @apply m-0 rounded-lg border border-alta bg-alta-fundo p-3 text-[15px]; & > strong { @apply text-alta; } }
 
 /* Guia de componentes (só na página do guia) */
 @utility codigo { @apply m-0 overflow-x-auto rounded-lg bg-menu p-3 text-[13px] leading-relaxed text-menu-texto; }

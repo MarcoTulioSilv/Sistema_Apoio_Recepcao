@@ -52,6 +52,11 @@ ERROS_FICHA = {
     "contato.nome": "Informe o nome do contato.",
     "contato.nome.tamanho": "Nome do contato com no máximo 150 caracteres.",
     "contato.parentesco": "Escolha o parentesco na lista.",
+    "contato.escolher_responsavel": "Escolha quem passa a ser o responsável legal antes de remover este contato.",
+    "contato.responsavel_invalido": "Escolha o novo responsável legal entre os outros contatos do paciente.",
+    "contato.responsavel_unico": (
+        "Este é o único contato e o responsável legal de um paciente menor de idade: inclua outro contato antes."
+    ),
     "autorizacao.motivo_obrigatorio": "Explique o motivo do pedido, com até 500 caracteres.",
     "data.formato": "Informe uma data válida.",
 }

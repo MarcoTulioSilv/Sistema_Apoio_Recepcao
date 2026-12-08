@@ -10,6 +10,7 @@ from typing import Literal
 
 from sar.modulo_01_acesso.contrato import AuditService, PermissionGuard
 from sar.modulo_02_cadastro.contrato import (
+    MAIORIDADE,
     CoberturaFicha,
     ContatoFicha,
     CriadoNaCarga,
@@ -467,9 +468,11 @@ class ServicoPacientes:
             telefone(paciente_id, None, t)
         for nome, parentesco, telefones_do_contato in contatos:
             contato_id = repositorio.criar_contato(paciente_id, nome, parentesco)
+            responsavel = _primeiro_e_responsavel(repositorio, paciente_id, contato_id)
             self._auditoria.registrar(
                 uow, contexto, "cadastro.contato.gerir", "contato", str(contato_id),
-                {"paciente_id": (None, paciente_id), "nome": (None, nome), "parentesco": (None, parentesco)},
+                {"paciente_id": (None, paciente_id), "nome": (None, nome), "parentesco": (None, parentesco),
+                 **({"responsavel_legal": (False, True)} if responsavel else {})},
             )  # fmt: skip
             for t in telefones_do_contato:
                 telefone(None, contato_id, t)
@@ -737,7 +740,7 @@ class ServicoPacientes:
                 periodos=self._periodos_ficha(uow, repositorio, periodos),
                 telefones=telefone_ficha(None),
                 contatos=tuple(
-                    ContatoFicha(c.id, c.nome, c.parentesco, telefone_ficha(c.id))
+                    ContatoFicha(c.id, c.nome, c.parentesco, telefone_ficha(c.id), c.responsavel_legal)
                     for c in repositorio.contatos(paciente_id)
                 ),
                 possiveis_duplicatas=tuple(
@@ -823,9 +826,11 @@ class ServicoContatos:
             repositorio = uow.repositorio(RepositorioPaciente)
             _paciente_vivo(repositorio, paciente_id)
             contato_id = repositorio.criar_contato(paciente_id, nome_limpo, parentesco_limpo)
+            responsavel = _primeiro_e_responsavel(repositorio, paciente_id, contato_id)
             alteracoes = _mudancas(
-                ("paciente_id", None, paciente_id), ("nome", None, nome_limpo), ("parentesco", None, parentesco_limpo)
-            )
+                ("paciente_id", None, paciente_id), ("nome", None, nome_limpo), ("parentesco", None, parentesco_limpo),
+                ("responsavel_legal", False, responsavel),
+            )  # fmt: skip
             self._auditoria.registrar(uow, contexto, self.CONTATO, "contato", str(contato_id), alteracoes)
             return contato_id
 
@@ -848,12 +853,24 @@ class ServicoContatos:
 
         self._executar(operacao)
 
-    def remover_contato(self, contexto: Contexto, contato_id: int) -> None:
+    def remover_contato(self, contexto: Contexto, contato_id: int, novo_responsavel_id: int | None = None) -> None:
         GUARDA.exigir(contexto, self.CONTATO)
 
         def operacao(uow: UnidadeDeTrabalho) -> None:
             repositorio = uow.repositorio(RepositorioPaciente)
             contato = _contato_vivo(repositorio, contato_id)
+            paciente = repositorio.por_id(contato.paciente_id)
+            nascimento = paciente.campos.data_nascimento if paciente is not None else None
+            menor = nascimento is not None and idade(nascimento, hoje_na_clinica(contexto)) < MAIORIDADE
+            if contato.responsavel_legal and menor:  # DD-126: nunca passa sozinho ao próximo da lista
+                outros = [c.id for c in repositorio.contatos(contato.paciente_id) if c.id != contato_id]
+                if not outros:
+                    raise RegraViolada("contato.responsavel_unico")
+                if novo_responsavel_id is None:
+                    raise RegraViolada("contato.escolher_responsavel")
+                if novo_responsavel_id not in outros:
+                    raise RegraViolada("contato.responsavel_invalido")
+                self._trocar_responsavel(uow, contexto, repositorio, contato.paciente_id, novo_responsavel_id)
             telefones = [t for t in repositorio.telefones(contato.paciente_id) if t.contato_id == contato_id]
             repositorio.remover_contato(contato_id)
             for telefone in telefones:
@@ -867,6 +884,30 @@ class ServicoContatos:
             self._auditoria.registrar(uow, contexto, self.CONTATO, "contato", str(contato_id), alteracoes)
 
         self._executar(operacao)
+
+    def definir_responsavel_legal(self, contexto: Contexto, contato_id: int) -> None:
+        GUARDA.exigir(contexto, self.CONTATO)
+
+        def operacao(uow: UnidadeDeTrabalho) -> None:
+            repositorio = uow.repositorio(RepositorioPaciente)
+            contato = _contato_vivo(repositorio, contato_id)
+            if not contato.responsavel_legal:
+                self._trocar_responsavel(uow, contexto, repositorio, contato.paciente_id, contato_id)
+
+        self._executar(operacao)
+
+    def _trocar_responsavel(
+        self, uow: UnidadeDeTrabalho, contexto: Contexto, repositorio: RepositorioPaciente, paciente_id: int,
+        novo_id: int,
+    ) -> None:  # fmt: skip
+        """DD-126: tira do anterior e marca o novo, com os dois na trilha."""
+        anteriores = [c.id for c in repositorio.contatos(paciente_id) if c.responsavel_legal and c.id != novo_id]
+        repositorio.definir_responsavel_legal(paciente_id, novo_id)
+        for anterior in anteriores:
+            self._auditoria.registrar(uow, contexto, self.CONTATO, "contato", str(anterior),
+                                      {"responsavel_legal": (True, False)})  # fmt: skip
+        self._auditoria.registrar(uow, contexto, self.CONTATO, "contato", str(novo_id),
+                                  {"responsavel_legal": (False, True)})  # fmt: skip
 
     # ---------------------------------------------------------------- telefones
     def incluir_telefone(
@@ -935,6 +976,14 @@ class ServicoContatos:
             )
 
         self._executar(operacao)
+
+
+def _primeiro_e_responsavel(repositorio: RepositorioPaciente, paciente_id: int, contato_id: int) -> bool:
+    """DD-126: o contato incluído vira o responsável legal se o paciente ainda não tem um (o primeiro cadastrado)."""
+    if any(c.responsavel_legal for c in repositorio.contatos(paciente_id)):
+        return False
+    repositorio.definir_responsavel_legal(paciente_id, contato_id)
+    return True
 
 
 def _contato_vivo(repositorio: RepositorioPaciente, contato_id: int) -> ContatoGravado:

@@ -74,6 +74,7 @@ class ContatoGravado:
     paciente_id: int
     nome: str
     parentesco: str | None
+    responsavel_legal: bool = False  # DD-126: escolhido, não calculado
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,6 +212,10 @@ class RepositorioPaciente(Protocol):
 
     def remover_contato(self, id: int) -> None:
         """Remove também os telefones do contato, que não podem ficar sem dono (INV-12)."""
+        ...
+
+    def definir_responsavel_legal(self, paciente_id: int, contato_id: int) -> None:
+        """O contato passa a ser o responsável legal do paciente, e nenhum outro (DD-126)."""
         ...
 
     def telefone(self, id: int) -> TelefoneGravado | None: ...

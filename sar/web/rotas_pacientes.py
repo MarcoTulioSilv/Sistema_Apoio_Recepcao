@@ -58,6 +58,7 @@ RESULTADOS = {
     "contato_alterado": "Contato alterado.",
     "contato": "Contato incluído.",
     "contato_removido": "Contato removido, com os telefones dele.",
+    "responsavel_definido": "Responsável legal definido.",
     "periodo": "Novo período de tratamento aberto.",
     "cobertura": "Cobertura registrada.",
     "evento": "Evento registrado. O período foi encerrado; o comprovante fica pendente até ser digitalizado.",
@@ -415,9 +416,22 @@ def alterar_contato(paciente_id: int, contato_id: int) -> Response | str:
 
 @bp.post("/<int:paciente_id>/contatos/<int:contato_id>/remover")
 def remover_contato(paciente_id: int, contato_id: int) -> Response | str:
+    novo = request.form.get("novo_responsavel", "")  # DD-126: só quando sai o responsável legal do menor
+
     def acao(c: Contexto) -> str:
-        _servicos().contatos.remover_contato(c, contato_id)
+        _servicos().contatos.remover_contato(c, contato_id, int(novo) if novo.isdecimal() else None)
         return "contato_removido"
+
+    return _acao(paciente_id, acao)
+
+
+@bp.post("/<int:paciente_id>/contatos/<int:contato_id>/responsavel")
+def definir_responsavel(paciente_id: int, contato_id: int) -> Response | str:
+    """DD-126: a troca do responsável legal é sempre explícita."""
+
+    def acao(c: Contexto) -> str:
+        _servicos().contatos.definir_responsavel_legal(c, contato_id)
+        return "responsavel_definido"
 
     return _acao(paciente_id, acao)
 
