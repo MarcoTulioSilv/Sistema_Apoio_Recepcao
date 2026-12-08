@@ -47,7 +47,7 @@ def codigo(chamada: object) -> str:
 
 
 # ------------------------------------------------------------------ CPF e CNS (CT-CAD-02, DD-22)
-@pytest.mark.requisito("CT-CAD-02", "RF-103")
+@pytest.mark.requisito("CT-CAD-02", "RF-103", "RNF-102")
 @given(st.integers(min_value=0, max_value=2**31))
 def test_cpf_gerado_pelo_faker_e_valido_com_ou_sem_pontuacao(semente: int) -> None:
     faker = Faker("pt_BR")
@@ -56,7 +56,7 @@ def test_cpf_gerado_pelo_faker_e_valido_com_ou_sem_pontuacao(semente: int) -> No
     assert normalizar(DadosPaciente(cpf=formatado), HOJE).cpf == formatado.replace(".", "").replace("-", "")
 
 
-@pytest.mark.requisito("CT-CAD-02", "RF-103", "DD-22")
+@pytest.mark.requisito("CT-CAD-02", "RF-103", "DD-22", "RNF-102")
 @pytest.mark.parametrize("cpf", ["111.111.111-11", "000.000.000-00", "123.456.789-00", "529.982.247-24", "1234567890"])
 def test_cpf_invalido_conhecido_e_recusado(cpf: str) -> None:
     assert codigo(lambda: normalizar(DadosPaciente(cpf=cpf), HOJE)) == "cpf.invalido"
@@ -79,7 +79,7 @@ def test_cns_provisorio_vale_quando_a_soma_ponderada_e_multipla_de_11(corpo: str
     assert cns_valido(cns) == (sum(int(c) * (15 - i) for i, c in enumerate(cns)) % 11 == 0)
 
 
-@pytest.mark.requisito("CT-CAD-02", "RF-103", "DD-22")
+@pytest.mark.requisito("CT-CAD-02", "RF-103", "DD-22", "RNF-102")
 @pytest.mark.parametrize("cns", ["123456789012345", "312345678901234", "000000000000000", "1234", "7" * 15])
 def test_cns_invalido_conhecido_e_recusado(cns: str) -> None:
     assert codigo(lambda: normalizar(DadosPaciente(cns=cns), HOJE)) == "cns.invalido"

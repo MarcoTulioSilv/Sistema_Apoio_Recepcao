@@ -19,7 +19,7 @@ def test_sem_prazo_em_tratamento() -> None:
     assert prazo(MarcoRetencao(True, date(2026, 3, 10)), datetime(2026, 1, 1, tzinfo=UTC), 20) is None
 
 
-@pytest.mark.requisito("CT-DOC-09", "DD-01")
+@pytest.mark.requisito("CT-DOC-09", "DD-01", "RN-06")
 def test_vinte_anos_do_ultimo_registro() -> None:
     assert prazo(ENCERRADO, datetime(2025, 5, 1, 12, tzinfo=UTC), 20) == date(2046, 3, 10)  # o evento é o último
     assert prazo(ENCERRADO, datetime(2026, 6, 1, 12, tzinfo=UTC), 20) == date(2046, 6, 1)  # o documento é o último

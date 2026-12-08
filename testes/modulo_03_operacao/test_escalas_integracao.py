@@ -108,6 +108,26 @@ def test_so_a_enfermagem_registra_escalas_trocas_e_extras(
         assert op.escalas.contagem(outro, d(13)).sem_alocacao == 1
 
 
+@pytest.mark.requisito("INV-10")
+def test_vigencias_de_alocacao_nao_se_sobrepoem(
+    op: Operacao, operacao_zerada: dict[str, int], engine_migracao: Engine, fabrica: Fabrica
+) -> None:
+    """A vigência só tem início e vale até a véspera da seguinte: com um início por data no período, duas vigências
+    nunca valem no mesmo dia. O serviço troca a escala no mesmo início; o banco recusa um segundo início igual."""
+    enfermeira = contexto(operacao_zerada, "enfermagem", Perfil.ENFERMAGEM)
+    pid = paciente(op, operacao_zerada, fabrica)
+    op.escalas.alocar(enfermeira, pid, SEG_1, INICIO)
+    op.escalas.alocar(enfermeira, pid, TER_2, INICIO)  # corrige a do mesmo dia: não cria outra
+    recepcao = pessoa(operacao_zerada)
+    contagem = op.escalas.contagem(recepcao, INICIO)
+    assert (contagem.por_escala[SEG_1], contagem.por_escala[TER_2]) == (0, 1)
+    with engine_migracao.begin() as c:
+        periodo, inicio = c.execute(text("SELECT periodo_id, vigencia_inicio FROM alocacao")).one()
+        with pytest.raises(Exception, match="uq_alocacao__inicio"):
+            c.execute(text("INSERT INTO alocacao (periodo_id, escala_id, vigencia_inicio) VALUES (:p, :e, :i)"),
+                      {"p": periodo, "e": SEG_1, "i": inicio})  # fmt: skip
+
+
 @pytest.mark.requisito("INV-03", "INV-01")
 def test_alocacao_exige_periodo_na_data_e_nada_depois_do_obito(
     op: Operacao, operacao_zerada: dict[str, int], fabrica: Fabrica

@@ -29,7 +29,7 @@ def cofre(tmp_path: Path) -> Cofre:
 
 
 # ------------------------------------------------------------------ quarentena
-@pytest.mark.requisito("CT-DOC-06", "DD-34", "SEG-08", "SEG-07")
+@pytest.mark.requisito("CT-DOC-06", "DD-34", "SEG-08", "SEG-07", "SEG-16")
 def test_quarentena_guarda_cifrado_com_nome_aleatorio_e_apaga(quarentena: Quarentena, tmp_path: Path) -> None:
     ingestao = uuid.uuid4().bytes
     hash_pagina = quarentena.gravar(ingestao, "p0001", PAGINA)
@@ -77,7 +77,7 @@ def test_quarentena_fora_da_pasta_do_cofre(tmp_path: Path) -> None:
 
 
 # ------------------------------------------------------------------ cofre
-@pytest.mark.requisito("DD-37", "SEG-15", "RNF-604")
+@pytest.mark.requisito("DD-37", "SEG-15", "RNF-604", "SEG-16")
 def test_cofre_guarda_com_chave_propria_e_le_conferindo_o_hash(cofre: Cofre, tmp_path: Path) -> None:
     documento = uuid.uuid4().bytes
     guardado = cofre.guardar(documento, PAGINA)

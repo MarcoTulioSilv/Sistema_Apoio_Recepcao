@@ -146,7 +146,7 @@ def test_so_os_campos_do_tipo_saem_da_extracao(tesseract_falso: PacienteFicticio
     assert b"SIGILOSO" not in feito.conteudo  # o texto integral não vai nem para o documento
 
 
-@pytest.mark.requisito("CT-DOC-08", "QAS-08", "RNF-702")
+@pytest.mark.requisito("CT-DOC-08", "QAS-08", "RNF-702", "DC-08")
 def test_extracao_desligada_ou_sem_tesseract_nao_impede(
     tesseract_falso: PacienteFicticio, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

@@ -205,17 +205,15 @@ def test_tempo_de_resposta_igual_para_login_existente_e_inexistente(
     auth = servico(engine_web, relogio, real)
 
     def medir(login: str) -> float:
-        tempos = []
-        for _ in range(3):
-            inicio = time.perf_counter()
-            with pytest.raises(CredencialInvalida):
-                auth.entrar(login, "senha errada", "10.0.0.5")
-            tempos.append(time.perf_counter() - inicio)
-            relogio.avancar(timedelta(hours=2))  # evita entrar no bloqueio
-        return statistics.median(tempos)
+        inicio = time.perf_counter()
+        with pytest.raises(CredencialInvalida):
+            auth.entrar(login, "senha errada", "10.0.0.5")
+        relogio.avancar(timedelta(hours=2))  # evita entrar no bloqueio
+        return time.perf_counter() - inicio
 
-    existente, inexistente = medir("auth_tempo"), medir("nao_existe_tempo")
-    assert 0.75 < existente / inexistente < 1.33
+    # Alternadas, em pares: uma oscilação da máquina pesa nos dois lados, e não só no lote medido depois.
+    razoes = [medir("auth_tempo") / medir("nao_existe_tempo") for _ in range(5)]
+    assert 0.75 < statistics.median(razoes) < 1.33
 
 
 # ------------------------------------------------------------------ terminal do servidor (DD-113)

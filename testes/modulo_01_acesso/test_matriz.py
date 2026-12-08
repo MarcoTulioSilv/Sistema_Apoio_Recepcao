@@ -113,3 +113,11 @@ def test_nota_da_celula_orienta_o_servico() -> None:
     assert GUARDA.exigir(contexto(Perfil.TI), "acesso.auditoria.consultar").nota == "pseudonimizado"
     assert GUARDA.exigir(contexto(Perfil.ADMINISTRACAO), "acesso.aviso_integridade.ver").nota == "simples"
     assert GUARDA.exigir(contexto(Perfil.RECEPCAO), "cadastro.rascunho.retomar").nota == "próprio"
+
+
+@pytest.mark.requisito("RF-1001", "DEC-48")
+def test_cinco_perfis_de_pessoa_mais_o_contexto_de_sistema() -> None:
+    """RF-1001: visualizador, recepcionista, administração, TI e enfermagem; SISTEMA é do worker, nunca de pessoa."""
+    pessoas = {p for p in Perfil if p is not Perfil.SISTEMA}
+    assert pessoas == {Perfil.VISUALIZADOR, Perfil.RECEPCAO, Perfil.ADMINISTRACAO, Perfil.TI, Perfil.ENFERMAGEM}
+    assert set(COLUNAS) == set(Perfil)  # a matriz tem uma coluna para cada um

@@ -97,7 +97,7 @@ def test_lista_versao_vigente_e_historico(
             docs.documentos.listar(pessoa(cadastro_zerado, perfil=perfil), paciente)
 
 
-@pytest.mark.requisito("SEG-19", "RF-710", "RNF-606", "P-17")
+@pytest.mark.requisito("SEG-19", "RF-710", "RNF-606", "P-17", "SEG-18", "SEG-20", "QAS-06")
 def test_paginas_como_imagem_e_download_so_da_administracao(
     docs: Documentos, pacientes: tuple[int, int], cadastro_zerado: dict[str, int], engine_migracao: Engine
 ) -> None:

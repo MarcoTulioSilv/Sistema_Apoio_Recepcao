@@ -51,10 +51,22 @@ def citacoes_nos_testes(pasta: Path) -> dict[str, set[str]]:
     return achados
 
 
-def verificacoes_manuais(arquivo: Path) -> set[str]:
+SEM_EVIDENCIA = ("", "—", "-")
+
+
+def verificacoes_manuais(arquivo: Path) -> tuple[set[str], set[str]]:
+    """Devolve (verificados, só com roteiro). Conta como verificada só a linha com a coluna Evidência preenchida
+    (etapa 4B do Incremento 8); a que tem roteiro e evidência em branco espera a execução, na homologação."""
     if not arquivo.exists():
-        return set()
-    return set(re.findall(rf"^\| ({ID}) \|", arquivo.read_text(encoding="utf-8"), re.M))
+        return set(), set()
+    verificados: set[str] = set()
+    roteiros: set[str] = set()
+    for ident, resto in re.findall(rf"^\| ({ID}) \|(.*)$", arquivo.read_text(encoding="utf-8"), re.M):
+        colunas = [c.strip() for c in resto.split("|")]
+        evidencia = colunas[2] if len(colunas) > 2 else ""
+        sem = evidencia in SEM_EVIDENCIA or evidencia.startswith("—")  # "— (motivo)" também é sem evidência
+        (roteiros if sem else verificados).add(ident)
+    return verificados, roteiros - verificados
 
 
 def main() -> int:
@@ -68,7 +80,7 @@ def main() -> int:
 
     requisitos = requisitos_da_ers(Path(a.ers).read_text(encoding="utf-8"))
     automaticos = citacoes_nos_testes(Path(a.testes))
-    manuais = verificacoes_manuais(Path(a.manual))
+    manuais, so_roteiro = verificacoes_manuais(Path(a.manual))
 
     t_sem_teste = sorted(r for r, m in requisitos.items() if m == "T" and r not in automaticos)
     sem_verificacao = sorted(
@@ -92,7 +104,9 @@ def main() -> int:
                 print("  " + ", ".join(itens[i : i + 10]))
 
     listar("Verificação por teste (T) sem teste automatizado", t_sem_teste)
-    listar("Sem verificação nenhuma", sem_verificacao)
+    a_executar = sorted(r for r in sem_verificacao if r in so_roteiro)
+    listar("Com roteiro na verificação manual, à espera da evidência", a_executar)
+    listar("Sem verificação nenhuma", sorted(r for r in sem_verificacao if r not in so_roteiro))
     listar("Citados em teste, mas inexistentes ou removidos na ERS", inexistentes)
 
     lacunas = len(t_sem_teste) + len(sem_verificacao) + len(inexistentes)

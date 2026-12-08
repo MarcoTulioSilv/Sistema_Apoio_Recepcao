@@ -13,6 +13,7 @@ import pikepdf
 import pytest
 from sqlalchemy import Engine, text
 
+from sar.modulo_02_cadastro.contrato import TipoEvento
 from sar.modulo_04_documentos.contrato import EstadoIngestao, IngestaoAberta
 from sar.modulo_04_documentos.ingestao import RECONSTRUIDO, hash_token
 from sar.modulo_08_dados.interfaces.documentos import RepositorioDocumentos
@@ -135,7 +136,7 @@ def test_catalogo_fixo_de_tipos_e_documento_guardado_com_o_tipo(
     }
 
 
-@pytest.mark.requisito("DD-36", "RF-708", "INV-06", "RF-705")
+@pytest.mark.requisito("DD-36", "RF-708", "INV-06", "RF-705", "SEG-17")
 def test_abertura_confere_tipo_origem_paciente_e_versao(
     docs: Documentos, paciente: int, cadastro_zerado: dict[str, int], engine_migracao: Engine, sem_tesseract: None
 ) -> None:
@@ -168,6 +169,19 @@ def test_abertura_confere_tipo_origem_paciente_e_versao(
     with pytest.raises(RegraViolada) as erro:
         docs.ingestao.abrir(contexto, paciente, "cartao_sus", "scanner")
     assert erro.value.codigo == "paciente.anulado"
+
+
+@pytest.mark.requisito("RN-02", "DEC-62")
+def test_captura_depois_do_obito_e_permitida(
+    docs: Documentos, paciente: int, cadastro_zerado: dict[str, int], engine_web: Engine, sem_tesseract: None
+) -> None:
+    """Nada datado depois do óbito (INV-01), mas o documento ainda chega: a certidão de óbito, por exemplo."""
+    contexto = pessoa(cadastro_zerado)
+    montar_cadastro(engine_web).eventos.registrar(contexto, paciente, TipoEvento.OBITO, INICIO + timedelta(days=5),
+                                                  "Hospital Fictício")  # fmt: skip
+    certidao = docs.capturar(contexto, paciente, "certidao_obito", [corpus.png()])
+    docs.worker.processar_proxima()
+    assert docs.ingestao.incorporar(contexto, certidao.id)
 
 
 @pytest.mark.requisito("DEC-55", "RF-1004", "RNF-625")
@@ -231,7 +245,7 @@ def test_cancelamento_apaga_a_quarentena(docs: Documentos, paciente: int, cadast
 
 
 # ------------------------------------------------------------------ worker: recusas
-@pytest.mark.requisito("CT-DOC-01", "CT-DOC-02", "SEG-12", "SEG-24", "DD-96", "RF-702")
+@pytest.mark.requisito("CT-DOC-01", "CT-DOC-02", "SEG-12", "SEG-24", "DD-96", "RF-702", "RNF-608", "SEG-11")
 def test_hostis_rejeitados_pelo_worker_sem_sobrar_nada(
     docs: Documentos, paciente: int, cadastro_zerado: dict[str, int], engine_migracao: Engine
 ) -> None:
@@ -250,7 +264,7 @@ def test_hostis_rejeitados_pelo_worker_sem_sobrar_nada(
     _linha(engine_migracao, "SELECT 1 WHERE (SELECT COUNT(*) FROM documento) = 0")
 
 
-@pytest.mark.requisito("SEG-21", "DD-95", "SEG-09", "DD-99", "RF-702")
+@pytest.mark.requisito("SEG-21", "DD-95", "SEG-09", "DD-99", "RF-702", "SEG-11")
 def test_antimalware_vencido_rejeita_e_fora_do_ar_espera(
     docs: Documentos, paciente: int, cadastro_zerado: dict[str, int]
 ) -> None:

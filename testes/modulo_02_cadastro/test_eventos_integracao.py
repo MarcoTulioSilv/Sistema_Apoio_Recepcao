@@ -83,7 +83,7 @@ def test_registrar_evento_encerra_o_periodo(
         assert c.execute(text(sql)).scalars().all() == [str(periodo)]
 
 
-@pytest.mark.requisito("INV-01", "RF-604")
+@pytest.mark.requisito("INV-01", "RF-604", "RN-02")
 def test_depois_do_obito_nada_mais_e_registrado(
     cadastro_zerado: dict[str, int], engine_web: Engine, fabrica: Fabrica
 ) -> None:

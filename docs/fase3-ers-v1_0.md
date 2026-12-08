@@ -198,7 +198,7 @@ imprimir e colher as assinaturas (RF-809). A recepção continua lançando a fre
 
 | Sistema | Interface |
 |---|---|
-| MySQL 8.0 | Instância própria, não alcançável pela rede (RNF-301, RNF-614) |
+| MySQL 9.7 LTS | Instância própria, não alcançável pela rede (RNF-301, RNF-614; DEC-81) |
 | Sistema de estoque | **Nenhuma.** Compartilha apenas o hardware; instância de banco separada |
 | Consulta de CEP (ViaCEP, com fonte alternativa) | Envia **somente o CEP**. Consulta individual, no cadastro e na resolução de pendência — nunca validação em massa. Indisponibilidade não bloqueia nenhuma função (RNF-507, RNF-612, RNF-704) |
 | Antimalware | Local, com atualização automática de assinaturas (SEG-09, SEG-21) |
@@ -599,7 +599,7 @@ Volumetria de referência: 146 pacientes ativos, cerca de 1.200 acumulados em 20
 
 | ID | Requisito e alvo | Verificação |
 |---|---|---|
-| RNF-301 | **Banco de dados.** MySQL 8.0, em **instância própria**, com banco e usuário dedicados, separada da instância do sistema de estoque e não alcançável pela rede (viabilidade §2.6) | Inspeção de configuração |
+| RNF-301 | **Banco de dados.** MySQL 9.7 LTS (DEC-81), em **instância própria**, com banco e usuário dedicados, separada da instância do sistema de estoque e não alcançável pela rede (viabilidade §2.6) | Inspeção de configuração |
 | RNF-302 | **Coexistência.** Nenhuma degradação mensurável do sistema de estoque após a implantação | Medição de tempo de resposta do sistema existente, antes e depois |
 | RNF-303 | **Estações.** Windows, conforme o parque existente | Homologação em estação idêntica à da recepção |
 | RNF-304 | **Periféricos.** Scanner Brother **com alimentador automático de documentos**; webcam a adquirir; nobreak com comunicação USB | Teste com o equipamento real antes da homologação, incluindo digitalização de documento de várias páginas em uma passagem |
@@ -997,6 +997,7 @@ Detalhamentos que não mudam o escopo aprovado, mas mudam texto de requisito ou 
 | RF-903, RF-905, RF-910, RF-911 | Relatórios de cadastro por período, em vez de data de referência; convênio só pela cobertura no período; média de idade na faixa etária | DEC-78 |
 | RNF-611, §3.1.4 | Saída do servidor para os scanners da recepção, na rede local, para digitalizar sem agente na estação; risco do HTTP sem cifra na rede local aceito | DEC-79 |
 | §3.2.13 | Alerta de atividade incomum para o TI: volume anormal de requisições de um usuário, de acessos negados ou de falhas de entrada de um endereço, em 5 minutos | DEC-80 |
+| RNF-301, §2 | Banco de dados na série MySQL 9.7 LTS, a adotada na arquitetura (AD-09), no lugar da 8.0 | DEC-81 |
 
 ## Apêndice B — Decisões registradas após a Fase 2
 
@@ -1044,6 +1045,7 @@ As decisões DEC-01 a DEC-40 estão nos documentos das Fases 0 a 2. As posterior
 | DEC-78 | Relatórios de cadastro por período (decidido em 30/11/2026, na homologação). Cidade, convênio, faixa etária e sexo deixam a data de referência: contam, uma vez cada, os pacientes em tratamento em algum dia do período escolhido, com o mês corrente até hoje como padrão. O convênio fica só com a cobertura vigente no período. A faixa etária conta a idade no último dia em tratamento dentro do período e traz a média de idade. O seletor de período ganha os atalhos "Últimos 7 dias" e "Desde a implantação", este para ver todos os que já passaram pelo sistema. A ocupação por escala continua numa data de referência |
 | DEC-79 | Digitalização pelo servidor, pela rede (decidido em 02/12/2026, na homologação, ao encerrar o R-43). O servidor procura e aciona o scanner da recepção pela rede local, por WSD ou eSCL, e o agente instalado na estação sai do sistema. A RNF-611 passa a admitir essa saída, só para a faixa da rede da recepção configurada na instalação. A recepção escolhe o scanner na tela e dá a ele um apelido. Os protocolos dos aparelhos são HTTP sem cifra: a página atravessa a rede local em claro entre o scanner e o servidor, risco aceito pelo responsável, com o scanner no cabo da rede do SAR. A SEG-28 continua atendida: nada é gravado fora da quarentena (AD-17 e R-43 da DAS, DD-122 do DDS) |
 | DEC-80 | Alerta de atividade incomum para o TI (decidido em 07/12/2026, na homologação, ao responder ao ASVS nível 2, V8.1.4 e V11.1.8). O sistema conta, numa janela de 5 minutos, as requisições de cada usuário, os acessos negados de cada endereço e as falhas de entrada de cada endereço; o que passa do limite, parâmetro do TI, vira uma linha no log técnico e um alerta que o TI vê como pendência e encerra com o que apurou. Só alerta: nada é bloqueado. Só o TI vê, sem dado de paciente. Linha nova na matriz da §3.2.13 |
+| DEC-81 | Versão do banco de dados (decidido em 07/12/2026, na homologação, ao preparar a verificação manual dos requisitos). A RNF-301 passa a citar o MySQL 9.7 LTS, a série adotada na arquitetura (AD-09 do DAS) e em uso desde o Incremento 0, no lugar da 8.0 do texto original. O resto da RNF-301 não muda: instância própria, banco e usuário dedicados, separada da instância do estoque e não alcançável pela rede |
 
 ## Apêndice C — Rastreabilidade
 
