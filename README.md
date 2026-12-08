@@ -6,6 +6,7 @@ repositório, nos testes ou nos logs.
 
 - Requisitos, arquitetura, design e plano de testes: [`docs/`](docs/)
 - Ordem de construção e estado atual: [`docs/transicao-macroentrega-IV.md`](docs/transicao-macroentrega-IV.md)
+- Pendências abertas: [`docs/pendencias.md`](docs/pendencias.md)
 
 ## Comandos
 
