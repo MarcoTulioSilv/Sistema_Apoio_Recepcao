@@ -158,6 +158,13 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   estrutura, foi implementada (DD-126, migração 0013): o menor de 18 anos tem um contato escolhido como responsável
   legal (o primeiro cadastrado, até a troca explícita), anunciado na ficha, no cadastro e na ficha impressa; remover o
   responsável do menor exige escolher o novo, e o único contato não sai.
+  **Otimização da interface, barra superior** (10/12/2026; DD-127): o menu lateral e a faixa branca de identificação
+  deram lugar a uma barra superior única, escolhida entre quatro maquetes: navegação do dia a dia com ícones e o número
+  de urgências no item Pendências, configuração, acesso e sistema no "Mais", data e hora da clínica e o botão do usuário
+  com Trocar senha e Sair; abaixo de 1024 px, menu de três traços. O título da tela desceu para o conteúdo. De passagem,
+  os quadros de presentes e faltantes ganharam nome único quando há mais de uma sessão na tela (axe, landmark-unique), e
+  o guia de componentes deixou de jogar as últimas seções para fora da coluna (um `</div>` a mais na amostra do mês).
+  O TI passou a começar na trilha de auditoria, com os sete itens dele na barra, sem o "Mais" nem o Início (DD-128).
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -228,7 +235,7 @@ Em `docs/pendencias.md`, o lugar único das pendências do projeto (desde 08/12/
 |---|---|---|---|
 | RF | RF-1011 (e RF-922 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-81 |
 | RNF | RNF-628 | AD | AD-27 |
-| SEG | SEG-31 | DD | DD-126 |
+| SEG | SEG-31 | DD | DD-128 |
 | QAS | QAS-15 | P (pontos validados) | P-29 |
 | INV | INV-15 | R (riscos) | R-43 |
 | MOD | MOD-11 | DOC | DOC-07 |
