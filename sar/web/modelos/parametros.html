@@ -1,9 +1,10 @@
 {% extends "layout.html" %}
 {% block titulo_pagina %}Parâmetros{% endblock %}
-{% block subtitulo %}A administração altera os operacionais; o TI, os técnicos{% endblock %}
+{% block subtitulo %}{{ subtitulo }}{% endblock %}
 {% block conteudo %}
 <div class="flex flex-col gap-4">
   {% include "_avisos.html" %}
+  {% if linhas %}
   <div class="cartao overflow-x-auto">
     <table class="w-full border-collapse text-left">
       <caption class="sr-only">Parâmetros do sistema</caption>
@@ -12,14 +13,12 @@
         <th scope="col" class="px-4 py-2 font-bold">Valor</th>
         <th scope="col" class="px-4 py-2 font-bold">Padrão</th>
         <th scope="col" class="px-4 py-2 font-bold">Limites</th>
-        <th scope="col" class="px-4 py-2 font-bold">Quem altera</th>
       </tr></thead>
       <tbody>
       {% for linha in linhas %}{% set p = linha.parametro %}
         <tr class="border-t border-linha" data-parametro="{{ p.nome }}">
           <th scope="row" class="px-4 py-2.5 font-normal">{{ linha.rotulo }}</th>
           <td class="px-4 py-2.5">
-            {% if linha.editavel %}
             <form class="flex flex-wrap items-center gap-2" method="post" action="{{ url_for('parametros.alterar', nome=p.nome) }}">
               {% if p.unidade == "bool" %}
               <select class="entrada w-28" name="valor" aria-label="{{ linha.rotulo }}">
@@ -34,15 +33,16 @@
               {% endif %}
               <button class="btn-secundario" type="submit">Salvar<span class="sr-only"> {{ linha.rotulo }}</span></button>
             </form>
-            {% else %}{{ linha.valor_exibido }}{% endif %}
           </td>
           <td class="px-4 py-2.5">{{ linha.padrao_exibido }}</td>
           <td class="px-4 py-2.5">{{ linha.limites }}</td>
-          <td class="px-4 py-2.5">{{ linha.editor }}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
+  {% else %}
+  <section class="cartao p-5"><p class="m-0 text-[15px] text-suave">Seu perfil não altera nenhum parâmetro. Os operacionais ficam com a administração; os técnicos, com o TI.</p></section>
+  {% endif %}
 </div>
 {% endblock %}

@@ -101,8 +101,10 @@ def test_so_o_ti_abre_a_tela_de_usuarios(criar_usuario: CriarUsuario, engine_web
 
 
 # ------------------------------------------------------------------ parâmetros
-@pytest.mark.requisito("DD-48", "CT-ACE-01")
-def test_cada_perfil_edita_so_os_seus_parametros(criar_usuario: CriarUsuario, engine_web: Engine, limpar: None) -> None:
+@pytest.mark.requisito("DD-48", "CT-ACE-01", "DD-129")
+def test_cada_perfil_ve_e_edita_so_os_seus_parametros(
+    criar_usuario: CriarUsuario, engine_web: Engine, limpar: None
+) -> None:
     criar_usuario("webu_adm", perfil="administracao")
     app = montar(engine_web)
     admin = logado(app, "webu_adm")
@@ -110,8 +112,15 @@ def test_cada_perfil_edita_so_os_seus_parametros(criar_usuario: CriarUsuario, en
     operacional = re.search(r'data-parametro="rascunho_prazo".*?</tr>', corpo, re.S)
     tecnico = re.search(r'data-parametro="sessao_inatividade".*?</tr>', corpo, re.S)
     assert operacional is not None and "<form" in operacional.group(0)
-    assert tecnico is not None and "<form" not in tecnico.group(0) and "10 minutos" in tecnico.group(0)
-    assert post(admin, "/parametros/sessao_inatividade", {"valor": "15"}).status_code == 403
+    assert tecnico is None and "Quem altera" not in corpo  # o técnico nem aparece (DD-129)
+    assert "Parâmetros operacionais, que a administração altera" in corpo
+    assert re.search(r'data-parametro="rascunho_aviso".*?<td[^>]*>1 dia</td>', corpo, re.S)  # e não "1 dias"
+    assert post(admin, "/parametros/sessao_inatividade", {"valor": "15"}).status_code == 403  # o serviço recusa
+
+    criar_usuario("webu_ti_par", perfil="ti")
+    ti = get(logado(app, "webu_ti_par"), "/parametros").get_data(as_text=True)
+    assert 'data-parametro="sessao_inatividade"' in ti and 'data-parametro="rascunho_prazo"' not in ti
+    assert "Parâmetros técnicos, que o TI altera" in ti
 
     resposta = post(admin, "/parametros/rascunho_prazo", {"valor": "5"})
     assert resposta.status_code == 302
@@ -134,12 +143,11 @@ def test_valor_fora_dos_limites_ou_mal_formado_explica_o_que_fazer(
     assert post(ti, "/parametros/nao_existe", {"valor": "1"}).status_code == 404
 
 
-@pytest.mark.requisito("DD-48")
-def test_recepcao_ve_os_parametros_so_para_leitura(
-    criar_usuario: CriarUsuario, engine_web: Engine, limpar: None
-) -> None:
+@pytest.mark.requisito("DD-48", "DD-129")
+def test_recepcao_nao_ve_parametros(criar_usuario: CriarUsuario, engine_web: Engine, limpar: None) -> None:
     criar_usuario("webu_recep")
     recepcao = logado(montar(engine_web), "webu_recep")
     assert "/parametros" not in get(recepcao, "/").get_data(as_text=True)
     corpo = get(recepcao, "/parametros").get_data(as_text=True)
-    assert "Inatividade até encerrar a sessão" in corpo and '<form class="flex flex-wrap items-center' not in corpo
+    assert "Seu perfil não altera nenhum parâmetro" in corpo  # nada para alterar, nada listado (DD-129)
+    assert "Inatividade até encerrar a sessão" not in corpo and "<table" not in corpo
