@@ -70,7 +70,8 @@ def test_enfermagem_ve_a_contagem_e_distribui_em_lote(
         "2-ter",
         "3-ter",
     ]
-    assert 'name="data"' in html.split("<main", 1)[0]  # data de referência no cabeçalho, junto do título
+    titulo = html.split('class="titulo-pagina"', 1)[1].split("</p>", 1)[0]
+    assert 'name="data"' in titulo  # data de referência junto do título da tela (DD-127: o título fica no conteúdo)
     assert re.search(r'data-contagem="sem">0<', html)
     assert f'aria-label="Turno de {nome_a}"' in html and "Salvar alocações" in html and "Acrescentar a 1-seg" in html
 

@@ -126,7 +126,7 @@ def test_tela_scanners_por_perfil(app: Flask, criar_usuario: CriarUsuario) -> No
     assert "Apelido alterado." in get(recepcao, feito.headers["Location"]).get_data(as_text=True)
 
     ti = cliente(app, criar_usuario, "ti")
-    inicio = get(ti, "/").get_data(as_text=True)
+    inicio = get(ti, "/trilha").get_data(as_text=True)  # a tela inicial do TI (DD-128)
     assert 'href="/documentos/scanners"' in inicio
     tela = get(ti, "/documentos/scanners").get_data(as_text=True)
     assert "Recepção" in tela and "Brother DCP-L2540DW" in tela and "Renomear" not in tela  # o TI não renomeia

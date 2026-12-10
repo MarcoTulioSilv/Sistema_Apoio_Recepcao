@@ -1,10 +1,12 @@
-"""Formatos de tela de telefone e CEP: só na tela; o banco guarda os dígitos (DDS §6.4)."""
+"""Formatos de tela de telefone, CEP, relógio e iniciais: só na tela; o banco guarda os dígitos e o UTC (DDS §6.4)."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 
-from sar.web.formatos import cep, telefone
+from sar.web.formatos import cep, iniciais, relogio, telefone
 
 
 @pytest.mark.requisito("RF-202")
@@ -22,3 +24,24 @@ def test_telefone_celular_5_4_e_fixo_4_4(entrada: str | None, tela: str) -> None
 )
 def test_cep_5_3(entrada: str | None, tela: str) -> None:
     assert cep(entrada) == tela
+
+
+@pytest.mark.requisito("DD-127")
+def test_relogio_da_barra_na_hora_da_clinica() -> None:
+    # 01h05 de sexta em UTC ainda é quinta, 22h05, em Jataí.
+    assert relogio(datetime(2026, 12, 11, 1, 5, tzinfo=UTC)) == ("Quinta, 10/12/2026, 22:05", "10/12, 22:05")
+
+
+@pytest.mark.requisito("DD-127")
+@pytest.mark.parametrize(
+    ("nome", "esperado"),
+    [
+        ("Ana Souza", "AS"),
+        ("Maria das Dores e Silva", "MS"),
+        ("joão", "J"),
+        ("  ", ""),
+        ("Carla de Souza Mendes", "CM"),
+    ],
+)
+def test_iniciais_do_botao_do_usuario(nome: str, esperado: str) -> None:
+    assert iniciais(nome) == esperado

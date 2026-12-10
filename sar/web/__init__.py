@@ -17,6 +17,7 @@ from sar.modulo_01_acesso.contrato import PermissionGuard, SessaoEncerrada
 from sar.nucleo.contexto import Contexto, Perfil
 from sar.nucleo.erros import AcessoNegado, NaoEncontrado
 from sar.nucleo.logs import campos_do_erro, encerrar_requisicao, identificar_usuario, iniciar_requisicao
+from sar.nucleo.portas import Prioridade
 from sar.web import formatos
 from sar.web.configuracao import ConfigWeb, ServicosWeb
 from sar.web.rotulos import PERFIS
@@ -57,19 +58,23 @@ class ItemMenu:
     permissoes: tuple[tuple[str, str | None], ...] = ()  # (operação, condição); vazio: todo perfil autenticado
     enquanto: Callable[[ServicosWeb, Contexto], bool] | None = None  # item que só existe numa fase (a carga)
     secao: str | None = None  # blueprint cujas telas todas marcam o item como atual (as várias telas da carga)
+    icone: str | None = None  # nome do ícone em _icones.html; os itens da barra têm ícone (DD-127)
+    grupo: str | None = None  # com grupo, o item vai para o "Mais" da barra superior, sob esse título (DD-127)
 
     def visivel(self, contexto: Contexto) -> bool:
         return not self.permissoes or any(GUARDA.pode(contexto, op, cond) for op, cond in self.permissoes)
 
 
-# Cada item aparece só para quem pode a operação da tela (AD-20). As telas dos incrementos seguintes entram aqui.
+# Cada item aparece só para quem pode a operação da tela (AD-20). Os do dia a dia ficam na barra superior, com ícone;
+# os de configuração, acesso e sistema vão para o "Mais", nos grupos abaixo, nessa ordem (DD-127).
+GRUPOS_MENU = ("Configuração", "Acesso", "Sistema")
 MENU: tuple[ItemMenu, ...] = (
-    ItemMenu("Início", "acesso.inicio"),
-    ItemMenu("Pendências", "pendencias.lista", (("pendencia.ver", None),)),
-    ItemMenu("Pacientes", "pacientes.busca", (("cadastro.paciente.buscar", None),)),
-    ItemMenu("Novo cadastro", "cadastro.novo", (("cadastro.paciente.criar", None),)),
-    ItemMenu("Escalas", "escalas.geral", (("operacao.escala.consultar", None),)),
-    ItemMenu("Conferência", "documentos.fila", (("documento.ingestao.conferir", None),)),
+    ItemMenu("Início", "acesso.inicio", icone="inicio"),
+    ItemMenu("Pendências", "pendencias.lista", (("pendencia.ver", None),), icone="pendencias"),
+    ItemMenu("Pacientes", "pacientes.busca", (("cadastro.paciente.buscar", None),), icone="pacientes"),
+    ItemMenu("Novo cadastro", "cadastro.novo", (("cadastro.paciente.criar", None),), icone="novo_cadastro"),
+    ItemMenu("Escalas", "escalas.geral", (("operacao.escala.consultar", None),), icone="escalas"),
+    ItemMenu("Conferência", "documentos.fila", (("documento.ingestao.conferir", None),), icone="conferencia"),
     ItemMenu(
         "Relatórios",
         "relatorios.lista",
@@ -77,22 +82,8 @@ MENU: tuple[ItemMenu, ...] = (
             ("relatorio.operacional.ver", None),
             ("relatorio.gerencial.ver", None),
         ),
+        icone="relatorios",
     ),
-    ItemMenu("Pedidos do titular", "titular.lista", (("titular.requisicao.consultar", None),)),
-    ItemMenu("Usuários", "usuarios.lista", (("acesso.usuario.consultar", None),)),
-    ItemMenu("Jobs", "agendamento.lista", (("agendamento.execucoes.ver", None),)),
-    ItemMenu(
-        "Parâmetros",
-        "parametros.lista",
-        (
-            ("config.parametro.alterar", "operacionais"),
-            ("config.parametro.alterar", "técnicos"),
-        ),
-    ),
-    ItemMenu("Convênios", "convenios.lista", (("config.convenio.gerir", None),)),
-    ItemMenu("Dados da clínica", "instituicao.ver", (("config.institucional.alterar", None),)),
-    ItemMenu("Modelos de documento", "emissao.modelos", (("emissao.modelo.enviar", None),)),
-    ItemMenu("Scanners", "documentos.scanners", (("documento.scanner.remover", None),)),
     ItemMenu(
         "Autorizações",
         "autorizacoes.lista",
@@ -100,8 +91,47 @@ MENU: tuple[ItemMenu, ...] = (
             ("acesso.autorizacao.decidir", None),
             ("acesso.autorizacao.solicitar", None),
         ),
+        icone="autorizacoes",
     ),
-    ItemMenu("Trilha de auditoria", "trilha.consulta", (("acesso.auditoria.consultar", None),)),
+    # Só enquanto houver carga simulada ou efetivada e não aceita (DDS §14.3); depois do aceite, o item some.
+    ItemMenu(
+        "Carga inicial",
+        "carga.relatorio",
+        (("carga.excecoes.ver", None),),
+        lambda s, c: s.carga.em_revisao(c),
+        "carga",
+        icone="carga",
+    ),
+    ItemMenu("Convênios", "convenios.lista", (("config.convenio.gerir", None),), grupo="Configuração"),
+    ItemMenu("Dados da clínica", "instituicao.ver", (("config.institucional.alterar", None),), grupo="Configuração"),
+    ItemMenu("Modelos de documento", "emissao.modelos", (("emissao.modelo.enviar", None),), grupo="Configuração"),
+    ItemMenu(
+        "Scanners",
+        "documentos.scanners",
+        (("documento.scanner.remover", None),),
+        icone="scanners",
+        grupo="Configuração",
+    ),
+    ItemMenu("Usuários", "usuarios.lista", (("acesso.usuario.consultar", None),), icone="usuarios", grupo="Acesso"),
+    ItemMenu("Pedidos do titular", "titular.lista", (("titular.requisicao.consultar", None),), grupo="Acesso"),
+    ItemMenu(
+        "Trilha de auditoria",
+        "trilha.consulta",
+        (("acesso.auditoria.consultar", None),),
+        icone="trilha",
+        grupo="Acesso",
+    ),
+    ItemMenu(
+        "Parâmetros",
+        "parametros.lista",
+        (
+            ("config.parametro.alterar", "operacionais"),
+            ("config.parametro.alterar", "técnicos"),
+        ),
+        icone="parametros",
+        grupo="Sistema",
+    ),
+    ItemMenu("Jobs", "agendamento.lista", (("agendamento.execucoes.ver", None),), icone="jobs", grupo="Sistema"),
     ItemMenu(
         "Integridade",
         "integridade.painel",
@@ -109,12 +139,39 @@ MENU: tuple[ItemMenu, ...] = (
             ("acesso.aviso_integridade.ver", None),
             ("acesso.ancora.conferir", None),
         ),
-    ),
-    # Só enquanto houver carga simulada ou efetivada e não aceita (DDS §14.3); depois do aceite, o item some.
-    ItemMenu(
-        "Carga inicial", "carga.relatorio", (("carga.excecoes.ver", None),), lambda s, c: s.carga.em_revisao(c), "carga"
+        icone="integridade",
+        grupo="Sistema",
     ),
 )
+
+# O TI tem uma barra própria (DD-128): todos os itens dele na barra, sem o "Mais", nesta ordem, e sem o Início, porque
+# a tela inicial dele é a trilha de auditoria (INICIO_POR_PERFIL; a rota do início o desvia para lá).
+BARRA_POR_PERFIL: dict[Perfil, tuple[str, ...]] = {
+    Perfil.TI: (
+        "trilha.consulta",
+        "pendencias.lista",
+        "integridade.painel",
+        "usuarios.lista",
+        "agendamento.lista",
+        "parametros.lista",
+        "documentos.scanners",
+    ),
+}
+INICIO_POR_PERFIL: dict[Perfil, str] = {Perfil.TI: "trilha.consulta"}
+
+
+def dividir_menu(perfil: Perfil, itens: list[ItemMenu]) -> tuple[list[ItemMenu], list[tuple[str, list[ItemMenu]]]]:
+    """Os itens visíveis do perfil entre a barra e os grupos do "Mais" (DD-127, DD-128)."""
+    ordem = BARRA_POR_PERFIL.get(perfil)
+    if ordem is not None:
+        por_endpoint = {i.endpoint: i for i in itens}
+        barra = [por_endpoint[e] for e in ordem if e in por_endpoint]
+        # Item que a matriz der ao perfil e a lista não previr vai para o "Mais", em vez de sumir.
+        sobra = [i for i in itens if i.endpoint not in ordem and i.endpoint != "acesso.inicio"]
+        return barra, ([("Outros", sobra)] if sobra else [])
+    barra = [i for i in itens if i.grupo is None]
+    grupos = [(g, [i for i in itens if i.grupo == g]) for g in GRUPOS_MENU if any(i.grupo == g for i in itens)]
+    return barra, grupos
 
 
 def contexto_atual() -> Contexto:
@@ -132,6 +189,7 @@ def criar_app(servicos: ServicosWeb | None = None, config: ConfigWeb | None = No
     app.jinja_env.filters["telefone"] = formatos.telefone  # telas: 99999-0001 e 3631-0002; banco: só dígitos
     app.jinja_env.filters["cep"] = formatos.cep  # telas: 75800-000
     app.jinja_env.filters["data_hora"] = formatos.data_hora  # telas: 13/10/2026 10:05, na hora da clínica
+    app.jinja_env.filters["iniciais"] = formatos.iniciais  # o botão do usuário na barra superior (DD-127)
     app.config["SAR_SERVICOS"] = servicos
     if config.proxies_confiaveis:
         n = config.proxies_confiaveis
@@ -234,13 +292,30 @@ def criar_app(servicos: ServicosWeb | None = None, config: ConfigWeb | None = No
             if i.visivel(contexto)
             and (i.enquanto is None or (servicos_app is not None and i.enquanto(servicos_app, contexto)))
         ]
+
+        barra, grupos = dividir_menu(contexto.perfil, itens)
+
+        def nome_usuario() -> str:
+            """Só no layout, uma vez por página inteira: os fragmentos htmx não pagam essa leitura."""
+            return servicos_app.usuarios.nome_proprio(contexto) if servicos_app is not None else ""
+
+        def urgencias() -> int | None:
+            """O número do item Pendências na barra (DD-127): None para quem não vê pendências."""
+            if servicos_app is None or not GUARDA.pode(contexto, "pendencia.ver"):
+                return None
+            return servicos_app.pendencias.resumo(contexto).totais.get(Prioridade.URGENCIA, 0)
+
         return {
-            "menu": itens,
+            "menu_barra": barra,
+            "menu_grupos": grupos,
+            "nome_usuario": nome_usuario,
+            "urgencias": urgencias,
+            "relogio": formatos.relogio(contexto.instante),
             "perfil_rotulo": ROTULOS_PERFIL.get(contexto.perfil, contexto.perfil.value),
             "superusuario": g.get("superusuario", False),
             "perfis": ROTULOS_PERFIL,
             "perfil_atual": contexto.perfil,
-            "trocar_senha": GUARDA.pode(contexto, "acesso.senha.trocar_propria"),  # junto do perfil, no menu
+            "trocar_senha": GUARDA.pode(contexto, "acesso.senha.trocar_propria"),  # no menu do usuário, na barra
         }
 
     @app.after_request

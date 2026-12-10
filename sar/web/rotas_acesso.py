@@ -9,7 +9,7 @@ from werkzeug.wrappers import Response
 
 from sar.modulo_01_acesso.contrato import CredencialInvalida, TermoPendente, TrocaDeSenhaExigida
 from sar.nucleo.erros import RegraViolada
-from sar.web import COOKIE_PERFIL_DEV, COOKIE_SESSAO, ROTULOS_PERFIL, contexto_atual
+from sar.web import COOKIE_PERFIL_DEV, COOKIE_SESSAO, INICIO_POR_PERFIL, ROTULOS_PERFIL, contexto_atual
 from sar.web.configuracao import ServicosWeb
 from sar.web.rotas_pendencias import contagens_da_tela
 from sar.web.rotas_turnos import aniversariantes, dados_do_painel
@@ -91,9 +91,12 @@ def sair() -> Response:
 
 
 @bp.get("/")
-def inicio() -> str:
-    """As sessões de turno que pedem ação e os aniversariantes de hoje (DD-76, RF-909)."""
+def inicio() -> str | Response:
+    """As sessões de turno que pedem ação e os aniversariantes de hoje (DD-76, RF-909). O TI começa na trilha de
+    auditoria (DD-128)."""
     contexto = contexto_atual()
+    if contexto.perfil in INICIO_POR_PERFIL:
+        return redirect(url_for(INICIO_POR_PERFIL[contexto.perfil]))
     contagens = contagens_da_tela(contexto)
     return render_template(
         "inicio.html", aniversariantes=aniversariantes(contexto), contagens=contagens, **dados_do_painel(contexto)

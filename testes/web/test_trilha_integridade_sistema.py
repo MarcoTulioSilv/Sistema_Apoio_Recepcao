@@ -11,7 +11,7 @@ from sqlalchemy import Engine
 from testes.apoio.acesso import CriarUsuario
 from testes.apoio.cadastro import INICIO, dados_completos, montar, pessoa
 from testes.apoio.fabrica import Fabrica
-from testes.web.conftest import entrar_no_navegador, sem_violacao
+from testes.web.conftest import entrar_no_navegador, ir_pela_barra, sem_violacao
 
 pytestmark = pytest.mark.sistema
 
@@ -25,10 +25,10 @@ def test_telas_da_administracao_sem_violacao(criar_usuario: CriarUsuario, endere
         ("Trilha de auditoria", "Trilha de auditoria"),
         ("Integridade", "Integridade"),
     ):
-        page.get_by_role("link", name=item).click()
+        ir_pela_barra(page, item)
         expect(page.get_by_role("heading", name=titulo, level=1)).to_be_visible()
         sem_violacao(page)
-    page.get_by_role("link", name="Trilha de auditoria").click()
+    ir_pela_barra(page, "Trilha de auditoria")
     page.get_by_role("button", name="Consultar").click()
     expect(page.get_by_role("table")).to_be_visible()
     sem_violacao(page)

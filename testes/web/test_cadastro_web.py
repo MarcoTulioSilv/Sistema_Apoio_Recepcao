@@ -268,14 +268,13 @@ def test_tela_mostra_telefone_e_cep_formatados_e_o_banco_guarda_digitos(
     assert 'value="75800-000"' in corpo and 'value="99999-0001"' in corpo and 'data-mascara="telefone"' in corpo
 
 
-@pytest.mark.requisito("RNF-406")
-def test_menu_com_trocar_senha_no_perfil_e_botao_de_recolher(
+@pytest.mark.requisito("RNF-406", "DD-127")
+def test_trocar_senha_no_menu_do_usuario(
     criar_usuario: CriarUsuario, cadastro_zerado: dict[str, int], engine_web: Engine
 ) -> None:
     cliente = recepcao(engine_web, criar_usuario)
     pagina = get(cliente, "/").get_data(as_text=True)
     assert "Minha senha" not in pagina and ">Trocar senha</a>" in pagina
-    assert 'data-recolher-menu aria-controls="menu-principal" aria-expanded="true"' in pagina
-    assert 'data-abrir-menu aria-controls="menu-principal"' in pagina  # o de abrir fica no cabeçalho
-    assert pagina.index('data-sobre="perfil-menu"') < pagina.index(">Trocar senha</a>")  # no pé do menu, sob o perfil
+    usuario = pagina.index('data-menu="usuario"')  # DD-127: no menu do usuário, na barra superior
+    assert usuario < pagina.index('data-sobre="perfil"') < pagina.index(">Trocar senha</a>")
     assert "Trocar senha" in get(cliente, "/senha").get_data(as_text=True)

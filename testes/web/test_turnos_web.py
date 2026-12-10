@@ -156,7 +156,7 @@ def test_administracao_registra_sessao_nao_realizada(
     assert "registrada como não realizada" in feito and "Primeiro turno" not in feito  # saiu do painel
 
 
-@pytest.mark.requisito("CT-ACE-01", "DD-76", "RNF-625")
+@pytest.mark.requisito("CT-ACE-01", "DD-76", "RNF-625", "DD-128")
 def test_quem_ve_e_quem_mexe_nos_quadros(
     pacientes: list[tuple[int, str]], criar_usuario: CriarUsuario, engine_web: Engine, relogio: RelogioControlado
 ) -> None:
@@ -168,8 +168,9 @@ def test_quem_ve_e_quem_mexe_nos_quadros(
         resposta = htmx(c, f"{SESSAO}/presenca", {"paciente_id": str(pacientes[0][0]), "presente": "0"})
         assert resposta.status_code == 403
     ti = cliente(engine_web, criar_usuario, relogio, "ti")
-    html = get(ti, "/").get_data(as_text=True)
-    assert "Bem-vindo ao SAR" in html and pacientes[0][1] not in html  # o TI nunca recebe dado de paciente
+    assert get(ti, "/").headers["Location"].endswith("/trilha")  # o TI começa na trilha, sem os quadros (DD-128)
+    html = get(ti, "/trilha").get_data(as_text=True)
+    assert "data-sessao" not in html and pacientes[0][1] not in html  # o TI nunca recebe dado de paciente
     assert get(ti, "/turnos/painel").get_data(as_text=True).strip() == ""
 
 

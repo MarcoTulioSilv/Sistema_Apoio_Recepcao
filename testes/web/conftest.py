@@ -111,3 +111,18 @@ def entrar_no_navegador(page: Page, endereco: str, login: str, senha: str = SENH
     page.get_by_label("Login").fill(login)
     page.get_by_label("Senha").fill(senha)
     page.get_by_role("button", name="Entrar").click()
+
+
+def ir_pela_barra(page: Page, rotulo: str) -> None:
+    """Clica no item da barra superior (DD-127); se ele estiver no "Mais", abre o "Mais" antes."""
+    barra = page.get_by_role("navigation", name="Navegação principal")
+    link = barra.get_by_role("link", name=rotulo, exact=True)
+    if not link.is_visible():
+        barra.locator('[data-menu="mais"] > summary').click()
+    link.click()
+
+
+def sair_pela_barra(page: Page) -> None:
+    """Sair fica no menu do usuário, na barra superior (DD-127)."""
+    page.locator('[data-menu="usuario"] > summary').click()
+    page.get_by_role("button", name="Sair").click()

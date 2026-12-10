@@ -19,7 +19,7 @@ from testes.apoio.cadastro import dados_completos, pessoa
 from testes.apoio.cadastro import montar as montar_cadastro
 from testes.apoio.fabrica import Fabrica
 from testes.apoio.modelos import conversor_no_ar
-from testes.web.conftest import entrar_no_navegador, sem_violacao
+from testes.web.conftest import entrar_no_navegador, ir_pela_barra, sem_violacao
 
 pytestmark = pytest.mark.sistema
 
@@ -58,7 +58,7 @@ def test_telas_do_incremento_5_pelo_teclado_sem_violacao(
     pid = montar_cadastro(engine_web).pacientes.criar(pessoa(limpeza), dados, date(2026, 10, 1))
     entrar_no_navegador(page, endereco, "sise_admin")
 
-    page.get_by_role("link", name="Dados da clínica").click()
+    ir_pela_barra(page, "Dados da clínica")
     sem_violacao(page)
     page.get_by_label("Nome da clínica").fill("Clínica Fictícia de Teste")
     page.get_by_label("Endereço (rua, número e bairro)").fill("Rua das Flores, 100 - Centro")
@@ -70,7 +70,7 @@ def test_telas_do_incremento_5_pelo_teclado_sem_violacao(
     sem_violacao(page)
     capturar(page, "clinica")
 
-    page.get_by_role("link", name="Modelos de documento").click()
+    ir_pela_barra(page, "Modelos de documento")
     expect(page.get_by_role("heading", name="Crachá do paciente")).to_be_visible()
     sem_violacao(page)
     capturar(page, "modelos")

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icones.html" import icone %}
 {% block titulo %}{% block titulo_pagina %}{% endblock %} — SAR{% endblock %}
 {% block cabeca_layout %}
   <script src="{{ url_for('static', filename='js/menu.js') }}" defer></script>
@@ -6,50 +7,55 @@
   <script src="{{ url_for('static', filename='js/calendario.js') }}" defer></script>
 {% endblock %}
 {% block corpo %}
-{# Menu preso na altura da tela: SAR no alto, as opções com rolagem própria, o perfil no pé. Recolhido, some
-   por inteiro, e o botão de abrir fica no cabeçalho, ao lado do nome da tela (menu.js); sem script, fica aberto. #}
-<div class="group/layout flex min-h-screen" id="layout">
-  <nav aria-label="Navegação principal" id="menu-principal"
-       class="sticky top-0 hidden h-screen w-52 shrink-0 flex-col bg-menu text-white lg:flex group-data-[recolhido]/layout:lg:hidden">
-    <div class="flex items-center justify-between gap-2 px-4 pt-5 pb-4">
-      <span class="px-3 text-2xl font-bold tracking-wide">SAR</span>
-      <button type="button" class="menu-recolher" data-recolher-menu aria-controls="menu-principal" aria-expanded="true">
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-          <path d="M4 6.5h16M4 12h16M4 17.5h16"/>
-        </svg>
-        <span class="sr-only">Recolher o menu</span>
-      </button>
-    </div>
-    <div id="menu-opcoes" class="flex min-h-0 grow flex-col">
-      <div class="flex min-h-0 grow flex-col gap-1.5 overflow-y-auto px-4 pb-4">
-        {% for item in menu %}
-        <a class="menu-link" href="{{ url_for(item.endpoint) }}"{% if request.endpoint == item.endpoint or (item.secao and request.blueprint == item.secao) %} aria-current="page"{% endif %}>{{ item.rotulo }}</a>
-        {% endfor %}
-      </div>
-      <div class="flex flex-col gap-1 border-t border-white/15 px-7 py-3 text-sm text-menu-texto">
-        <span data-sobre="perfil-menu">{{ perfil_rotulo }}</span>
-        {% if trocar_senha %}<a class="menu-link-discreto" href="{{ url_for('acesso.senha') }}"{% if request.endpoint == 'acesso.senha' %} aria-current="page"{% endif %}>Trocar senha</a>{% endif %}
-      </div>
-    </div>
+{# Barra superior única (DD-127): a marca, a navegação e, à direita, a data e o usuário. Os itens do dia a dia ficam
+   na barra, com ícone; os de configuração, acesso e sistema, no "Mais". Abaixo de 1024 px, a navegação vai para o
+   menu de três traços. Os três menus são <details>: funcionam sem script; o menu.js só os fecha com Esc e com o
+   clique fora, e mantém a data e o número de urgências em dia. #}
+{% set qtd_urgencias = urgencias() %}
+{% macro contador(qtd) -%}
+<span class="contador-urgencias" data-urgencias{% if not qtd %} hidden{% endif %}><span data-numero>{{ qtd or 0 }}</span><span class="sr-only"> com urgência</span></span>
+{%- endmacro %}
+{% macro item_barra(item, qtd, painel=false, com_icone=true) -%}
+<a class="{{ 'item-suspenso' if painel else 'item-barra' }}" href="{{ url_for(item.endpoint) }}"{% if request.endpoint == item.endpoint or (item.secao and request.blueprint == item.secao) %} aria-current="page"{% endif %}>
+  {%- if com_icone and item.icone %}{{ icone(item.icone) }}{% endif %}<span>{{ item.rotulo }}</span>
+  {%- if item.endpoint == 'pendencias.lista' and qtd is not none %}{{ contador(qtd) }}{% endif -%}
+</a>
+{%- endmacro %}
+{% macro grupos_mais(qtd) -%}
+{% for grupo, itens in menu_grupos %}{% if not loop.first %}<hr>{% endif %}<span class="grupo-suspenso">{{ grupo }}</span>
+{% for item in itens %}{{ item_barra(item, qtd, painel=true, com_icone=false) }}{% endfor %}{% endfor %}
+{%- endmacro %}
+<header class="barra-superior">
+  <details class="gaveta" data-suspenso data-menu="gaveta">
+    <summary class="botao-gaveta">{{ icone("menu") }}<span class="sr-only">Menu</span></summary>
+    <nav class="painel-suspenso painel-gaveta" aria-label="Navegação principal">
+      {% for item in menu_barra %}{{ item_barra(item, qtd_urgencias, painel=true) }}{% endfor %}
+      {% if menu_grupos %}<hr>{{ grupos_mais(qtd_urgencias) }}{% endif %}
+    </nav>
+  </details>
+  <a class="marca-barra" href="{{ url_for('acesso.inicio') }}" title="Sistema de Apoio à Recepção"><b>SAR</b></a>
+  <nav class="navegacao-barra" aria-label="Navegação principal">
+    {% for item in menu_barra %}{{ item_barra(item, qtd_urgencias) }}{% endfor %}
+    {% if menu_grupos %}
+    <details class="suspenso" data-suspenso data-menu="mais">
+      <summary class="item-barra">{{ icone("mais") }}<span>Mais</span></summary>
+      <div class="painel-suspenso painel-esquerda">{{ grupos_mais(qtd_urgencias) }}</div>
+    </details>
+    {% endif %}
   </nav>
-  <div class="flex min-w-0 grow flex-col">
-    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-borda bg-superficie px-6 py-5 lg:px-8">
-      <div class="flex flex-col gap-0.5">
-        <div class="flex flex-wrap items-center gap-3">
-          <button type="button" class="menu-abrir hidden group-data-[recolhido]/layout:lg:inline-flex" data-abrir-menu aria-controls="menu-principal" aria-expanded="false">
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-          <path d="M4 6.5h16M4 12h16M4 17.5h16"/>
-        </svg>
-            <span class="sr-only">Abrir o menu</span>
-          </button>
-          <h1 class="m-0 text-[26px] leading-tight">{{ self.titulo_pagina() }}</h1>
-          {% block junto_do_titulo %}{% endblock %}
-        </div>
-        <p class="m-0 text-[15px] text-suave">{% block subtitulo %}{% endblock %}</p>
-      </div>
-      <div class="flex flex-wrap items-end gap-4 text-[15px] text-suave">
+  <div class="direita-barra">
+    <span class="relogio-barra" data-relogio><span data-longo>{{ relogio[0] }}</span><span data-curto>{{ relogio[1] }}</span></span>
+    {% set nome = nome_usuario() %}
+    <details class="suspenso" data-suspenso data-menu="usuario">
+      <summary class="chip-usuario">
+        <span class="avatar" aria-hidden="true">{{ nome | iniciais }}</span>
+        <span class="nome-chip"><span>{{ nome }}</span><small data-sobre="perfil">{{ perfil_rotulo }}</small></span>
+        {{ icone("seta", "seta") }}<span class="sr-only">Menu do usuário</span>
+      </summary>
+      <div class="painel-suspenso">
+        <span class="quem-suspenso"><b>{{ nome }}</b><small>{{ perfil_rotulo }}</small></span>
         {% if superusuario %}
-        <form class="flex flex-wrap items-end gap-2" method="post" action="{{ url_for('acesso.trocar_perfil') }}">
+        <form class="flex flex-col gap-2 p-3" method="post" action="{{ url_for('acesso.trocar_perfil') }}">
           <label class="campo"><span class="rotulo">Agir como (desenvolvimento)</span>
             <select class="entrada" name="perfil">
               {% for perfil, rotulo in perfis.items() %}
@@ -59,14 +65,22 @@
           </label>
           <button class="btn-neutro" type="submit">Trocar perfil</button>
         </form>
+        <hr>
         {% endif %}
-        <span class="flex min-h-11 items-center" data-sobre="perfil">{{ perfil_rotulo }}</span>
-        <form method="post" action="{{ url_for('acesso.sair') }}"><button class="btn-neutro" type="submit">Sair</button></form>
+        {% if trocar_senha %}<a class="item-suspenso" href="{{ url_for('acesso.senha') }}"{% if request.endpoint == 'acesso.senha' %} aria-current="page"{% endif %}>Trocar senha</a><hr>{% endif %}
+        <form method="post" action="{{ url_for('acesso.sair') }}"><button class="item-suspenso" type="submit">{{ icone("sair") }}Sair</button></form>
       </div>
-    </header>
-    <main class="grow p-6 lg:p-8">
-      {% block conteudo %}{% endblock %}
-    </main>
+    </details>
   </div>
-</div>
+</header>
+<main class="p-4 sm:p-6 lg:p-8">
+  <div class="titulo-pagina">
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="m-0 text-[28px] leading-tight">{{ self.titulo_pagina() }}</h1>
+      {% block junto_do_titulo %}{% endblock %}
+    </div>
+    <p class="m-0 text-[15px] text-suave">{% block subtitulo %}{% endblock %}</p>
+  </div>
+  {% block conteudo %}{% endblock %}
+</main>
 {% endblock %}

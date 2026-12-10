@@ -272,3 +272,15 @@ def test_dois_ti_inativando_um_ao_outro_ao_mesmo_tempo_deixam_um(
         with engine_web.begin() as c:  # volta ao começo para a próxima rodada (só no banco de testes)
             c.execute(text("UPDATE usuario SET ativo = 1 WHERE login IN ('usr_ti_da_tela', 'usr_ti_par')"))
         pares = [(q, a, versao(engine_web, a)) for q, a, _ in pares]
+
+
+@pytest.mark.requisito("DD-127")
+def test_cada_um_le_so_o_proprio_nome(
+    criar_usuario: CriarUsuario, engine_web: Engine, relogio: RelogioControlado
+) -> None:
+    s = Servicos(engine_web, relogio)
+    uid = criar_usuario("usr_nome_proprio")  # a fábrica grava o nome fictício de sempre
+    recepcao = Contexto(uid, Perfil.RECEPCAO, None, "10.0.0.9", relogio.agora(), "f" * 32)
+    assert s.usuarios.nome_proprio(recepcao) == "Marco Túlio Fictício"  # o botão do usuário na barra superior
+    with pytest.raises(AcessoNegado):  # o contexto de sistema não tem nome de pessoa
+        s.usuarios.nome_proprio(Contexto.sistema("job", relogio.agora()))

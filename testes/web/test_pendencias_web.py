@@ -105,7 +105,8 @@ def test_ti_ve_pendencias_e_jobs_sem_dado_de_paciente(
     pacientes: list[tuple[int, str]], engine_web: Engine, criar_usuario: CriarUsuario, relogio: RelogioControlado
 ) -> None:
     c = cliente(engine_web, criar_usuario, relogio, "ti")
-    respostas = [get(c, caminho) for caminho in ("/", "/pendencias", "/pendencias/resumo", "/agendamento")]
+    # O TI começa na trilha (DD-128), que também não pode trazer dado de paciente.
+    respostas = [get(c, caminho) for caminho in ("/trilha", "/pendencias", "/pendencias/resumo", "/agendamento")]
     assert all(r.status_code == 200 for r in respostas)
     texto = " ".join(r.get_data(as_text=True) for r in respostas)
     for _, nome in pacientes:

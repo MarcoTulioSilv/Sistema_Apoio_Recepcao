@@ -590,6 +590,16 @@ class ServicoUsuarios:
         GUARDA.exigir(contexto, "acesso.usuario.consultar")
         return self._executar(lambda uow: [_resumo(u) for u in uow.repositorio(RepositorioUsuario).listar()])
 
+    def nome_proprio(self, contexto: Contexto) -> str:
+        GUARDA.exigir(contexto, "acesso.sessao.entrar")  # quem tem sessão vê o próprio nome, e só ele (DD-127)
+        usuario_id = contexto.usuario_id
+        if usuario_id is None:
+            raise AcessoNegado()
+        usuario = self._executar(lambda uow: uow.repositorio(RepositorioUsuario).por_id(usuario_id))
+        if usuario is None:
+            raise AcessoNegado()
+        return usuario.nome
+
     def criar(self, contexto: Contexto, nome: str, login: str, perfil: Perfil) -> UsuarioCriado:
         GUARDA.exigir(contexto, "acesso.usuario.criar")
         return self._criar(contexto, nome, login, perfil, com_termo=False)

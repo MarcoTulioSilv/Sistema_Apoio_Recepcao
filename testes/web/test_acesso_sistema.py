@@ -7,7 +7,7 @@ from playwright.sync_api import Page, expect
 
 from sar.web import COOKIE_SESSAO
 from testes.apoio.acesso import SENHA, CriarUsuario
-from testes.web.conftest import sem_violacao
+from testes.web.conftest import sair_pela_barra, sem_violacao
 
 pytestmark = pytest.mark.sistema  # usa o banco de testes, mas roda na etapa do Playwright
 
@@ -28,7 +28,7 @@ def test_entrar_pelo_teclado_e_sair(criar_usuario: CriarUsuario, endereco: str, 
     assert cookie["secure"] and cookie["httpOnly"] and cookie["sameSite"] == "Strict"
     sem_violacao(page)
 
-    page.get_by_role("button", name="Sair").click()
+    sair_pela_barra(page)
     expect(page).to_have_url(f"{endereco}/entrar?motivo=saida")
     expect(page.get_by_role("status")).to_contain_text("Você saiu do sistema")
 

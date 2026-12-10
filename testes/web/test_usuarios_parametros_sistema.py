@@ -8,7 +8,7 @@ from sqlalchemy import Engine, text
 
 from testes.apoio.acesso import CriarUsuario
 from testes.conftest import ZERAR_TRILHA
-from testes.web.conftest import entrar_no_navegador, sem_violacao
+from testes.web.conftest import entrar_no_navegador, ir_pela_barra, sem_violacao
 
 pytestmark = pytest.mark.sistema
 
@@ -20,7 +20,7 @@ def test_ti_cria_usuario_pelo_navegador_sem_violacao(
     criar_usuario("sisu_ti", perfil="ti")
     try:
         entrar_no_navegador(page, endereco, "sisu_ti")
-        page.get_by_role("link", name="Usuários").click()
+        ir_pela_barra(page, "Usuários")
         expect(page.get_by_role("table", name="Usuários do sistema")).to_be_visible()
         sem_violacao(page)
         page.get_by_role("link", name="Novo usuário").click()
@@ -45,7 +45,7 @@ def test_administracao_altera_parametro_pelo_teclado(
     criar_usuario("sisu_admin", perfil="administracao")
     try:
         entrar_no_navegador(page, endereco, "sisu_admin")
-        page.get_by_role("link", name="Parâmetros").click()
+        ir_pela_barra(page, "Parâmetros")
         sem_violacao(page)
         campo = page.get_by_label("Prazo do rascunho de cadastro")
         campo.fill("4")
@@ -66,7 +66,7 @@ def test_administracao_inclui_e_inativa_convenio_pelo_teclado(
     criar_usuario("sisu_admin2", perfil="administracao")
     try:
         entrar_no_navegador(page, endereco, "sisu_admin2")
-        page.get_by_role("link", name="Convênios").click()
+        ir_pela_barra(page, "Convênios")
         sem_violacao(page)
         campo = page.get_by_label("Nome do convênio", exact=True)
         campo.fill("Ipasgo")

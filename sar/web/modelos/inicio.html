@@ -5,7 +5,7 @@
   <script src="{{ url_for('static', filename='js/turnos.js') }}" defer></script>
 {% endblock %}
 {% block titulo_pagina %}Início{% endblock %}
-{% block subtitulo %}{{ perfil_rotulo }}{% if ve_turnos %}, turnos de hoje{% endif %}{% endblock %}
+{% block subtitulo %}{% if ve_turnos %}Turnos de hoje{% endif %}{% endblock %}
 {% block conteudo %}
 <div class="flex flex-col gap-6 xl:flex-row">
   <div class="flex min-w-0 grow flex-col gap-5">
@@ -19,7 +19,7 @@
     {% else %}
     <section class="cartao flex flex-col gap-2 p-5" aria-labelledby="inicio-t">
       <h2 id="inicio-t" class="m-0 text-xl">Bem-vindo ao SAR</h2>
-      <p class="m-0 text-[15px] text-suave">Use o menu para chegar às telas do seu perfil.</p>
+      <p class="m-0 text-[15px] text-suave">Use a barra no alto para chegar às telas do seu perfil.</p>
     </section>
     {% endif %}
   </div>

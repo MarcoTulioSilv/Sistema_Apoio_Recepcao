@@ -110,7 +110,7 @@ def test_menu_e_cabecalho_seguem_o_perfil(criar_usuario: CriarUsuario, engine_we
     entrar(c, "web_menu")
     corpo = get(c, "/").get_data(as_text=True)
     assert 'data-sobre="perfil">Enfermagem<' in corpo
-    assert re.search(r'href="/"[^>]*aria-current="page">Início', corpo)
+    assert re.search(r'href="/" aria-current="page">(<svg[^>]*>.*?</svg>)?<span>Início</span>', corpo)
     assert "Agir como" not in corpo  # o seletor do superusuário não aparece
 
 
@@ -123,7 +123,7 @@ def test_superusuario_troca_de_perfil_so_em_desenvolvimento(criar_usuario: Criar
     entrar(c, "web_super")
     assert "Agir como" in get(c, "/").get_data(as_text=True)
     assert post(c, "/desenvolvimento/perfil", {"perfil": "ti"}).status_code == 302
-    assert 'data-sobre="perfil">TI<' in get(c, "/").get_data(as_text=True)
+    assert 'data-sobre="perfil">TI<' in get(c, "/trilha").get_data(as_text=True)  # o TI começa na trilha (DD-128)
     assert post(c, "/desenvolvimento/perfil", {"perfil": "sistema"}).status_code == 400
 
     comum = cliente(app)
@@ -140,3 +140,20 @@ def test_troca_da_propria_senha(criar_usuario: CriarUsuario, engine_web: Engine)
     assert "atual não confere" in post(c, "/senha", errada).get_data(as_text=True)
     certa = {**errada, "senha_atual": SENHA}
     assert "Senha trocada" in post(c, "/senha", certa).get_data(as_text=True)
+
+
+@pytest.mark.requisito("DD-128", "AD-20", "RF-1004")
+def test_ti_comeca_na_trilha_com_todos_os_itens_na_barra(criar_usuario: CriarUsuario, engine_web: Engine) -> None:
+    criar_usuario("web_ti_barra", perfil="ti")
+    c = cliente(montar(engine_web))
+    entrar(c, "web_ti_barra")
+    inicio = get(c, "/")
+    assert inicio.status_code == 302 and inicio.headers["Location"].endswith("/trilha")
+    corpo = get(c, "/trilha").get_data(as_text=True)
+    barra = corpo.split('class="navegacao-barra"', 1)[1].split("</nav>", 1)[0]
+    rotulos = re.findall(r"<span>([^<]+)</span>", barra)
+    assert rotulos == [
+        "Trilha de auditoria", "Pendências", "Integridade", "Usuários", "Jobs", "Parâmetros", "Scanners"
+    ]  # fmt: skip
+    assert 'data-menu="mais"' not in corpo  # sem o "Mais"
+    assert re.search(r'href="/trilha" aria-current="page">', barra)

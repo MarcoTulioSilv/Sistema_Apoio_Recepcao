@@ -42,7 +42,7 @@ def test_ti_cria_usuario_e_ve_a_senha_provisoria_uma_vez(
     criar_usuario("webu_ti", perfil="ti")
     app = montar(engine_web)
     ti = logado(app, "webu_ti")
-    assert "Usuários" in get(ti, "/").get_data(as_text=True)
+    assert "Usuários" in get(ti, "/trilha").get_data(as_text=True)  # na barra; o TI começa na trilha (DD-128)
 
     corpo = post(ti, "/usuarios/novo", {"nome": "Ana Fictício", "login": "webu_ana", "perfil": "recepcao"}).get_data(
         as_text=True

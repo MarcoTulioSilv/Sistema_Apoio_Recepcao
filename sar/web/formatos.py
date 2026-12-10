@@ -34,3 +34,24 @@ def data_hora(instante: datetime | None) -> str:
     if instante is None:
         return ""
     return instante.astimezone(FUSO).strftime("%d/%m/%Y %H:%M")
+
+
+DIAS_DA_SEMANA = ("Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo")
+
+
+def relogio(instante: datetime) -> tuple[str, str]:
+    """A data e a hora da barra superior, na hora da clínica: a forma longa ("Quinta, 10/12/2026, 10:05") e a curta
+    ("10/12, 10:05"), para a tela estreita (DD-127). O menu.js as mantém em dia a cada minuto."""
+    local = instante.astimezone(FUSO)
+    return (
+        f"{DIAS_DA_SEMANA[local.weekday()]}, {local.strftime('%d/%m/%Y, %H:%M')}",
+        local.strftime("%d/%m, %H:%M"),
+    )
+
+
+def iniciais(nome: str) -> str:
+    """As iniciais do botão do usuário na barra (DD-127): a primeira e a última palavra, sem partículas."""
+    partes = [p for p in nome.split() if p.lower() not in {"da", "das", "de", "do", "dos", "e"}]
+    if not partes:
+        return ""
+    return (partes[0][0] + (partes[-1][0] if len(partes) > 1 else "")).upper()
