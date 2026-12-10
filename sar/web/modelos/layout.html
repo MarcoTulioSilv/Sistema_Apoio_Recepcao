@@ -68,7 +68,7 @@
         <hr>
         {% endif %}
         {% if trocar_senha %}<a class="item-suspenso" href="{{ url_for('acesso.senha') }}"{% if request.endpoint == 'acesso.senha' %} aria-current="page"{% endif %}>Trocar senha</a><hr>{% endif %}
-        <form method="post" action="{{ url_for('acesso.sair') }}"><button class="item-suspenso" type="submit">{{ icone("sair") }}Sair</button></form>
+        <form method="post" action="{{ url_for('acesso.sair') }}" data-sair><button class="item-suspenso" type="submit">{{ icone("sair") }}Sair</button></form>
       </div>
     </details>
   </div>

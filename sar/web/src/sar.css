@@ -232,16 +232,34 @@
 @utility lista-escala { @apply m-0 flex min-h-16 list-none flex-col rounded-xl border-2 border-dashed border-borda p-0 transition-colors; &[data-sobre="true"] { @apply border-acao bg-acao-clara; } }
 @utility cartao-escala {
   @apply flex cursor-grab select-none flex-col items-start gap-1 rounded-lg border border-borda bg-superficie p-3 active:cursor-grabbing;
+  /* Na lista: a caixa de marcar à esquerda e os dados empilhados; a partir de 1024 px, em colunas (DD-130). */
   [data-zona="sem"] > & {
-    @apply grid w-full grid-cols-1 items-center gap-x-3 rounded-none border-0 border-t border-linha bg-transparent px-2 py-2
-      sm:grid-cols-[minmax(0,2fr)_10rem_minmax(0,2fr)_11rem_auto_auto];
+    @apply grid w-full grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-none border-0 border-t border-linha
+      bg-transparent px-2 py-2 lg:grid-cols-[2.75rem_minmax(0,2fr)_10rem_minmax(0,2fr)_11rem_auto_auto];
   }
+  [data-zona="sem"] > & > :not(.marcar-linha) { @apply col-start-2 lg:col-start-auto; }
+  [data-zona="sem"] > & > .marcar-linha { @apply row-span-6 lg:row-span-1; }
+  [data-zona="sem"] > &[data-selecionado] { @apply bg-acao-clara shadow-[inset_4px_0_0_var(--color-acao)]; }
   &[data-mudou] { @apply border-2 border-acao; }
   [data-zona="sem"] > &[data-mudou] { @apply bg-acao-clara; }
   &:not([data-mudou]) [data-nao-salvo] { @apply hidden; }
   &[data-arrastando="true"] { @apply opacity-50; }
   [data-travado] & { @apply cursor-default; }
 }
+
+/* Alocação em lote (DD-130): a caixa de marcar só aparece na lista "Sem alocação"; a faixa com a contagem e o "Mover
+   para"; o indicador do arraste em grupo ("3 pacientes"), fora da tela, que o navegador copia como imagem do arraste. */
+@utility marcar-linha {
+  @apply hidden size-11 cursor-pointer items-center justify-center;
+  [data-zona="sem"] > .cartao-escala > &, .barra-lote > & { @apply inline-flex; }
+  & > input { @apply size-5 cursor-pointer accent-acao; }
+}
+@utility barra-lote {
+  @apply flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-borda bg-fundo py-1.5 pr-2 pl-1;
+  &[hidden] { display: none; }
+  & [data-selecionados][data-algum] { @apply font-bold text-acao-escura; }
+}
+@utility fantasma-arraste { @apply fixed -top-40 left-0 inline-flex rounded-lg bg-acao px-3.5 py-2 font-bold text-white; }
 
 /* Sessão de turno na tela inicial (DD-76) */
 @utility sessao {

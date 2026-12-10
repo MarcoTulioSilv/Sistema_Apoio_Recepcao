@@ -12,10 +12,12 @@
 {% endblock %}
 {% block subtitulo %}Distribuição dos pacientes em tratamento em {{ data.strftime('%d/%m/%Y') }}{% endblock %}
 {# Guia: "Distribuição nas escalas". O mesmo paciente é linha na lista "Sem alocação" e cartão no quadro do turno;
-   o seletor "Turno" é o campo do formulário. Nada grava até "Salvar alocações" (RF-405). #}
+   o seletor "Turno" é o campo do formulário. Nada grava até "Salvar alocações" (RF-405). Na lista, as linhas se marcam
+   para mover em lote, arrastando ou pelo "Mover para" (DD-130); as caixas de marcar não têm nome e não vão ao servidor. #}
 {% macro paciente(p) %}
 {% set v = valor[p.paciente_id] %}
 <li class="cartao-escala" data-paciente="{{ p.paciente_id }}" data-atual="{{ atual[p.paciente_id] }}"{% if registra %} draggable="true"{% endif %}{% if v != atual[p.paciente_id] %} data-mudou{% endif %}>
+  {% if registra %}<label class="marcar-linha"><input type="checkbox" data-marcar aria-label="Selecionar {{ p.nome }}"></label>{% endif %}
   <span class="font-bold" data-nome>{{ p.nome }}</span>
   <span class="numero text-sm text-suave">Prontuário {{ p.prontuario }}</span>
   <span class="text-sm text-suave">Mãe: {{ p.nome_mae or '—' }}</span>
@@ -36,7 +38,9 @@
 <div class="flex flex-col gap-5">
   {% include "_avisos.html" %}
 
-  <form class="flex flex-col gap-5" method="post" action="{{ url_for('escalas.lote') }}" id="distribuicao"{% if not registra %} data-travado="true"{% endif %}>
+  {# O rascunho fica só nesta aba (sessionStorage), por usuário e data de referência, com ids e turnos, nunca nomes
+     (DD-130). #}
+  <form class="flex flex-col gap-5" method="post" action="{{ url_for('escalas.lote') }}" id="distribuicao"{% if not registra %} data-travado="true"{% else %} data-rascunho="sar.escalas.{{ g.contexto.usuario_id }}.{{ data.isoformat() }}"{% endif %}>
     <section class="cartao flex flex-col gap-3 p-4" aria-labelledby="sem-t">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div class="flex flex-col gap-1">
@@ -52,6 +56,25 @@
         </div>
         {% endif %}
       </div>
+      {% if registra %}
+      <p class="m-0 flex flex-wrap items-center gap-3 rounded-lg bg-acao-clara p-3 font-bold text-acao-escura" data-recuperado hidden>
+        <span data-recuperado-texto></span>
+        <button class="btn-pequeno" type="button" data-descartar>Descartar</button>
+      </p>
+      <div class="barra-lote" data-lote{% if not sem %} hidden{% endif %}>
+        <label class="marcar-linha"><input type="checkbox" data-marcar-todos aria-label="Selecionar todos sem alocação"></label>
+        <span class="text-[15px] text-suave" data-selecionados aria-live="polite">Nenhum selecionado</span>
+        <span class="text-sm text-suave">Marque as linhas e arraste qualquer uma delas, ou escolha o turno ao lado.</span>
+        <span class="ml-auto flex flex-wrap items-center gap-2">
+          <label class="flex items-center gap-2"><span class="rotulo whitespace-nowrap">Mover para</span>
+            <select class="entrada w-48" data-destino-lote disabled>
+              <option value="">Escolha o turno</option>
+              {% for e in escalas %}<option value="{{ e.id }}">{{ e.codigo }}</option>{% endfor %}
+            </select></label>
+          <button class="btn-secundario" type="button" data-mover-lote disabled>Mover</button>
+        </span>
+      </div>
+      {% endif %}
       <ul class="lista-escala" data-zona="sem" aria-label="Sem alocação">
         {% for p in sem %}{{ paciente(p) }}{% endfor %}
       </ul>
@@ -86,6 +109,7 @@
       {% for p in distribuicao %}<option value="{{ p.nome }} · {{ p.prontuario }}" data-paciente="{{ p.paciente_id }}"></option>{% endfor %}
     </datalist>
     <p class="sr-only" aria-live="polite" data-anuncio></p>
+    <span class="fantasma-arraste" data-fantasma aria-hidden="true"></span>
     {% endif %}
   </form>
 

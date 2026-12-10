@@ -77,6 +77,16 @@
       }, MINUTO - (Date.now() % MINUTO));
     }
 
+    // Sair apaga os rascunhos que as telas guardam nesta aba (sar.*, como o das escalas, DD-130).
+    const sair = document.querySelector("form[data-sair]");
+    if (sair) {
+      sair.addEventListener("submit", () => {
+        try {
+          Object.keys(window.sessionStorage).filter((k) => k.startsWith("sar.")).forEach((k) => window.sessionStorage.removeItem(k));
+        } catch (e) { /* sem armazenamento: nada a apagar */ }
+      });
+    }
+
     const contadores = Array.from(document.querySelectorAll("[data-urgencias]"));
     if (contadores.length) window.setInterval(() => atualizarUrgencias(contadores), MINUTO);
   });
