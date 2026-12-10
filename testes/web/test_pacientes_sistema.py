@@ -109,6 +109,26 @@ def test_lista_com_rolagem_continua_e_filtro_enquanto_digita(
     page.get_by_label("Nome, prontuário, CPF ou CNS").fill("")
     expect(linhas).to_have_count(30)
     sem_violacao(page)
+
+    # DD-131: o título da coluna ordena a lista inteira, em ordem crescente, pelo mouse e pelo teclado.
+    expect(page.get_by_role("columnheader", name="Nome", exact=True)).to_have_attribute("aria-sort", "ascending")
+    page.get_by_role("button", name="Prontuário").click()
+    expect(page.get_by_role("columnheader", name="Prontuário")).to_have_attribute("aria-sort", "ascending")
+    expect(page.get_by_role("columnheader", name="Nome", exact=True)).not_to_have_attribute("aria-sort", "ascending")
+    expect(linhas.first).to_contain_text("L000")
+    page.get_by_label("Nome, prontuário, CPF ou CNS").fill("paciente 3")  # o filtro mantém a ordem
+    expect(linhas).to_have_count(5)
+    expect(linhas.first).to_contain_text("L030")
+    page.get_by_label("Nome, prontuário, CPF ou CNS").fill("")
+    expect(linhas).to_have_count(30)
+    page.get_by_role("button", name="Nascimento").focus()
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("columnheader", name="Nascimento")).to_have_attribute("aria-sort", "ascending")
+    expect(page.get_by_role("button", name="Nascimento")).to_be_focused()  # o foco fica no título
+    expect(page).to_have_url(f"{endereco}/pacientes")  # só a tabela foi trocada, sem enviar o formulário
+    page.locator("[data-mais]").scroll_into_view_if_needed()  # a rolagem segue na mesma ordem
+    expect(linhas).to_have_count(35)
+    sem_violacao(page)
     assert erros == []
 
 

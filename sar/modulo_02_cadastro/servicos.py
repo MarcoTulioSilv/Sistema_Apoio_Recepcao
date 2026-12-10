@@ -21,6 +21,7 @@ from sar.modulo_02_cadastro.contrato import (
     EnderecoSugerido,
     Ficha,
     Identificacao,
+    OrdemPacientes,
     PacienteRelatorio,
     PaginaPacientes,
     PeriodoFicha,
@@ -675,6 +676,7 @@ class ServicoPacientes:
         deslocamento: int = 0,
         limite: int = 30,
         registrar_na_trilha: bool = True,
+        ordem: OrdemPacientes = OrdemPacientes.NOME,
     ) -> PaginaPacientes:
         GUARDA.exigir(contexto, "cadastro.paciente.buscar")
         limpo = " ".join(termo.split())
@@ -683,7 +685,9 @@ class ServicoPacientes:
         deslocamento = max(0, deslocamento)
 
         def operacao(uow: UnidadeDeTrabalho) -> PaginaPacientes:
-            achados = uow.repositorio(RepositorioPaciente).buscar(nome, prontuario, numero, limite + 1, deslocamento)
+            achados = uow.repositorio(RepositorioPaciente).buscar(
+                nome, prontuario, numero, limite + 1, deslocamento, ordem.value
+            )
             pagina = achados[:limite]
             if registrar_na_trilha:  # DD-90: a abertura e a busca confirmada, não cada tecla
                 self._auditoria.registrar(

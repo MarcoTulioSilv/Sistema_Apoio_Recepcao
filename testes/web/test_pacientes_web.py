@@ -346,3 +346,35 @@ def test_trilha_registra_a_abertura_e_a_busca_confirmada_nao_cada_tecla(
     with engine_web.connect() as c:
         sql = "SELECT COUNT(*) FROM auditoria WHERE operacao = 'cadastro.paciente.ver_ficha' AND entidade_id = :p"
         assert c.execute(text(sql), {"p": str(pid)}).scalar_one() == 1
+
+
+@pytest.mark.requisito("RF-107", "DD-131", "DD-90")
+def test_titulo_da_coluna_ordena_a_lista_inteira(
+    criar_usuario: CriarUsuario, cadastro_zerado: dict[str, int], engine_web: Engine, fabrica: Fabrica
+) -> None:
+    recepcao = cliente(engine_web, criar_usuario, "recepcao")
+    for i in range(32):  # o prontuário anda ao contrário do nome
+        post(recepcao, "/cadastro/novo", {"nome": f"Ordem {i:02d} Fictício", "prontuario": f"Q{99 - i:03d}",
+                                          "inicio": "2026-01-05", "acao": "paciente"})  # fmt: skip
+    pagina = get(recepcao, "/pacientes").get_data(as_text=True)
+    assert re.search(r'aria-sort="ascending">\s*<button[^>]*value="nome"', pagina)  # abre em ordem de nome
+    assert "Em ordem de nome" not in pagina  # sem subtítulo
+
+    tabela = post(recepcao, "/pacientes/tabela?ordem=prontuario", {"termo": ""}).get_data(as_text=True)
+    assert "<html" not in tabela and 'id="tabela-pacientes"' in tabela and 'value="prontuario" form="busca"' in tabela
+    assert re.search(r'aria-sort="ascending">\s*<button[^>]*value="prontuario"', tabela)
+    nomes = re.findall(r"Ordem (\d\d) Fictício</td>", tabela)
+    assert nomes[:3] == ["31", "30", "29"] and len(nomes) == 30  # prontuário crescente: Q068, Q069, Q070…
+    # A rolagem e a filtragem seguem a ordem do campo escondido.
+    resto = post(recepcao, "/pacientes/lista?deslocamento=30", {"termo": "", "ordem": "prontuario"}).get_data(
+        as_text=True
+    )
+    assert re.findall(r"Ordem (\d\d) Fictício</td>", resto) == ["01", "00"]
+    # Sem script, o título envia o formulário com "ordenar".
+    sem_script = post(recepcao, "/pacientes/buscar", {"termo": "", "ordem": "nome", "ordenar": "prontuario"})
+    assert re.findall(r"Ordem (\d\d) Fictício</td>", sem_script.get_data(as_text=True))[0] == "31"
+    # Critério desconhecido volta à ordem de nome.
+    estranho = post(recepcao, "/pacientes/tabela?ordem=cpf", {"termo": ""}).get_data(as_text=True)
+    assert re.findall(r"Ordem (\d\d) Fictício</td>", estranho)[0] == "00"
+    ti = cliente(engine_web, criar_usuario, "ti")
+    assert post(ti, "/pacientes/tabela?ordem=nome", {"termo": ""}).status_code == 403

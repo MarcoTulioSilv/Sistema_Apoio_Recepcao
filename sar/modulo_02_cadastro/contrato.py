@@ -119,6 +119,14 @@ class Identificacao:
     nome_mae: str | None
 
 
+class OrdemPacientes(str, Enum):
+    """O critério da lista da tela de pacientes, sempre em ordem crescente (DD-131)."""
+
+    NOME = "nome"
+    PRONTUARIO = "prontuario"
+    NASCIMENTO = "nascimento"
+
+
 @dataclass(frozen=True, slots=True)
 class PaginaPacientes:
     itens: tuple[Identificacao, ...]
@@ -254,8 +262,10 @@ class PacienteService(Protocol):
         deslocamento: int = 0,
         limite: int = 30,
         registrar_na_trilha: bool = True,
+        ordem: OrdemPacientes = OrdemPacientes.NOME,
     ) -> PaginaPacientes:
-        """A lista da tela de pacientes, página a página, em ordem de nome. Termo com menos de 2 caracteres lista
+        """A lista da tela de pacientes, página a página, em ordem crescente de nome, prontuário ou nascimento
+        (DD-131). Termo com menos de 2 caracteres lista
         todos; com mais, filtra como o buscar. Auditada só a quantidade (DD-10), e só quando registrar_na_trilha:
         a tela registra a abertura e a busca confirmada, não cada filtragem nem cada página da rolagem (DD-90)."""
         ...

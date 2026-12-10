@@ -165,7 +165,13 @@ class RepositorioPacienteSQL:
         return [_paciente(p) for p in self._s.scalars(consulta)]
 
     def buscar(
-        self, nome: str | None, prontuario: str | None, numero: str | None, limite: int, deslocamento: int = 0
+        self,
+        nome: str | None,
+        prontuario: str | None,
+        numero: str | None,
+        limite: int,
+        deslocamento: int = 0,
+        ordem: str = "nome",
     ) -> list[PacienteGravado]:
         condicoes: list[ColumnElement[bool]] = []
         if nome is not None:
@@ -177,7 +183,13 @@ class RepositorioPacienteSQL:
         consulta = select(Paciente).where(Paciente.anulado_em.is_(None), Paciente.eliminado_em.is_(None))
         if condicoes:
             consulta = consulta.where(or_(*condicoes))
-        consulta = consulta.order_by(Paciente.nome, Paciente.id).offset(deslocamento).limit(limite)
+        criterios: dict[str, tuple[Any, ...]] = {
+            "nome": (Paciente.nome, Paciente.id),
+            "prontuario": (Paciente.prontuario, Paciente.id),
+            # DD-131: sem nascimento no fim (o MySQL põe o nulo primeiro na ordem crescente)
+            "nascimento": (Paciente.data_nascimento.is_(None), Paciente.data_nascimento, Paciente.nome, Paciente.id),
+        }
+        consulta = consulta.order_by(*criterios.get(ordem, criterios["nome"])).offset(deslocamento).limit(limite)
         return [_paciente(p) for p in self._s.scalars(consulta)]
 
     def vivos(self, ids: Sequence[int] | None) -> list[PacienteGravado]:

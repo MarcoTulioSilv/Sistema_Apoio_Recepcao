@@ -247,6 +247,14 @@
   [data-travado] & { @apply cursor-default; }
 }
 
+/* Título de coluna que ordena a lista (DD-131): botão do tamanho do título; a coluna da ordem atual (aria-sort) em
+   azul. Sem setas: a ordem é sempre crescente. */
+@utility ordenar-coluna {
+  @apply -mx-2 inline-flex min-h-11 cursor-pointer items-center rounded-lg border-0 bg-transparent px-2 text-sm font-bold text-suave
+    hover:bg-acao-clara hover:text-acao;
+  [aria-sort] > & { @apply text-acao; }
+}
+
 /* Alocação em lote (DD-130): a caixa de marcar só aparece na lista "Sem alocação"; a faixa com a contagem e o "Mover
    para"; o indicador do arraste em grupo ("3 pacientes"), fora da tela, que o navegador copia como imagem do arraste. */
 @utility marcar-linha {

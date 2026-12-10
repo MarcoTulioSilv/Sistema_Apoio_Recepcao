@@ -12,9 +12,9 @@
 {% if proximo == 0 %}<tr class="border-t border-linha"><td class="px-4 py-2.5 text-suave" colspan="5">Nenhum paciente encontrado. Confira a grafia, ou busque pelo prontuário.</td></tr>{% endif %}
 {% endfor %}
 {% if tem_mais %}
-<tr class="border-t border-linha" data-mais hx-post="{{ url_for('pacientes.lista', deslocamento=proximo) }}" hx-include="#termo" hx-trigger="intersect once" hx-target="this" hx-swap="outerHTML">
+<tr class="border-t border-linha" data-mais hx-post="{{ url_for('pacientes.lista', deslocamento=proximo) }}" hx-include="#termo, #ordem" hx-trigger="intersect once" hx-target="this" hx-swap="outerHTML">
   <td class="px-4 py-3 text-center" colspan="5">
-    <button class="btn-neutro" type="button" hx-post="{{ url_for('pacientes.lista', deslocamento=proximo) }}" hx-include="#termo" hx-target="closest tr" hx-swap="outerHTML">Mostrar mais pacientes</button>
+    <button class="btn-neutro" type="button" hx-post="{{ url_for('pacientes.lista', deslocamento=proximo) }}" hx-include="#termo, #ordem" hx-target="closest tr" hx-swap="outerHTML">Mostrar mais pacientes</button>
   </td>
 </tr>
 {% elif proximo > 0 %}

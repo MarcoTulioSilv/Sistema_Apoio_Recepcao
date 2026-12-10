@@ -1,0 +1,20 @@
+{# A tabela da lista de pacientes: os títulos de Nome, Prontuário e Nascimento ordenam a lista, sempre em ordem
+   crescente (DD-131); a coluna da ordem atual tem aria-sort. A ordem vai num campo escondido do formulário de busca, que
+   a filtragem e a rolagem levam junto. Sem script, o título envia o formulário com "ordenar". #}
+<div class="cartao overflow-x-auto" id="tabela-pacientes">
+  <input type="hidden" id="ordem" name="ordem" value="{{ ordem.value }}" form="busca">
+  <table class="w-full border-collapse text-left">
+    <caption class="sr-only">Pacientes</caption>
+    <thead><tr class="text-sm text-suave">
+      {% for chave, rotulo in (('nome', 'Nome'), ('prontuario', 'Prontuário'), ('nascimento', 'Nascimento')) %}
+      <th scope="col" class="px-4 py-1 font-bold"{% if ordem.value == chave %} aria-sort="ascending"{% endif %}>
+        <button class="ordenar-coluna" type="submit" form="busca" name="ordenar" value="{{ chave }}" id="ordenar-{{ chave }}"
+                hx-post="{{ url_for('pacientes.tabela', ordem=chave) }}" hx-include="#termo" hx-target="#tabela-pacientes" hx-swap="outerHTML">{{ rotulo }}</button>
+      </th>
+      {% endfor %}
+      <th scope="col" class="px-4 py-2 font-bold">Nome da mãe</th>
+      <th scope="col" class="px-4 py-2 font-bold"><span class="sr-only">Ações</span></th>
+    </tr></thead>
+    <tbody id="linhas">{% include "_linhas_pacientes.html" %}</tbody>
+  </table>
+</div>

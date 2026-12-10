@@ -140,12 +140,19 @@ class RepositorioPaciente(Protocol):
         ...
 
     def buscar(
-        self, nome: str | None, prontuario: str | None, numero: str | None, limite: int, deslocamento: int = 0
+        self,
+        nome: str | None,
+        prontuario: str | None,
+        numero: str | None,
+        limite: int,
+        deslocamento: int = 0,
+        ordem: str = "nome",
     ) -> list[PacienteGravado]:
         """Não anulados nem eliminados cujo nome contém o termo (sem distinção de caixa e de acento, pela
         collation), cujo prontuário começa pelo termo, ou cujo CPF ou CNS começa pelo número (só dígitos). Sem termo
         nenhum, todos.
-        Em ordem de nome; a página começa no deslocamento."""
+        Em ordem crescente de nome, prontuário ou nascimento (sem nascimento no fim), com o nome e o id de desempate
+        (DD-131); a página começa no deslocamento."""
         ...
 
     def vivos(self, ids: Sequence[int] | None) -> list[PacienteGravado]:

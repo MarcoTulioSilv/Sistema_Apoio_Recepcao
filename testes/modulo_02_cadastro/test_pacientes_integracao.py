@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 
-from sar.modulo_02_cadastro.contrato import DadosPaciente, Sexo, Situacao
+from sar.modulo_02_cadastro.contrato import DadosPaciente, OrdemPacientes, Sexo, Situacao
 from sar.modulo_02_cadastro.regras import CAMPOS_DE_PENDENCIA, CEP_NAO_VERIFICADO
 from sar.nucleo.contexto import Perfil
 from sar.nucleo.erros import AcessoNegado, ConfirmacaoNecessaria, ConflitoDeVersao, NaoEncontrado, RegraViolada
@@ -392,3 +392,36 @@ def test_busca_por_cpf_e_cns_pelo_comeco(cadastro_zerado: dict[str, int], engine
     assert outro not in [i.paciente_id for i in cadastro.pacientes.listar(recepcao, cpf).itens]
     sem_numero = cadastro.pacientes.listar(recepcao, cpf[:2]).itens  # 2 dígitos ainda não buscam CPF nem CNS
     assert pid not in [i.paciente_id for i in sem_numero]  # (o prontuário da fábrica começa por "F")
+
+
+@pytest.mark.requisito("RF-107", "DD-131")
+def test_lista_em_ordem_crescente_de_nome_prontuario_ou_nascimento(
+    cadastro_zerado: dict[str, int], engine_web: Engine
+) -> None:
+    cadastro = montar(engine_web)
+    recepcao = pessoa(cadastro_zerado)
+    criar = cadastro.pacientes.criar
+    carla = criar(
+        recepcao,
+        DadosPaciente(nome="Carla Ordem Fictício", prontuario="O002", data_nascimento=date(1980, 5, 1)),
+        INICIO,
+    )
+    bruno = criar(recepcao, DadosPaciente(nome="Bruno Ordem Fictício", prontuario="O003"), INICIO)  # sem nascimento
+    alice = criar(
+        recepcao,
+        DadosPaciente(nome="Alice Ordem Fictício", prontuario="O001", data_nascimento=date(1990, 1, 9)),
+        INICIO,
+    )
+    davi = criar(
+        recepcao, DadosPaciente(nome="Davi Ordem Fictício", prontuario="O000", data_nascimento=date(1980, 5, 1)), INICIO
+    )
+
+    def ids(ordem: OrdemPacientes) -> list[int]:
+        return [i.paciente_id for i in cadastro.pacientes.listar(recepcao, "ordem", ordem=ordem).itens]
+
+    assert ids(OrdemPacientes.NOME) == [alice, bruno, carla, davi]
+    assert ids(OrdemPacientes.PRONTUARIO) == [davi, alice, carla, bruno]
+    # Mesmo nascimento: desempata pelo nome; sem nascimento, no fim.
+    assert ids(OrdemPacientes.NASCIMENTO) == [carla, davi, alice, bruno]
+    pagina = cadastro.pacientes.listar(recepcao, "ordem", 2, 2, ordem=OrdemPacientes.NASCIMENTO)
+    assert [i.paciente_id for i in pagina.itens] == [alice, bruno] and not pagina.tem_mais  # a página segue a ordem

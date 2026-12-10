@@ -13,7 +13,15 @@ from flask import Blueprint, abort, current_app, redirect, render_template, requ
 from werkzeug.wrappers import Response
 
 from sar.modulo_01_acesso.contrato import PermissionGuard
-from sar.modulo_02_cadastro.contrato import PARENTESCOS, DadosCobertura, Ficha, TipoCobertura, TipoEvento, TipoTelefone
+from sar.modulo_02_cadastro.contrato import (
+    PARENTESCOS,
+    DadosCobertura,
+    Ficha,
+    OrdemPacientes,
+    TipoCobertura,
+    TipoEvento,
+    TipoTelefone,
+)
 from sar.modulo_03_operacao.contrato import OrigemPar, TrocaRegistrada
 from sar.modulo_04_documentos.contrato import DocumentoDoTipo
 from sar.nucleo.contexto import Contexto
@@ -226,11 +234,23 @@ PAGINA = 30
 MINIMO_FILTRO = 3  # DD-90: com 1 ou 2 caracteres, a filtragem enquanto se digita não roda
 
 
-def _lista(contexto: Contexto, termo: str, deslocamento: int, registrar: bool) -> dict[str, Any]:
-    pagina = _servicos().pacientes.listar(contexto, termo, deslocamento, PAGINA, registrar_na_trilha=registrar)
+def _ordem(valor: str | None) -> OrdemPacientes:
+    """O critério pedido pelo título da coluna (DD-131); qualquer outro valor volta à ordem de nome."""
+    try:
+        return OrdemPacientes(valor or OrdemPacientes.NOME.value)
+    except ValueError:
+        return OrdemPacientes.NOME
+
+
+def _lista(
+    contexto: Contexto, termo: str, deslocamento: int, registrar: bool, ordem: OrdemPacientes = OrdemPacientes.NOME
+) -> dict[str, Any]:
+    pagina = _servicos().pacientes.listar(
+        contexto, termo, deslocamento, PAGINA, registrar_na_trilha=registrar, ordem=ordem
+    )
     return {
         "termo": termo, "pacientes": pagina.itens, "tem_mais": pagina.tem_mais,
-        "proximo": deslocamento + len(pagina.itens), "pode": _permissoes(contexto),
+        "proximo": deslocamento + len(pagina.itens), "pode": _permissoes(contexto), "ordem": ordem,
     }  # fmt: skip
 
 
@@ -248,7 +268,9 @@ def buscar() -> str:
     (nome ou CPF) não vai para a URL nem para o log de acesso (DD-81)."""
     contexto = contexto_atual()
     termo = request.form.get("termo", "")
-    return render_template("pacientes_busca.html", **_lista(contexto, termo, 0, registrar=True))  # busca confirmada
+    # O título da coluna, sem script, envia o formulário com "ordenar"; senão, vale a ordem em que a lista estava.
+    ordem = _ordem(request.form.get("ordenar") or request.form.get("ordem"))
+    return render_template("pacientes_busca.html", **_lista(contexto, termo, 0, registrar=True, ordem=ordem))
 
 
 @bp.post("/lista")
@@ -261,7 +283,18 @@ def lista() -> Response | str:
         return Response(status=204)  # o htmx não troca nada com 204: a lista fica como está
     deslocamento = request.args.get("deslocamento", "0")
     inicio = int(deslocamento) if deslocamento.isdigit() else 0
-    return render_template("_linhas_pacientes.html", **_lista(contexto, termo, inicio, registrar=False))
+    ordem = _ordem(request.form.get("ordem"))
+    return render_template("_linhas_pacientes.html", **_lista(contexto, termo, inicio, registrar=False, ordem=ordem))
+
+
+@bp.post("/tabela")
+def tabela() -> str:
+    """Fragmento do htmx: a tabela inteira (títulos e primeira página) na ordem pedida pelo título da coluna (DD-131).
+    Como a rolagem, não entra na trilha: é a mesma lista em outra ordem (DD-90)."""
+    contexto = contexto_atual()
+    termo = request.form.get("termo", "")
+    ordem = _ordem(request.args.get("ordem"))
+    return render_template("_tabela_pacientes.html", **_lista(contexto, termo, 0, registrar=False, ordem=ordem))
 
 
 # ------------------------------------------------------------------ ficha
