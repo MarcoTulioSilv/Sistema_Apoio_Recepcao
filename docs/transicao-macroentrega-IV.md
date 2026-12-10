@@ -168,6 +168,8 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   Na tela de parâmetros, cada perfil vê só os que altera, sem a coluna "Quem altera" (DD-129).
   Nas escalas, a enfermagem marca linhas de "Sem alocação" e as move em lote, arrastando ou pelo "Mover para"; a
   página rola sozinha durante o arraste, e o que não foi salvo fica num rascunho só da aba (DD-130).
+  Na lista de pacientes, a busca subiu para a linha do título, e os títulos de Nome, Prontuário e Nascimento ordenam
+  a lista inteira, em ordem crescente, no banco (DD-131).
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -238,7 +240,7 @@ Em `docs/pendencias.md`, o lugar único das pendências do projeto (desde 08/12/
 |---|---|---|---|
 | RF | RF-1011 (e RF-922 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-81 |
 | RNF | RNF-628 | AD | AD-27 |
-| SEG | SEG-31 | DD | DD-130 |
+| SEG | SEG-31 | DD | DD-131 |
 | QAS | QAS-15 | P (pontos validados) | P-29 |
 | INV | INV-15 | R (riscos) | R-43 |
 | MOD | MOD-11 | DOC | DOC-07 |
