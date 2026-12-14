@@ -156,13 +156,13 @@
    abaixo de 1024 px, a navegação vai para o menu de três traços (gaveta). Item atual por aria-current; o número de
    urgências some com hidden. Os menus são <details> com o painel por baixo. */
 @utility barra-superior {
-  @apply sticky top-0 z-20 flex min-h-17 items-center gap-3 bg-menu px-4 text-white lg:gap-5 lg:px-5 larga:gap-6 larga:px-8;
+  @apply sticky top-0 z-20 flex min-h-17 items-center gap-3 bg-menu px-4 text-white lg:px-5 xl:gap-5 larga:gap-6 larga:px-8;
   @media print { display: none; }
 }
 @utility marca-barra { @apply flex items-center whitespace-nowrap text-white no-underline; & > b { @apply text-2xl tracking-wide; } }
 @utility navegacao-barra { @apply hidden min-w-0 flex-1 items-stretch self-stretch lg:flex lg:justify-center larga:justify-start larga:gap-0.5; }
 @utility item-barra {
-  @apply relative flex cursor-pointer list-none flex-col items-center justify-center gap-1 border-y-3 border-transparent px-2
+  @apply relative flex cursor-pointer list-none flex-col items-center justify-center gap-1 border-y-3 border-transparent px-1.5 xl:px-2
     text-[13px] font-bold whitespace-nowrap text-menu-texto no-underline hover:text-white focus-visible:-outline-offset-4
     focus-visible:outline-white larga:flex-row larga:gap-2 larga:px-3 larga:text-[15.5px];
   &[aria-current="page"] { @apply border-b-menu-destaque text-white; }
@@ -177,8 +177,8 @@
 @utility direita-barra { @apply ml-auto flex shrink-0 items-center gap-3 text-[15px] whitespace-nowrap text-menu-texto lg:ml-0 larga:gap-5; }
 @utility relogio-barra {
   @apply tabular-nums;
-  & > [data-longo] { @apply hidden larga:inline; }
-  & > [data-curto] { @apply larga:hidden; }
+  & > [data-longo] { @apply hidden min-[1900px]:inline; }  /* por extenso só a partir de 1900 px: abre espaço à lupa (DD-134) */
+  & > [data-curto] { @apply min-[1900px]:hidden; }
 }
 @utility suspenso {
   @apply relative flex self-stretch;
@@ -221,6 +221,50 @@
 @utility icone { @apply size-5 shrink-0 fill-none stroke-current stroke-2; stroke-linecap: round; stroke-linejoin: round; }
 /* Título da tela, no alto do conteúdo, sobre o fundo de vidro (DD-110 permite títulos ali) */
 @utility titulo-pagina { @apply mb-5 flex flex-col gap-0.5; }
+
+/* Navegação (DD-134). Busca rápida na barra: só a lupa, em botão de 44 px, em toda largura; o nome e a tecla "/" vão
+   para o leitor de tela e para a dica do mouse (a barra não comporta rótulo ao lado dos itens). */
+@utility botao-busca {
+  @apply inline-flex size-11 cursor-pointer list-none items-center justify-center self-center rounded-lg border border-white/25
+    text-menu-texto hover:border-white/50 hover:text-white;
+  &::-webkit-details-marker { display: none; }
+}
+@utility painel-busca { @apply w-[min(24rem,calc(100vw-2rem))] gap-2 p-3; }
+/* "Pular para o conteúdo": só aparece com o foco do primeiro Tab */
+@utility pular-conteudo {
+  @apply fixed top-2 left-2 z-50 -translate-y-24 rounded-lg bg-superficie px-4 py-3 font-bold text-acao-escura shadow-xl
+    focus:translate-y-0;
+}
+/* Trilha da tela filha: "Voltar" ao pai e os níveis de cima, cada um link; a tela atual no fim, sem link */
+@utility trilha-tela {
+  @apply mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px];
+  & > ol { @apply m-0 flex list-none flex-wrap items-center p-0; }
+  & li { @apply flex items-center; }
+  & li + li::before { @apply px-2 text-suave content-['›']; }
+  & li > a { @apply inline-flex min-h-11 items-center font-bold; }
+  & li > [aria-current] { @apply text-suave; }
+}
+@utility voltar-tela {
+  @apply inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-borda-forte bg-superficie px-3 font-bold
+    text-acao-escura no-underline hover:bg-acao-clara;
+  & > .icone { @apply size-[18px]; }
+}
+/* Abas da ficha: presas sob a barra; a parte à vista com aria-current. Em tela estreita, a faixa rola de lado. */
+@utility abas-ficha {
+  @apply sticky top-17 z-10 mb-5 flex gap-1 overflow-x-auto rounded-xl border border-borda bg-superficie p-1 shadow-sm;
+  & > a {
+    @apply inline-flex min-h-11 shrink-0 items-center rounded-lg px-3.5 font-bold whitespace-nowrap text-suave no-underline
+      hover:bg-fundo hover:text-tinta;
+  }
+  & > a[aria-current] { @apply bg-acao-clara text-acao-escura shadow-[inset_0_-3px_0_var(--color-acao)]; }
+  @media print { display: none; }
+}
+@utility parte-ficha { @apply scroll-mt-36; }
+/* Aviso padronizado do que deu certo (_avisos.html) */
+@utility aviso-feito {
+  @apply m-0 flex w-full items-center gap-2.5 rounded-lg border border-aprovar/40 bg-aprovar-fundo p-3 font-bold text-aprovar-escura;
+  & > .icone { @apply size-[22px]; }
+}
 
 /* Quadros da preparação do turno: presentes e faltantes */
 @utility quadro {
