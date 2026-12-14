@@ -185,6 +185,7 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   pela migração 0014 (DD-137).
   A marca do SAR (o símbolo da clínica com o rim em vinho e "SAR") no ícone da aba, na barra, na tela de entrada e no
   cabeçalho dos PDFs de relatório e de indicadores (DD-138).
+  O "Mais" da barra mostra só os três pontos (DD-139).
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -255,7 +256,7 @@ Em `docs/pendencias.md`, o lugar único das pendências do projeto (desde 08/12/
 |---|---|---|---|
 | RF | RF-1012 (e RF-923 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-83 |
 | RNF | RNF-628 | AD | AD-27 |
-| SEG | SEG-31 | DD | DD-138 |
+| SEG | SEG-31 | DD | DD-139 |
 | QAS | QAS-15 | P (pontos validados) | P-29 |
 | INV | INV-15 | R (riscos) | R-43 |
 | MOD | MOD-11 | DOC | DOC-07 |
