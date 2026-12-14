@@ -4,9 +4,9 @@
 {% block cabeca %}<script src="{{ url_for('static', filename='js/quadros.js') }}" defer></script>{% endblock %}
 {# Um relatório (DDS §9.3): os filtros, as marcas e a tabela, que é a mesma do PDF e do XLSX (DD-44). Mês incompleto
    mostra quantas e quais sessões faltam (RF-913). A exportação é só da administração (§4.5). #}
+{% set trilha = [("Relatórios", url_for('relatorios.lista'))] %}
 {% block titulo_pagina %}{{ relatorio.titulo }}{% endblock %}
 {% block subtitulo %}{{ descricao }}{% endblock %}
-{% block junto_do_titulo %}<a class="btn-pequeno" href="{{ url_for('relatorios.lista') }}">Todos os relatórios</a>{% endblock %}
 {% macro bloco_relatorio(bloco, colunas) %}
 {% set id = "bloco-" ~ (bloco.titulo | lower | replace(" ", "-") | replace(",", "") | replace("—", "") ) %}
 <section class="bloco-relatorio" aria-labelledby="{{ id }}" data-bloco data-quadro>

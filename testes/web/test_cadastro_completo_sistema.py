@@ -13,7 +13,7 @@ from sar.nucleo.portas import EnderecoCep
 from testes.apoio.acesso import CriarUsuario
 from testes.apoio.cadastro import ProvedorCepFalso, montar, pessoa
 from testes.apoio.fabrica import Fabrica
-from testes.web.conftest import entrar_no_navegador
+from testes.web.conftest import entrar_no_navegador, ir_pela_barra
 
 pytestmark = pytest.mark.sistema
 
@@ -69,7 +69,7 @@ def test_cadastro_com_todos_os_campos_e_localizacao(
     page.get_by_role("button", name="Salvar paciente").click()
     expect(page.get_by_role("status")).to_contain_text("Paciente cadastrado.")
 
-    page.get_by_role("link", name="Pacientes").click()
+    ir_pela_barra(page, "Pacientes")
     page.get_by_label("Nome, prontuário, CPF ou CNS").fill(p.nome.split()[0])
     page.get_by_role("link", name=f"Abrir ficha de {p.nome}").click()
     expect(page.get_by_role("heading", name=p.nome, level=1)).to_be_visible()

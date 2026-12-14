@@ -1,4 +1,6 @@
 {% extends "layout.html" %}
+{% set trilha = [("Escalas", url_for('escalas.geral'))] %}
+{% block titulo_aba %}Escala do paciente{% endblock %}
 {% block titulo_pagina %}{{ p.nome }}{% endblock %}
 {% block subtitulo %}Prontuário {{ p.prontuario }} · {% if p.escala %}escala {{ p.escala.codigo }} ({{ p.escala.rotulo | lower }}){% elif p.em_tratamento %}sem alocação{% else %}sem tratamento em andamento{% endif %}{% endblock %}
 {% block conteudo %}
@@ -82,6 +84,5 @@
       {% endif %}
     </section>
   </div>
-  <p class="m-0"><a href="{{ url_for('escalas.geral') }}">Voltar às escalas</a></p>
 </div>
 {% endblock %}

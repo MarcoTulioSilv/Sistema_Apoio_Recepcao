@@ -2,11 +2,12 @@
 {% block cabeca %}
   <meta name="htmx-config" content="history:false includeIndicatorCSS:false">
   <script src="{{ url_for('static', filename='js/htmx-4.0.0.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/pacientes.js') }}" defer></script>
 {% endblock %}
 {% block titulo_pagina %}Pacientes{% endblock %}
 {# A busca fica na linha do título, à direita; sem subtítulo (DD-131). #}
 {% block junto_do_titulo %}
-<form class="ml-auto flex flex-wrap items-center gap-2" method="post" action="{{ url_for('pacientes.buscar') }}" role="search" id="busca">
+<form class="ml-auto flex flex-wrap items-center gap-2" method="post" action="{{ url_for('pacientes.buscar') }}" role="search" id="busca"{% if restaurar %} data-restaurar{% endif %}>
   <label class="campo"><span class="sr-only">Nome, prontuário, CPF ou CNS</span>
     <input class="entrada w-[min(26rem,calc(100vw-20rem))]" id="termo" type="search" name="termo" value="{{ termo }}" autocomplete="off"
            placeholder="Nome, prontuário, CPF ou CNS"

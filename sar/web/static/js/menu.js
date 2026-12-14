@@ -2,7 +2,7 @@
  * Os três menus da barra ("Mais", o do usuário e o de três traços) são <details> e funcionam sem script. Aqui, só a
  * conveniência: um aberto por vez, fechar com Esc (o foco volta ao botão) e com o clique fora; a data e a hora em dia a
  * cada minuto; e o número de urgências do item Pendências, relido a cada minuto do mesmo resumo do quadro da tela
- * inicial, com a marca de requisição automática, que não renova a sessão (DD-57).
+ * inicial, com a marca de requisição automática, que não renova a sessão (DD-57). A busca rápida abre com "/" (DD-134).
  */
 (function () {
   "use strict";
@@ -56,6 +56,21 @@
       });
     });
 
+    // Busca rápida (DD-134): ao abrir, o foco vai para o campo; a tecla "/" abre de qualquer tela, fora de um campo.
+    const busca = document.querySelector('details[data-menu="busca"]');
+    if (busca) {
+      const campo = busca.querySelector("[data-busca-rapida]");
+      busca.addEventListener("toggle", () => { if (busca.open && campo) campo.focus(); });
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+        const alvo = e.target;
+        if (alvo instanceof Element && alvo.closest("input, textarea, select, [contenteditable], dialog[open]")) return;
+        e.preventDefault();
+        busca.open = true;
+        if (campo) campo.focus();
+      });
+    }
+
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       const aberto = menus.find((m) => m.open);
@@ -81,6 +96,7 @@
     const sair = document.querySelector("form[data-sair]");
     if (sair) {
       sair.addEventListener("submit", () => {
+        document.dispatchEvent(new CustomEvent("sar:sair"));
         try {
           Object.keys(window.sessionStorage).filter((k) => k.startsWith("sar.")).forEach((k) => window.sessionStorage.removeItem(k));
         } catch (e) { /* sem armazenamento: nada a apagar */ }

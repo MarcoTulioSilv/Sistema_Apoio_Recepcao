@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% set d = ficha.dados %}
+{% set trilha = [("Conferência", url_for('documentos.fila'))] %}
 {% block titulo_pagina %}Conferir: {{ nome_tipo }}{% endblock %}
 {% block subtitulo %}Confira a imagem e o paciente antes de guardar. {{ s.paginas }} página{{ "s" if s.paginas and s.paginas > 1 }}.{% endblock %}
 {% block conteudo %}
@@ -60,7 +61,6 @@
         </form>
         <p class="m-0 mt-2 text-sm text-suave">Nada é guardado. Para o paciente errado, digitalize de novo pela ficha certa.</p>
       </details>
-      <p class="m-0"><a href="{{ url_for('documentos.fila') }}">Voltar à fila</a></p>
     </div>
   </div>
 </div>

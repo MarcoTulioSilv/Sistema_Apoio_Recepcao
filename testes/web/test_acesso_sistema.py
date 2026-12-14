@@ -23,7 +23,7 @@ def test_entrar_pelo_teclado_e_sair(criar_usuario: CriarUsuario, endereco: str, 
     page.get_by_label("Senha").fill(SENHA)
     page.keyboard.press("Enter")  # sem mouse
     expect(page).to_have_url(f"{endereco}/")
-    expect(page.get_by_role("heading", name="Início")).to_be_visible()
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Turnos de hoje")  # tela inicial (DD-132)
     cookie = next(c for c in page.context.cookies() if c["name"] == COOKIE_SESSAO)
     assert cookie["secure"] and cookie["httpOnly"] and cookie["sameSite"] == "Strict"
     sem_violacao(page)
@@ -58,7 +58,7 @@ def test_troca_da_senha_provisoria_no_navegador(criar_usuario: CriarUsuario, end
     page.get_by_label("Senha nova", exact=True).fill("Jabuticaba madura!")
     page.get_by_label("Repita a senha nova").fill("Jabuticaba madura!")
     page.get_by_role("button", name="Trocar a senha e entrar").click()
-    expect(page.get_by_role("heading", name="Início")).to_be_visible()
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Turnos de hoje")  # tela inicial (DD-132)
 
 
 @pytest.mark.requisito("DD-124", "RNF-406")

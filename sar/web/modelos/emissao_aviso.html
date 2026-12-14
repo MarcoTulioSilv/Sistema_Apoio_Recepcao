@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
 {% block cabeca %}<script src="{{ url_for('static', filename='js/emissao.js') }}" defer></script>{% endblock %}
 {# Aviso ou recusa da emissão, na aba que o formulário da ficha abriu (DDS §9.1). #}
+{% set trilha = [("Pacientes", url_for('pacientes.busca')), ("Ficha do paciente", url_for('pacientes.ficha', paciente_id=paciente_id))] %}
 {% block titulo_pagina %}Documento não emitido{% endblock %}
 {% block subtitulo %}Leia o aviso antes de continuar{% endblock %}
 {% block conteudo %}

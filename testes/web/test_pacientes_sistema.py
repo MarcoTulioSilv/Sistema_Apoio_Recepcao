@@ -12,7 +12,7 @@ from sar.modulo_02_cadastro.contrato import DadosCobertura, DadosPaciente, TipoC
 from testes.apoio.acesso import CriarUsuario
 from testes.apoio.cadastro import INICIO, montar, pessoa
 from testes.apoio.fabrica import Fabrica
-from testes.web.conftest import entrar_no_navegador, sem_violacao
+from testes.web.conftest import entrar_no_navegador, ir_pela_barra, sem_violacao
 
 pytestmark = pytest.mark.sistema
 
@@ -38,7 +38,7 @@ def test_da_busca_a_ficha_e_aos_pedidos(
     expect(page.get_by_role("status")).to_contain_text("Paciente cadastrado.")
     sem_violacao(page)
 
-    page.get_by_role("link", name="Pacientes").click()
+    ir_pela_barra(page, "Pacientes")
     sem_violacao(page)
     page.get_by_label("Nome, prontuário, CPF ou CNS").fill(prontuario)  # filtra enquanto digita, sem Enter
     expect(page.locator("[data-paciente]")).to_have_count(1)
@@ -95,7 +95,7 @@ def test_lista_com_rolagem_continua_e_filtro_enquanto_digita(
     page.on("console", lambda m: erros.append(m.text) if m.type == "error" else None)
     criar_usuario("sistpac_rec2")
     entrar_no_navegador(page, endereco, "sistpac_rec2")
-    page.get_by_role("link", name="Pacientes").click()
+    ir_pela_barra(page, "Pacientes")
     linhas = page.locator("[data-paciente]")
     expect(linhas).to_have_count(30)  # primeira página
     sem_violacao(page)

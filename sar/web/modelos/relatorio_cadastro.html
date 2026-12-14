@@ -3,9 +3,9 @@
 {% block cabeca %}<script src="{{ url_for('static', filename='js/quadros.js') }}" defer></script>{% endblock %}
 {# Os dados de cadastro escolhidos, num relatório só (DD-109): as tabelas de sempre, uma embaixo da outra, cada uma
    com o seu título e as suas marcas; os filtros comuns no alto. O PDF e a planilha trazem o mesmo (DD-44). #}
+{% set trilha = [("Relatórios", url_for('relatorios.lista'))] %}
 {% block titulo_pagina %}{{ composto.titulo }}{% endblock %}
 {% block subtitulo %}Dados de cadastro dos pacientes em tratamento no período, num relatório só{% endblock %}
-{% block junto_do_titulo %}<a class="btn-pequeno" href="{{ url_for('relatorios.lista') }}">Todos os relatórios</a>{% endblock %}
 {% block conteudo %}
 {% set nomes = {"cidade": "municípios", "convenio": "coberturas", "faixa_etaria": "faixas", "sexo": "categorias"} %}
 <div class="flex flex-col gap-5">

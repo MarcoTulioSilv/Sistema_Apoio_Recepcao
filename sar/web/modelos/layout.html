@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
-{% block titulo %}{% block titulo_pagina %}{% endblock %} — SAR{% endblock %}
+{# O título da aba é o nome da tela, nunca o do paciente: ele fica no histórico do navegador, no disco da estação
+   (DD-134). A tela que põe o nome no título da página redefine o titulo_aba. #}
+{% block titulo %}{% block titulo_aba %}{% block titulo_pagina %}{% endblock %}{% endblock %} — SAR{% endblock %}
 {% block cabeca_layout %}
   <script src="{{ url_for('static', filename='js/menu.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/mascaras.js') }}" defer></script>
@@ -15,8 +17,14 @@
 {% macro contador(qtd) -%}
 <span class="contador-urgencias" data-urgencias{% if not qtd %} hidden{% endif %}><span data-numero>{{ qtd or 0 }}</span><span class="sr-only"> com urgência</span></span>
 {%- endmacro %}
+{# Trilha da tela filha (DD-134): a tela declara, fora dos blocos, {% set trilha = [(rótulo, endereço), …] %} com os
+   níveis de cima, do item da barra até o pai; a tela atual entra no fim, pelo título. O primeiro nível marca o item
+   da barra, e o último é o destino do "Voltar". #}
+{% set trilha = trilha if trilha is defined else [] %}
+{% set secao_trilha = trilha[0][1] if trilha else none %}
 {% macro item_barra(item, qtd, painel=false, com_icone=true) -%}
-<a class="{{ 'item-suspenso' if painel else 'item-barra' }}" href="{{ url_for(item.endpoint) }}"{% if request.endpoint == item.endpoint or (item.secao and request.blueprint == item.secao) %} aria-current="page"{% endif %}>
+{%- set endereco = url_for(item.endpoint) -%}
+<a class="{{ 'item-suspenso' if painel else 'item-barra' }}" href="{{ endereco }}"{% if request.endpoint == item.endpoint or (item.secao and request.blueprint == item.secao) or endereco == secao_trilha %} aria-current="page"{% endif %}>
   {%- if com_icone and item.icone %}{{ icone(item.icone) }}{% endif %}<span>{{ item.rotulo }}</span>
   {%- if item.endpoint == 'pendencias.lista' and qtd is not none %}{{ contador(qtd) }}{% endif -%}
 </a>
@@ -25,6 +33,7 @@
 {% for grupo, itens in menu_grupos %}{% if not loop.first %}<hr>{% endif %}<span class="grupo-suspenso">{{ grupo }}</span>
 {% for item in itens %}{{ item_barra(item, qtd, painel=true, com_icone=false) }}{% endfor %}{% endfor %}
 {%- endmacro %}
+<a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
 <header class="barra-superior">
   <details class="gaveta" data-suspenso data-menu="gaveta">
     <summary class="botao-gaveta">{{ icone("menu") }}<span class="sr-only">Menu</span></summary>
@@ -44,6 +53,19 @@
     {% endif %}
   </nav>
   <div class="direita-barra">
+    {% if pode_busca_rapida %}
+    {# Busca rápida (DD-134): prontuário exato abre a ficha; o resto abre a lista já filtrada. Por POST: o termo não vai
+       para o endereço nem para o log de acesso (DD-81). A tecla "/" abre de qualquer tela (menu.js). #}
+    <details class="suspenso" data-suspenso data-menu="busca">
+      <summary class="botao-busca" aria-keyshortcuts="/" title="Busca rápida de paciente (tecla /)">{{ icone("buscar") }}<span class="sr-only">Busca rápida de paciente</span></summary>
+      <form class="painel-suspenso painel-busca" method="post" action="{{ url_for('pacientes.ir') }}" role="search">
+        <label class="campo"><span class="rotulo">Buscar paciente</span>
+          <input class="entrada" type="search" name="termo" autocomplete="off" required placeholder="Nome ou prontuário" data-busca-rapida></label>
+        <button class="btn-primario" type="submit">Buscar</button>
+        <p class="m-0 text-sm text-suave">O prontuário exato abre a ficha; o resto, a lista de pacientes.</p>
+      </form>
+    </details>
+    {% endif %}
     <span class="relogio-barra" data-relogio><span data-longo>{{ relogio[0] }}</span><span data-curto>{{ relogio[1] }}</span></span>
     {% set nome = nome_usuario() %}
     <details class="suspenso" data-suspenso data-menu="usuario">
@@ -73,7 +95,16 @@
     </details>
   </div>
 </header>
-<main class="p-4 sm:p-6 lg:p-8">
+<main class="p-4 focus:outline-none sm:p-6 lg:p-8" id="conteudo" tabindex="-1">
+  {% if trilha %}
+  <nav class="trilha-tela" aria-label="Você está em">
+    <a class="voltar-tela" href="{{ trilha[-1][1] }}">{{ icone("voltar") }}<span>Voltar</span><span class="sr-only"> para {{ trilha[-1][0] }}</span></a>
+    <ol>
+      {% for rotulo, endereco in trilha %}<li><a href="{{ endereco }}">{{ rotulo }}</a></li>{% endfor %}
+      <li><span aria-current="page">{{ self.titulo_pagina() }}</span></li>
+    </ol>
+  </nav>
+  {% endif %}
   <div class="titulo-pagina">
     <div class="flex flex-wrap items-center gap-3">
       <h1 class="m-0 text-[28px] leading-tight">{{ self.titulo_pagina() }}</h1>

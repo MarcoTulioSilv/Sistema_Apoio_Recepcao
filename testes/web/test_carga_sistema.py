@@ -64,7 +64,7 @@ def test_da_excecao_ao_aceite(
             page.get_by_role("group", name=rotulo, exact=True).get_by_text("Confere", exact=True).click()
         page.get_by_role("button", name="Registrar a conferência").click()
         expect(page.get_by_text("13 de 13 campos registrados")).to_be_visible()
-        page.get_by_role("link", name="Voltar à amostra").click()
+        page.get_by_role("link", name="Voltar para Amostra").click()  # DD-134
     sem_violacao(page)
 
     importados = gerado.esperados()["importados"]

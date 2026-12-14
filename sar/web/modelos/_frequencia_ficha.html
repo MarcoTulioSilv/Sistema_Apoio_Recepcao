@@ -4,7 +4,7 @@
 {% set b = p.balanco %}
 {% set base = '/pacientes/' ~ ficha.paciente_id ~ '/frequencia' %}
 {% macro sessao(item) %}{{ item.data.strftime('%d/%m') }}, {{ item.escala.rotulo | lower }}{% endmacro %}
-<section class="cartao flex flex-col gap-4 p-5" aria-labelledby="freq-t" data-frequencia>
+<section id="frequencia" class="parte-ficha cartao flex flex-col gap-4 p-5" aria-labelledby="freq-t" data-frequencia>
   <div class="flex flex-wrap items-center justify-between gap-3">
     <h2 id="freq-t" class="m-0 text-xl">Frequência de {{ frequencia.rotulo }}</h2>
     <nav class="flex gap-2" aria-label="Outros meses">

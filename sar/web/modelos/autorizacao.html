@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% block cabeca %}<script src="{{ url_for('static', filename='js/decisao.js') }}" defer></script>{% endblock %}
+{% set trilha = [("Autorizações", url_for('autorizacoes.lista'))] %}
 {% block titulo_pagina %}Análise do pedido{% endblock %}
 {% block subtitulo %}{{ estados.get(s.estado, s.estado) }}{% endblock %}
 {% block conteudo %}
@@ -59,6 +60,5 @@
     <button class="btn-neutro" type="submit">Cancelar este pedido</button>
   </form>
   {% endif %}
-  <div><a class="btn-neutro" href="{{ url_for('autorizacoes.lista') }}">Voltar às autorizações</a></div>
 </div>
 {% endblock %}

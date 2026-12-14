@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% set trilha = [("Usuários", url_for('usuarios.lista'))] %}
 {% block titulo_pagina %}{{ usuario.nome }}{% endblock %}
 {% block subtitulo %}{{ usuario.login }} · {{ perfis[usuario.perfil] }}{% endblock %}
 {% block conteudo %}
@@ -47,6 +48,5 @@
       <p class="m-0 text-sm text-suave">Usuário nunca é excluído (RF-1005): inativado, ele deixa de entrar, e o histórico continua.</p>
     </section>
   </div>
-  <div><a class="btn-neutro" href="{{ url_for('usuarios.lista') }}">Voltar à lista</a></div>
 </div>
 {% endblock %}

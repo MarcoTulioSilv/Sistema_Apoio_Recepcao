@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% set d = ficha.dados %}
+{% set trilha = [("Pacientes", url_for('pacientes.busca')), (d.nome, url_for('pacientes.ficha', paciente_id=ficha.paciente_id))] %}
 {% block titulo_pagina %}Digitalizar documento{% endblock %}
 {% block subtitulo %}{{ d.nome }} · Prontuário {{ d.prontuario }}{% endblock %}
 {% block cabeca %}<script src="{{ url_for('static', filename='js/captura.js') }}" defer></script>{% endblock %}
@@ -52,6 +53,5 @@
   </form>
 
   <div id="situacao" class="lg:col-start-1" aria-live="polite"></div>
-  <p class="m-0 lg:col-start-1"><a href="{{ url_for('pacientes.ficha', paciente_id=ficha.paciente_id) }}">Voltar à ficha</a></p>
 </div>
 {% endblock %}

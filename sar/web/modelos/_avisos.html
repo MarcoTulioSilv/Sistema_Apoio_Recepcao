@@ -1,2 +1,4 @@
+{# Aviso padronizado (DD-134): erro em faixa vermelha; o que deu certo, em faixa verde com o sinal de feito. #}
+{% from "_icones.html" import icone %}
 {% if erro %}<p class="m-0 w-full rounded-lg border border-urgencia-borda bg-urgencia-fundo p-3 font-bold text-urgencia" role="alert">{{ erro }}</p>{% endif %}
-{% if resultado %}<p class="m-0 w-full rounded-lg bg-acao-clara p-3 font-bold text-acao-escura" role="status">{{ resultado }}</p>{% endif %}
+{% if resultado %}<p class="aviso-feito" role="status">{{ icone("feito") }}<span>{{ resultado }}</span></p>{% endif %}

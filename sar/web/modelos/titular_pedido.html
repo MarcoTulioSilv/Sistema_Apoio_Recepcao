@@ -1,9 +1,9 @@
 {% extends "layout.html" %}
 {# Um pedido do titular (§15): o prazo e, para a administração, a cópia ao titular (só no pedido de acesso), concluir e
    negar com o fundamento. A cópia não encerra o pedido: depois de entregar, conclua. #}
+{% set trilha = [("Pedidos do titular", url_for('titular.lista'))] %}
 {% block titulo_pagina %}Pedido do titular{% endblock %}
 {% block subtitulo %}{{ p.nome }} · prontuário {{ p.prontuario }}{% endblock %}
-{% block junto_do_titulo %}<a class="btn-pequeno" href="{{ url_for('titular.lista') }}">Todos os pedidos</a>{% endblock %}
 {% block conteudo %}
 {# As ações vão para a coluna da direita; sem nenhuma para quem vê, o pedido ocupa a linha inteira. #}
 {% set copia = pode_copia and p.tipo.value == "confirmacao_acesso" %}

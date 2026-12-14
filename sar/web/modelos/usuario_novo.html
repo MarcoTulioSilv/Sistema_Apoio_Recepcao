@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% set trilha = [("Usuários", url_for('usuarios.lista'))] %}
 {% block titulo_pagina %}Novo usuário{% endblock %}
 {% block subtitulo %}A senha provisória aparece uma vez, depois de criar{% endblock %}
 {% block conteudo %}

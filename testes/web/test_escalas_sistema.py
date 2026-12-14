@@ -18,7 +18,7 @@ from testes.apoio.cadastro import INICIO, dados_completos
 from testes.apoio.fabrica import Fabrica
 from testes.apoio.operacao import contexto, definir_implantacao, montar, pacientes_no_turno
 from testes.apoio.relogio_controlado import RelogioControlado
-from testes.web.conftest import entrar_no_navegador, sair_pela_barra, sem_violacao
+from testes.web.conftest import entrar_no_navegador, ir_pela_barra, sair_pela_barra, sem_violacao
 
 pytestmark = pytest.mark.sistema
 
@@ -172,7 +172,7 @@ def test_alocacao_em_lote_arraste_em_grupo_rolagem_e_rascunho_da_aba(
 
     # Sair da tela e voltar: o rascunho desta aba volta, com aviso; "Descartar" desfaz tudo.
     page.set_viewport_size({"width": 1280, "height": 900})
-    page.get_by_role("link", name="Pacientes").click()
+    ir_pela_barra(page, "Pacientes")
     page.get_by_role("link", name="Escalas").click()
     expect(page.locator("[data-recuperado]")).to_contain_text("5 mudanças não salvas recuperadas")
     expect(page.get_by_label("Pacientes de 3-ter").locator(".cartao-escala")).to_have_count(3)

@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% set trilha = [("Pacientes", url_for('pacientes.busca')), (ficha.dados.nome, url_for('pacientes.ficha', paciente_id=ficha.paciente_id))] %}
 {% block titulo_pagina %}Anular cadastro{% endblock %}
 {% block subtitulo %}{{ ficha.dados.nome }} · prontuário {{ ficha.dados.prontuario }}{% endblock %}
 {% block conteudo %}

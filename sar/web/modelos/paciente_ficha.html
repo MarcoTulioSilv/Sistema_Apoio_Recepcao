@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
-{% block cabeca %}<script src="{{ url_for('static', filename='js/emissao.js') }}" defer></script>{% endblock %}
+{% block cabeca %}<script src="{{ url_for('static', filename='js/emissao.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ficha.js') }}" defer></script>{% endblock %}
 {% macro fone(t) %}({{ t.ddd }}) {{ t.numero|telefone }}{% endmacro %}
 {% macro data(d) %}{{ d.strftime('%d/%m/%Y') if d else '' }}{% endmacro %}
 {% macro campo_cobertura(convenios, sufixo) %}
@@ -35,9 +36,23 @@
 </div>
 {% endmacro %}
 {% set d = ficha.dados %}
+{% set trilha = [("Pacientes", url_for('pacientes.busca'))] %}
+{% block titulo_aba %}Ficha do paciente{% endblock %}
 {% block titulo_pagina %}{{ d.nome }}{% endblock %}
 {% block subtitulo %}Prontuário {{ d.prontuario }} · {{ situacoes[ficha.situacao] }}{% if ficha.idade is not none %} · {{ ficha.idade }} anos{% endif %}{% endblock %}
 {% block conteudo %}
+{% set imprimir = pode.emitir or pode.cracha or pode.titular %}
+{# Abas da ficha (DD-134): âncoras para as partes da página, presas sob a barra ao rolar; o ficha.js marca a parte que
+   está à vista. Sem script, são links comuns para cada parte. #}
+<nav class="abas-ficha" aria-label="Partes da ficha" data-abas-ficha>
+  <a href="#dados">Dados</a>
+  <a href="#tratamento">Tratamento</a>
+  {% if frequencia %}<a href="#frequencia">Frequência</a>{% endif %}
+  {% if documentos is not none %}<a href="#documentos">Documentos</a>{% endif %}
+  {% if imprimir %}<a href="#imprimir">Para imprimir</a>{% endif %}
+  <a href="#telefones">Telefones</a>
+  <a href="#contatos">Contatos</a>
+</nav>
 <div class="flex flex-col gap-5">
   {% include "_avisos.html" %}
   {% if impedimentos %}
@@ -103,7 +118,7 @@
      média, o tratamento desce para baixo da foto e dos dados; em tela estreita, tudo empilhado. Sem permissão de ver
      documento, não há moldura. A partir da tela média, os três quadros têm a mesma altura fixa (altura-resumo) e o
      conteúdo que passa rola por dentro (rolagem); na estreita, só o tratamento mantém o teto, com a rolagem. #}
-  <div class="cartao grid grid-cols-1 gap-5 p-5 md:items-start {{ 'md:grid-cols-[auto_minmax(0,1fr)] xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]' if documentos is not none else 'md:grid-cols-2' }}" data-resumo-ficha>
+  <div id="dados" class="parte-ficha cartao grid grid-cols-1 gap-5 p-5 md:items-start {{ 'md:grid-cols-[auto_minmax(0,1fr)] xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]' if documentos is not none else 'md:grid-cols-2' }}" data-resumo-ficha>
     {% if documentos is not none %}
     <div class="moldura-foto">
       {% if foto %}<img class="foto-paciente foto-ficha" src="{{ url_for('documentos.pagina', documento_id=foto, numero=1) }}" alt="Foto de {{ d.nome }}">
@@ -129,7 +144,7 @@
       </dl>
       </div>
     </section>
-    <section class="subquadro altura-resumo {{ 'md:col-span-2 xl:col-span-1' if documentos is not none else '' }}" aria-labelledby="trat-t">
+    <section id="tratamento" class="parte-ficha subquadro altura-resumo {{ 'md:col-span-2 xl:col-span-1' if documentos is not none else '' }}" aria-labelledby="trat-t">
       <h2 id="trat-t" class="m-0 text-xl">Tratamento</h2>
       {# O título fica; os períodos rolam por dentro do quadro. Uma cobertura por período, do início ao fim dele
          (DD-101): registrar só no período aberto que ainda não tem; trocar é encerrar e abrir outro. #}
@@ -217,9 +232,9 @@
 
   {% if documentos is not none %}{% include "_documentos_ficha.html" %}{% endif %}
 
-  {% if pode.emitir or pode.cracha or pode.titular %}{% include "_emissao_ficha.html" %}{% endif %}
+  {% if imprimir %}{% include "_emissao_ficha.html" %}{% endif %}
 
-  <section class="cartao flex flex-col gap-3 p-5" aria-labelledby="tel-t">
+  <section id="telefones" class="parte-ficha cartao flex flex-col gap-3 p-5" aria-labelledby="tel-t">
     <h2 id="tel-t" class="m-0 text-xl">Telefones do paciente</h2>
     {% for t in ficha.telefones %}
     {{ item_telefone(ficha, t, telefones, pode.contatos) }}
@@ -234,7 +249,7 @@
     {% endif %}
   </section>
 
-  <section class="cartao flex flex-col gap-3 p-5" aria-labelledby="cont-t">
+  <section id="contatos" class="parte-ficha cartao flex flex-col gap-3 p-5" aria-labelledby="cont-t">
     <h2 id="cont-t" class="m-0 text-xl">Contatos</h2>
     {% if ficha.menor_de_idade %}{# RNF-803, DD-126 #}
     <p class="aviso-menor" role="status" data-aviso-menor><strong>Paciente menor de idade ({{ ficha.idade }} anos).</strong>

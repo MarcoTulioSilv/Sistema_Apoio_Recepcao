@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {# Registro do pedido do titular (RF-1009), a partir da ficha: tipo do art. 18, canal e a data em que chegou. #}
+{% set trilha = [("Pacientes", url_for('pacientes.busca')), (paciente.nome, url_for('pacientes.ficha', paciente_id=paciente.paciente_id))] %}
 {% block titulo_pagina %}Pedido do titular{% endblock %}
 {% block subtitulo %}{{ paciente.nome }} · prontuário {{ paciente.prontuario }}{% endblock %}
 {% block conteudo %}

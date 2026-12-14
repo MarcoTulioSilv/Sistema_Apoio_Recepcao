@@ -4,12 +4,14 @@
   <script src="{{ url_for('static', filename='js/htmx-4.0.0.min.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/idade.js') }}" defer></script>
 {% endblock %}
+{% set trilha = [("Pacientes", url_for('pacientes.busca')), (nome_paciente, url_for('pacientes.ficha', paciente_id=paciente_id))] %}
 {% block titulo_pagina %}Editar dados do paciente{% endblock %}
 {% block subtitulo %}Identificação e endereço. Nome e prontuário não podem ficar vazios{% endblock %}
 {% block conteudo %}
 <form class="flex flex-col gap-4" method="post" action="{{ url_for('pacientes.editar_enviar', paciente_id=paciente_id) }}" novalidate>
   <input type="hidden" name="versao" value="{{ versao }}">
   <input type="hidden" name="paciente_id" value="{{ paciente_id }}">
+  <input type="hidden" name="nome_ficha" value="{{ nome_paciente }}">
   {% include "_avisos.html" %}
   {% include "_fieldset_identificacao.html" %}
   {% include "_fieldset_endereco.html" %}

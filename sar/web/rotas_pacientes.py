@@ -231,6 +231,7 @@ def _form() -> dict[str, str]:
 PAGINA = 30
 
 
+LINHAS_AO_VOLTAR = 300  # DD-134: teto das linhas que a lista recarrega de uma vez ao voltar onde parou
 MINIMO_FILTRO = 3  # DD-90: com 1 ou 2 caracteres, a filtragem enquanto se digita não roda
 
 
@@ -259,7 +260,9 @@ def busca() -> str:
     """A lista de todos, em ordem de nome, página a página; o filtro anda enquanto a pessoa digita."""
     contexto = contexto_atual()
     resultado = RESULTADOS["anulado"] if request.args.get("anulado") else None
-    return render_template("pacientes_busca.html", resultado=resultado, **_lista(contexto, "", 0, registrar=True))
+    return render_template(
+        "pacientes_busca.html", resultado=resultado, restaurar=True, **_lista(contexto, "", 0, registrar=True)
+    )
 
 
 @bp.post("/buscar")
@@ -271,6 +274,19 @@ def buscar() -> str:
     # O título da coluna, sem script, envia o formulário com "ordenar"; senão, vale a ordem em que a lista estava.
     ordem = _ordem(request.form.get("ordenar") or request.form.get("ordem"))
     return render_template("pacientes_busca.html", **_lista(contexto, termo, 0, registrar=True, ordem=ordem))
+
+
+@bp.post("/ir")
+def ir() -> Response | str:
+    """A busca rápida da barra (DD-134): o prontuário exato abre a ficha; qualquer outro termo abre a lista já
+    filtrada, como a busca da tela. Por POST, como ela (DD-81)."""
+    contexto = contexto_atual()
+    termo = request.form.get("termo", "").strip()
+    dados = _lista(contexto, termo, 0, registrar=True)
+    exato = [p for p in dados["pacientes"] if p.prontuario == termo]
+    if termo and len(exato) == 1:
+        return redirect(url_for("pacientes.ficha", paciente_id=exato[0].paciente_id), code=303)
+    return render_template("pacientes_busca.html", **dados)
 
 
 @bp.post("/lista")
@@ -290,11 +306,18 @@ def lista() -> Response | str:
 @bp.post("/tabela")
 def tabela() -> str:
     """Fragmento do htmx: a tabela inteira (títulos e primeira página) na ordem pedida pelo título da coluna (DD-131).
-    Como a rolagem, não entra na trilha: é a mesma lista em outra ordem (DD-90)."""
+    Como a rolagem, não entra na trilha: é a mesma lista em outra ordem (DD-90). Com "ate", traz de uma vez as linhas
+    que a lista tinha quando a pessoa saiu dela, para voltar onde parou (DD-134), até o teto de LINHAS_AO_VOLTAR."""
     contexto = contexto_atual()
     termo = request.form.get("termo", "")
     ordem = _ordem(request.args.get("ordem"))
-    return render_template("_tabela_pacientes.html", **_lista(contexto, termo, 0, registrar=False, ordem=ordem))
+    ate = request.args.get("ate", "")
+    alvo = min(int(ate), LINHAS_AO_VOLTAR) if ate.isdigit() else PAGINA
+    dados = _lista(contexto, termo, 0, registrar=False, ordem=ordem)
+    while dados["tem_mais"] and dados["proximo"] < alvo:  # páginas de 30 em 30, como a rolagem pediria
+        mais = _lista(contexto, termo, dados["proximo"], registrar=False, ordem=ordem)
+        dados = {**mais, "pacientes": (*dados["pacientes"], *mais["pacientes"])}
+    return render_template("_tabela_pacientes.html", **dados)
 
 
 # ------------------------------------------------------------------ ficha
@@ -316,7 +339,9 @@ def _valores_da_ficha(f: Ficha) -> dict[str, str]:
     return {chave: valor or "" for chave, valor in pares.items()}
 
 
-def _edicao(contexto: Contexto, paciente_id: int, versao: int, v: dict[str, str], **extra: Any) -> str:
+def _edicao(
+    contexto: Contexto, paciente_id: int, versao: int, v: dict[str, str], nome_paciente: str, **extra: Any
+) -> str:
     uf = v.get("naturalidade_uf") or UF_RESIDENCIA
     uf = uf if uf in UFS else UF_RESIDENCIA
     documentos = (
@@ -324,6 +349,7 @@ def _edicao(contexto: Contexto, paciente_id: int, versao: int, v: dict[str, str]
     )
     return render_template(
         "paciente_editar.html", paciente_id=paciente_id, versao=versao, v=municipios_para_nomes(contexto, v), ufs=UFS,
+        nome_paciente=nome_paciente,
         foto=_foto(contexto, documentos), pode_foto=GUARDA.pode(contexto, "documento.ingestao.abrir"),
         uf_naturalidade=uf,
         municipios_naturalidade=municipios_da_uf(contexto, uf), municipios_go=municipios_da_uf(contexto, UF_RESIDENCIA),
@@ -336,7 +362,7 @@ def editar(paciente_id: int) -> str:
     contexto = contexto_atual()
     GUARDA.exigir(contexto, "cadastro.paciente.atualizar")
     f = _servicos().pacientes.ver_ficha(contexto, paciente_id)
-    return _edicao(contexto, paciente_id, f.versao, _valores_da_ficha(f))
+    return _edicao(contexto, paciente_id, f.versao, _valores_da_ficha(f), f.dados.nome or "")
 
 
 @bp.post("/<int:paciente_id>/editar")
@@ -352,10 +378,14 @@ def editar_enviar(paciente_id: int) -> Response | str:
         aviso = (
             "Outra pessoa alterou este cadastro enquanto você editava. Os dados abaixo são os atuais; refaça a mudança."
         )
-        return _edicao(contexto, paciente_id, f.versao, _valores_da_ficha(f), erro=aviso)
+        return _edicao(contexto, paciente_id, f.versao, _valores_da_ficha(f), f.dados.nome or "", erro=aviso)
     except RegraViolada as erro:
         campos, geral = erro_do_formulario(contexto, erro, None)
-        return _edicao(contexto, paciente_id, versao, v, erros=campos, erro=geral or "Confira os campos marcados.")
+        # O nome da trilha é o da ficha, não o digitado: volta no campo escondido que a tela mandou (DD-134).
+        nome = request.form.get("nome_ficha", "")
+        return _edicao(
+            contexto, paciente_id, versao, v, nome, erros=campos, erro=geral or "Confira os campos marcados."
+        )
     return redirect(url_for("pacientes.ficha", paciente_id=paciente_id, resultado="atualizado"))
 
 

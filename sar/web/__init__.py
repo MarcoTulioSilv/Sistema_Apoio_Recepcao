@@ -317,6 +317,7 @@ def criar_app(servicos: ServicosWeb | None = None, config: ConfigWeb | None = No
             "perfis": ROTULOS_PERFIL,
             "perfil_atual": contexto.perfil,
             "trocar_senha": GUARDA.pode(contexto, "acesso.senha.trocar_propria"),  # no menu do usuário, na barra
+            "pode_busca_rapida": GUARDA.pode(contexto, "cadastro.paciente.buscar"),  # a lupa da barra (DD-134)
         }
 
     @app.after_request

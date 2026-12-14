@@ -87,7 +87,7 @@ def test_telas_do_incremento_5_pelo_teclado_sem_violacao(
     expect(page.get_by_role("status")).to_contain_text("Pedido registrado.")
     sem_violacao(page)
     capturar(page, "titular-pedido")
-    page.get_by_role("link", name="Todos os pedidos").click()
+    page.get_by_role("link", name="Voltar para Pedidos do titular").click()  # DD-134
     expect(page.get_by_role("table", name="Pedidos do titular")).to_contain_text(dados.nome or "")
     sem_violacao(page)
     capturar(page, "titular-lista")
@@ -110,7 +110,7 @@ def test_telas_do_incremento_5_pelo_teclado_sem_violacao(
     capturar(page, "relatorios")
     ocupacao.get_by_role("button", name="Gerar relatório").click()
     expect(page.locator("[data-total-geral]")).to_contain_text("Total geral:")
-    page.get_by_role("link", name="Todos os relatórios").click()
+    page.get_by_role("link", name="Voltar para Relatórios").click()  # DD-134
     # Dados de cadastro (DD-109): sem nenhum marcado, a lista pede um; com dois, as duas tabelas num relatório só.
     page.get_by_role("button", name="Desmarcar todos").click()
     page.get_by_role("button", name="Gerar relatório").click()

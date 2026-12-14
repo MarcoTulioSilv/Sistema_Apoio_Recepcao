@@ -3,11 +3,12 @@
    esquerda, presa no alto; à direita, cada campo do cadastro com Confere ou Diverge. A divergência se corrige na ficha,
    pela tela de sempre (item 3). Dá para registrar em partes. #}
 {% from "_carga_original.html" import ficha_p1, ligadas %}
+{% set trilha = [("Carga inicial", url_for('carga.relatorio')), ("Amostra", url_for('carga.amostra'))] %}
+{% block titulo_aba %}Conferir paciente da amostra{% endblock %}
 {% block titulo_pagina %}Conferir: {{ nome }}{% endblock %}
 {% block subtitulo %}Paciente {{ posicao }} de {{ total }} da amostra. Compare cada campo do cadastro com a ficha da planilha.{% endblock %}
 {% block conteudo %}
 <div class="flex flex-col gap-5">
-  <p class="m-0"><a href="{{ url_for('carga.amostra') }}">Voltar à amostra</a></p>
   {% include "_avisos.html" %}
   <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
     <section class="flex flex-col gap-4 self-start lg:sticky lg:top-6" aria-labelledby="pl-t">
