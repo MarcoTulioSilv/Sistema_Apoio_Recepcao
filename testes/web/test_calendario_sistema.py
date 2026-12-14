@@ -207,7 +207,7 @@ def test_nascimento_pela_lista_de_anos_e_de_meses(
     expect(calendario.get_by_role("button", name="2026", exact=True)).to_be_focused()  # abre no ano à vista
     expect(calendario.get_by_role("button", name="Mês anterior")).to_be_disabled()
     # Os limites do campo são os da regra do cadastro: de 1900 até hoje, sem ano futuro na lista.
-    ultimo = date.today().year
+    ultimo = datetime.now(FUSO_CLINICA).year
     expect(calendario.get_by_role("button", name=str(ultimo + 1), exact=True)).to_have_count(0)
     expect(calendario.get_by_role("button", name="1900", exact=True)).to_have_count(1)
     expect(calendario.get_by_role("button", name="1899", exact=True)).to_have_count(0)
