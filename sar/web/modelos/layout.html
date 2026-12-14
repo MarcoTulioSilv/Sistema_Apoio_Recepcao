@@ -47,7 +47,7 @@
     {% for item in menu_barra %}{{ item_barra(item, qtd_urgencias) }}{% endfor %}
     {% if menu_grupos %}
     <details class="suspenso" data-suspenso data-menu="mais">
-      <summary class="item-barra">{{ icone("mais") }}<span>Mais</span></summary>
+      <summary class="item-barra" title="Mais">{{ icone("mais") }}<span class="sr-only">Mais</span></summary>
       <div class="painel-suspenso painel-esquerda">{{ grupos_mais(qtd_urgencias) }}</div>
     </details>
     {% endif %}
