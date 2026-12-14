@@ -222,6 +222,7 @@
 @utility grade-cartoes { @apply m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-2 p-0; }
 @utility cartao-paciente {
   @apply flex cursor-grab select-none flex-col items-start gap-1 rounded-lg border border-borda bg-superficie p-3 active:cursor-grabbing;
+  &[hidden] { display: none; } /* escondido pela busca da sessão (DD-132) */
   &[data-situacao="faltante"] { @apply border-2 border-ausente-borda bg-ausente-fundo; }
   &[data-arrastando="true"] { @apply opacity-50; }
   [data-travado] & { @apply cursor-default; }
