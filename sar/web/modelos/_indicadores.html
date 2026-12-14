@@ -1,0 +1,127 @@
+{# Painel de indicadores (RF-923, DD-133), no alto da lista de relatórios. Cada grupo só para quem vê os relatórios de
+   onde ele vem: o de cadastro com os gerenciais, o de frequência com os operacionais. Os gráficos são o SVG do MOD-05
+   (o mesmo do PDF). Cada cartão de gráfico tem a tabela com os números, que abre com um clique em qualquer ponto do
+   cartão (relatorios.js; sem script, no "Ver tabela"). As ausências abrem o detalhe num pop-up (<dialog>). #}
+{% from "_intervalo.html" import intervalo %}
+{% macro legenda(partes) %}
+{% set total = partes | sum(attribute='valor') %}
+<ul class="legenda-grafico">
+  {% for p in partes %}<li><span class="amostra-serie" data-serie="{{ loop.index0 % 6 + 1 }}"></span><span>{{ p.rotulo }}</span>
+    <span class="numero ml-auto font-bold">{{ p.valor }}</span><span class="numero legenda-pct text-suave">{{ g.percentual(p.valor, total) }}</span></li>{% endfor %}
+</ul>
+{% endmacro %}
+{% macro tabela(partes, cabeca='Quantidade') %}
+<details class="tabela-grafico">
+  <summary>Ver tabela</summary>
+  <table class="mt-2 text-sm"><thead><tr><th scope="col" class="pr-6 text-left">Categoria</th><th scope="col" class="text-right">{{ cabeca }}</th></tr></thead>
+    <tbody>{% for p in partes %}<tr class="border-t border-linha"><td class="py-1 pr-6">{{ p.rotulo }}</td><td class="numero py-1 text-right">{{ p.valor }}</td></tr>{% endfor %}</tbody></table>
+</details>
+{% endmacro %}
+{% macro lista_barras(partes, rotulo) %}
+{% set maximo = (partes | map(attribute='valor') | max) if partes else 0 %}
+{% set total = partes | sum(attribute='valor') %}
+<ul class="lista-barras" aria-label="{{ rotulo }}">
+  {% for p in partes %}<li><span>{{ p.rotulo }}</span>{{ g.barra(p, maximo) | safe }}<span class="numero font-bold">{{ p.valor }}</span><span class="numero text-suave">{{ g.percentual(p.valor, total) }}</span></li>{% endfor %}
+</ul>
+{% endmacro %}
+{% macro cartao(titulo, subtitulo, classe='') %}
+<section class="cartao-grafico {{ classe }}" aria-label="{{ titulo }}">
+  <div class="flex flex-col gap-0.5"><h3 class="m-0 text-lg">{{ titulo }}</h3><span class="text-sm text-suave">{{ subtitulo }}</span></div>
+  {{ caller() }}
+</section>
+{% endmacro %}
+{% set c, f = ind.cadastro if ind else none, ind.frequencia if ind else none %}
+<section class="painel-indicadores" aria-labelledby="indicadores-t">
+  {{ g.LISTRAS | safe }}
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div class="flex flex-col gap-0.5"><h2 id="indicadores-t" class="m-0 text-xl">Indicadores</h2>
+      <span class="text-sm text-suave">Pacientes em tratamento em algum dia do período</span></div>
+    <div class="flex flex-wrap items-end gap-3">
+      <form class="flex flex-wrap items-end gap-3" method="get" action="{{ url_for('relatorios.lista') }}" aria-label="Período dos indicadores">
+        {{ intervalo("Período dos indicadores", "ind_inicio", a.get("ind_inicio", ind.inicio.isoformat() if ind else padrao.inicio), "ind_fim", a.get("ind_fim", ind.fim.isoformat() if ind else padrao.fim), implantacao=padrao.implantacao) }}
+        <button class="btn-secundario" type="submit">Atualizar</button>
+      </form>
+      {% if pode_exportar and ind %}
+      <form method="post" action="{{ url_for('relatorios.exportar_indicadores') }}">
+        <input type="hidden" name="ind_inicio" value="{{ ind.inicio.isoformat() }}"><input type="hidden" name="ind_fim" value="{{ ind.fim.isoformat() }}">
+        <button class="btn-neutro" type="submit">Baixar PDF</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% if erro_painel %}<p class="m-0 rounded-lg border border-urgencia-borda bg-urgencia-fundo p-3 font-bold text-urgencia" role="alert">{{ erro_painel }}</p>{% endif %}
+  {% if ind %}
+  <div class="numeros-indicadores">
+    {% if c %}
+    <div class="cartao-numero"><span class="rotulo-numero">Em tratamento hoje</span><span class="valor-numero numero">{{ c.em_tratamento_hoje }}</span><span class="text-sm text-suave">pacientes</span></div>
+    <div class="cartao-numero"><span class="rotulo-numero">Entradas no período</span><span class="valor-numero numero">{{ c.entradas }}</span><span class="text-sm text-suave">desde {{ ind.inicio.strftime('%d/%m') }}</span></div>
+    <div class="cartao-numero"><span class="rotulo-numero">Saídas no período</span><span class="valor-numero numero">{{ c.saidas }}</span><span class="text-sm text-suave">saldo de {{ '%+d' % (c.entradas - c.saidas) }} {{ 'paciente' if (c.entradas - c.saidas) | abs == 1 else 'pacientes' }}</span></div>
+    <div class="cartao-numero"><span class="rotulo-numero">Média de idade</span><span class="valor-numero numero">{{ ('%.0f' % c.media_idade) if c.media_idade is not none else '—' }}</span><span class="text-sm text-suave">anos, dos em tratamento</span></div>
+    {% endif %}
+    {% if f %}
+    <div class="cartao-numero"><span class="rotulo-numero">Presença no período</span><span class="valor-numero numero">{{ ('%d%%' % f.presenca) if f.presenca is not none else '—' }}</span><span class="text-sm text-suave">{{ f.realizadas }} realizadas, {{ f.ausencias }} {{ 'ausência' if f.ausencias == 1 else 'ausências' }}</span></div>
+    <div class="cartao-numero"{% if f.sem_confirmacao %} data-estado="atencao"{% endif %}><span class="rotulo-numero">Sessões sem confirmação</span><span class="valor-numero numero">{{ f.sem_confirmacao }}</span><span class="text-sm text-suave">{{ 'a frequência pode mudar' if f.sem_confirmacao else 'tudo confirmado no período' }}</span></div>
+    {% endif %}
+  </div>
+
+  <div class="graficos-indicadores">
+    {% if c %}
+    {% call cartao("Sexo", "Em tratamento no período") %}<div class="rosca-e-legenda">{{ g.rosca("Sexo", c.sexo, "pacientes") | safe }}{{ legenda(c.sexo) }}</div>{{ tabela(c.sexo) }}{% endcall %}
+    {% call cartao("Convênio", "Cobertura vigente no período") %}<div class="rosca-e-legenda">{{ g.rosca("Convênio", c.convenio, "pacientes") | safe }}{{ legenda(c.convenio) }}</div>{{ tabela(c.convenio) }}{% endcall %}
+    {% call cartao("Saídas por tipo", "Eventos de saída no período") %}<div class="rosca-e-legenda">{{ g.rosca("Saídas por tipo", c.saidas_por_tipo, "saídas") | safe }}{{ legenda(c.saidas_por_tipo) }}</div>{{ tabela(c.saidas_por_tipo) }}{% endcall %}
+    {% endif %}
+    {% if f %}
+    <section class="cartao-grafico{% if not c %} dois{% endif %}" aria-label="Ausências" data-abre-dialogo="dialogo-ausencias">
+      <div class="flex flex-col gap-0.5"><h3 class="m-0 text-lg">Ausências</h3><span class="text-sm text-suave">Faltas às sessões previstas, no período</span></div>
+      <span class="valor-numero numero">{{ f.ausencias }}</span>
+      <span class="text-sm text-suave">{{ f.nao_compensadas }} sem compensação{% if f.mes_em_curso %} · o mês em curso ainda pode mudar{% endif %}</span>
+      {{ g.colunas("Ausências nos últimos doze meses", f.ausencias_por_mes, f.mes_em_curso) | safe }}
+      <button class="ver-detalhes" type="button" data-abrir-dialogo="dialogo-ausencias" aria-haspopup="dialog">Ver detalhes das ausências</button>
+    </section>
+    {% endif %}
+    {% if c %}
+    {% call cartao("Pirâmide etária", "Idade na data final do período, em faixas de dez anos", "dois") %}
+      {% set maximo = [c.piramide | map(attribute='masculino') | max, c.piramide | map(attribute='feminino') | max] | max %}
+      <div class="piramide-etaria" role="img" aria-label="Pirâmide etária: {% for fx in c.piramide %}{{ fx.rotulo }}, {{ fx.masculino }} homens e {{ fx.feminino }} mulheres; {% endfor %}">
+        <div class="cabeca-piramide"><span><span class="amostra-serie" data-serie="1"></span> Masculino</span><span></span><span><span class="amostra-serie" data-serie="2"></span> Feminino</span></div>
+        {% for fx in c.piramide | reverse %}
+        <div class="linha-piramide">{{ g.barra_espelhada(fx.masculino, maximo, 'serie-1', true) | safe }}<span class="faixa-piramide numero">{{ fx.rotulo }}</span>{{ g.barra_espelhada(fx.feminino, maximo, 'serie-2', false) | safe }}</div>
+        {% endfor %}
+      </div>
+      <p class="m-0 text-center text-sm text-suave">Média de idade: <strong class="text-tinta">{{ ('%.0f' % c.media_idade) if c.media_idade is not none else '—' }} anos</strong>{% if c.media_masculino is not none %} · {{ '%.0f' % c.media_masculino }} entre os homens{% endif %}{% if c.media_feminino is not none %}, {{ '%.0f' % c.media_feminino }} entre as mulheres{% endif %}{% if c.fora_da_piramide %} · {{ c.fora_da_piramide }} sem sexo ou nascimento informado{% endif %}</p>
+      <details class="tabela-grafico"><summary>Ver tabela</summary>
+        <table class="mt-2 text-sm"><thead><tr><th scope="col" class="pr-6 text-left">Faixa</th><th scope="col" class="pr-6 text-right">Masculino</th><th scope="col" class="text-right">Feminino</th></tr></thead>
+          <tbody>{% for fx in c.piramide %}<tr class="border-t border-linha"><td class="py-1 pr-6">{{ fx.rotulo }}</td><td class="numero py-1 pr-6 text-right">{{ fx.masculino }}</td><td class="numero py-1 text-right">{{ fx.feminino }}</td></tr>{% endfor %}</tbody></table></details>
+    {% endcall %}
+    {% call cartao("Cidade", "As cinco maiores e as demais juntas", "dois") %}{{ lista_barras(c.cidades, "Pacientes por cidade") }}{{ tabela(c.cidades) }}{% endcall %}
+    {% endif %}
+    {% if f %}
+    {% call cartao("Ocupação por escala", "Pacientes alocados na data final do período (ou hoje)" ~ ("; " ~ f.sem_alocacao ~ " em tratamento sem alocação" if f.sem_alocacao else ""), "todos" if c else "dois") %}
+      {{ g.segmentada("Ocupação por escala", f.ocupacao) | safe }}{{ legenda(f.ocupacao) }}{{ tabela(f.ocupacao) }}
+    {% endcall %}
+    {% endif %}
+  </div>
+
+  {% if f %}
+  <dialog class="dialogo-detalhe" id="dialogo-ausencias" aria-labelledby="dialogo-ausencias-t">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="flex flex-col gap-0.5"><h2 id="dialogo-ausencias-t" class="m-0 text-xl">Ausências</h2>
+        <span class="text-sm text-suave">{{ ind.inicio.strftime('%d/%m/%Y') }} a {{ ind.fim.strftime('%d/%m/%Y') }}</span></div>
+      <button class="btn-neutro" type="button" data-fechar-dialogo>Fechar</button>
+    </div>
+    <div class="graficos-detalhe">
+      {% call cartao("Ausências por mês", "Últimos doze meses" ~ (" · o último ainda em curso (listrado)" if f.mes_em_curso else ""), "dois") %}
+        {{ g.colunas("Ausências por mês", f.ausencias_por_mes, f.mes_em_curso) | safe }}
+        <ul class="eixo-colunas">{% for p in f.ausencias_por_mes %}<li><span class="numero font-bold">{{ p.valor }}</span><span class="text-suave">{{ p.rotulo }}</span></li>{% endfor %}</ul>
+        {{ tabela(f.ausencias_por_mes, 'Ausências') }}
+      {% endcall %}
+      {% call cartao("Ausências por turno", "No período") %}{{ lista_barras(f.ausencias_por_turno, "Ausências por turno") }}{{ tabela(f.ausencias_por_turno, 'Ausências') }}{% endcall %}
+      {% set comp = [g.Parte("Compensadas", f.ausencias - f.nao_compensadas), g.Parte("Não compensadas", f.nao_compensadas)] %}
+      {% call cartao("Compensadas e não compensadas", "No período · compensada é a ausência reposta no mesmo mês") %}
+        <div class="rosca-e-legenda">{{ g.rosca("Compensação das ausências", comp, "ausências") | safe }}{{ legenda(comp) }}</div>{{ tabela(comp, 'Ausências') }}
+      {% endcall %}
+    </div>
+  </dialog>
+  {% endif %}
+  {% endif %}
+</section>

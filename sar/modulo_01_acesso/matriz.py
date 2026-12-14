@@ -163,6 +163,7 @@ _CATALOGO = [
                                                         "—",    "✓",       "—", "—", "—", "—", S),
     linha("`relatorio.operacional.ver`",               "✓",    "✓",       "✓", "—", "✓", "—", S),
     linha("`relatorio.gerencial.ver`",                 "—",    "✓",       "✓", "—", "—", "—", S),
+    linha("`relatorio.indicadores.cadastro.ver`",      "—",    "✓",       "✓", "—", "✓", "—", S),
     linha("`relatorio.aniversariantes.ver`",           "✓",    "✓",       "—", "—", "—", "—", N),
     linha("`relatorio.exportar`",                      "—",    "✓",       "—", "—", "—", "—", S),
     # ---- §4.6 MOD-06 Configuração

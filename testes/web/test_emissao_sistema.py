@@ -98,7 +98,9 @@ def test_telas_do_incremento_5_pelo_teclado_sem_violacao(
     page.get_by_text("Eventos por período", exact=True).click()
     eventos = page.get_by_role("form", name="Filtros: Eventos por período")
     expect(eventos.get_by_role("button", name="Período")).to_contain_text(" – ")
-    page.get_by_text("Ocupação por escala", exact=True).click()
+    page.locator('[data-relatorio="ocupacao"]').get_by_text(
+        "Ocupação por escala", exact=True
+    ).click()  # o card da lista, não o gráfico do painel
     expect(eventos).to_be_hidden()
     ocupacao = page.get_by_role("form", name="Filtros: Ocupação por escala")
     expect(ocupacao.get_by_role("combobox", name="Data de referência")).to_have_value(

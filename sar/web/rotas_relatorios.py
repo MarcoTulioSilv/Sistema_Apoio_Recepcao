@@ -13,7 +13,21 @@ from werkzeug.datastructures import MultiDict
 
 from sar.modulo_01_acesso.contrato import PermissionGuard
 from sar.modulo_02_cadastro.contrato import TipoEvento
-from sar.modulo_05_emissao.contrato import CADASTRAIS, Filtros, FormatoExportacao, Relatorio
+from sar.modulo_05_emissao.contrato import (
+    CADASTRAIS,
+    LISTRAS,
+    Filtros,
+    FormatoExportacao,
+    Indicadores,
+    Parte,
+    Relatorio,
+    barra,
+    barra_espelhada,
+    colunas,
+    percentual,
+    rosca,
+    segmentada,
+)
 from sar.nucleo.erros import AcessoNegado, NaoEncontrado, RegraViolada
 from sar.web import contexto_atual
 from sar.web.configuracao import ServicosWeb
@@ -45,6 +59,13 @@ ERROS = {
 EXPLICACOES = {Relatorio.CIDADE: "Município de residência", Relatorio.CONVENIO: "Convênio ou SUS",
                Relatorio.FAIXA_ETARIA: "Idade no último dia em tratamento, com a média",
                Relatorio.SEXO: "Feminino, masculino e não informado"}  # fmt: skip
+
+
+# Os gráficos do painel (DD-133): o SVG sai pronto do MOD-05, o mesmo do PDF.
+GRAFICOS = {
+    "rosca": rosca, "segmentada": segmentada, "colunas": colunas, "barra": barra, "barra_espelhada": barra_espelhada,
+    "percentual": percentual, "Parte": Parte, "LISTRAS": LISTRAS,
+}  # fmt: skip
 
 
 def _servicos() -> ServicosWeb:
@@ -113,11 +134,37 @@ def _lista(argumentos: MultiDict[str, str], erro: str | None = None) -> str:
     # Formulário já enviado (o campo "escolha" vai junto): as caixas como estavam, inclusive todas desmarcadas.
     enviado = "escolha" in argumentos
     marcados = set(argumentos.getlist("incluir")) if enviado else {r.value for r in cadastrais}
+    indicadores, erro_painel = _painel(argumentos)
     return render_template(
         "relatorios.html", relatorios=sorted(cima, key=lambda r: not r.operacional), cadastrais=cadastrais,
         descricoes=DESCRICOES, explicacoes=EXPLICACOES, marcados=marcados, a=argumentos, hoje=_hoje().isoformat(),
-        erro=erro, padrao=_padroes(), eventos=EVENTOS,
+        erro=erro, padrao=_padroes(), eventos=EVENTOS, ind=indicadores, erro_painel=erro_painel, g=GRAFICOS,
+        pode_exportar=GUARDA.pode(contexto, "relatorio.exportar"),
     )  # fmt: skip
+
+
+def _periodo_painel(argumentos: MultiDict[str, str]) -> tuple[date, date]:
+    """O período do painel (DD-133): o mês corrente até hoje, como nos relatórios de cadastro (DD-121)."""
+    hoje = _hoje()
+    return _data(argumentos.get("ind_inicio")) or hoje.replace(day=1), _data(argumentos.get("ind_fim")) or hoje
+
+
+def _painel(argumentos: MultiDict[str, str]) -> tuple[Indicadores | None, str | None]:
+    """O painel de indicadores no alto da lista (RF-923): cada grupo só para quem vê os relatórios dele."""
+    try:
+        return _servicos().relatorios.indicadores(contexto_atual(), *_periodo_painel(argumentos)), None
+    except RegraViolada as violada:
+        return None, ERROS.get(violada.codigo, "Confira o período.")
+
+
+@bp.post("/indicadores/exportar")
+def exportar_indicadores() -> Response:
+    """O painel em PDF, só pela administração (§4.5); com período inválido, a lista volta com o aviso."""
+    try:
+        arquivo = _servicos().relatorios.exportar_indicadores(contexto_atual(), *_periodo_painel(request.form))
+    except RegraViolada as violada:
+        return Response(_lista(request.form, ERROS.get(violada.codigo, "Confira o período.")), status=422)
+    return anexo(arquivo.conteudo, arquivo.nome_arquivo, arquivo.tipo_mime)
 
 
 def _escolhidos(dados: MultiDict[str, str]) -> list[Relatorio]:

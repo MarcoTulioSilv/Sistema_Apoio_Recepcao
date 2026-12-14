@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Indicadores</title>
+<style>
+  /* O painel de indicadores em PDF (RF-923, DD-133): os mesmos números e gráficos da tela, cada gráfico com a sua
+     tabela; só o que o perfil vê. Os gráficos são o SVG do graficos.py, desenhado pelo WeasyPrint; nada é buscado
+     fora (DD-46). Cores da paleta validada da tela, na mesma ordem. */
+  @page {
+    size: A4;
+    margin: 16mm 14mm 18mm 14mm;
+    @bottom-left { content: "Página " counter(page) " de " counter(pages); font: 7pt "Liberation Sans", Arial, sans-serif; color: #555; }
+    @bottom-right { content: element(rodape); }
+  }
+  .rodape { position: running(rodape); font: 7pt "Liberation Sans", Arial, sans-serif; color: #555; }
+  body { font: 9pt/1.35 "Liberation Sans", Arial, sans-serif; color: #000; }
+  /* Cabeçalho: o logotipo da clínica e, numa linha, "SAR - Sistema de Apoio à Recepção · <nome da clínica>". */
+  .cabecalho { display: flex; align-items: center; gap: 4mm; border-bottom: 0.6pt solid #000; padding-bottom: 3mm; margin-bottom: 4mm; }
+  .cabecalho img { height: 15mm; }
+  .cabecalho .linha-sistema { flex: 1; font-size: 11pt; }
+  h1 { font-size: 13pt; margin: 0 0 1mm; }
+  h2 { font-size: 11pt; margin: 5mm 0 2mm; }
+  h3 { font-size: 10pt; margin: 0 0 1mm; }
+  .periodo { margin: 0 0 3mm; }
+  .numeros { width: 100%; border-collapse: collapse; }
+  .numeros td { border: 0.4pt solid #999; padding: 1.5mm 2mm; width: 33%; vertical-align: top; }
+  .numeros .valor { display: block; font-size: 15pt; font-weight: bold; }
+  .grafico { break-inside: avoid; margin-top: 4mm; }
+  .grafico .nota { margin: 1mm 0 0; color: #444; }
+  .lado { display: flex; gap: 6mm; align-items: center; }
+  .grafico-rosca { width: 38mm; height: 38mm; flex-shrink: 0; }
+  .grafico-segmentado { width: 100%; height: 10mm; }
+  .grafico-colunas { width: 100%; height: 34mm; }
+  .grafico-barra { width: 100%; height: 3.6mm; }
+  .grafico-meia-barra { width: 55mm; height: 4mm; }
+  table.dados { border-collapse: collapse; margin-top: 2mm; }
+  table.dados td, table.dados th { border-bottom: 0.3pt solid #bbb; padding: 0.6mm 2mm; text-align: left; }
+  table.dados .num { text-align: right; }
+  .linhas td { padding: 0.5mm 1.5mm; }
+  .linhas .barra-cel { width: 70mm; }
+  .piramide td { padding: 0.3mm 1mm; }
+  .piramide .meia { width: 55mm; }
+  .amostra { display: inline-block; width: 2.6mm; height: 2.6mm; margin-right: 1mm; vertical-align: -0.3mm; }
+  .a1 { background: #257de0; } .a2 { background: #f47230; } .a3 { background: #00b894; }
+  .a4 { background: #f2a600; } .a5 { background: #ee7fac; } .a6 { background: #008a17; }
+</style>
+</head>
+<body>
+<div class="rodape">Gerado em {{ gerado_em }} · Código de integridade: {{ codigo_integridade }}</div>
+<div class="cabecalho">
+  {% if logotipo %}<img src="{{ logotipo }}" alt="">{% endif %}
+  <div class="linha-sistema"><strong>SAR</strong> - Sistema de Apoio à Recepção · {{ clinica_nome }}</div>
+</div>
+<h1>Indicadores</h1>
+<p class="periodo"><strong>Período:</strong> {{ periodo }}</p>
+{% macro legenda(partes) %}
+<table class="dados">{% set total = partes | sum(attribute='valor') %}
+{% for p in partes %}<tr><td><span class="amostra a{{ loop.index0 % 6 + 1 }}"></span>{{ p.rotulo }}</td><td class="num">{{ p.valor }}</td><td class="num">{{ g.percentual(p.valor, total) }}</td></tr>{% endfor %}
+</table>
+{% endmacro %}
+{% macro lista_barras(partes) %}
+{% set maximo = (partes | map(attribute='valor') | max) if partes else 0 %}
+<table class="dados linhas">
+{% for p in partes %}<tr><td>{{ p.rotulo }}</td><td class="barra-cel">{{ g.para_pdf(g.barra(p, maximo)) | safe }}</td><td class="num">{{ p.valor }}</td></tr>{% endfor %}
+</table>
+{% endmacro %}
+{% set c = i.cadastro %}{% set f = i.frequencia %}
+<table class="numeros"><tr>
+{% if c %}
+  <td>Em tratamento hoje<span class="valor">{{ c.em_tratamento_hoje }}</span>pacientes</td>
+  <td>Entradas no período<span class="valor">{{ c.entradas }}</span></td>
+  <td>Saídas no período<span class="valor">{{ c.saidas }}</span>saldo de {{ '%+d' % (c.entradas - c.saidas) }}</td>
+</tr><tr>
+  <td>Média de idade<span class="valor">{{ ('%.0f' % c.media_idade) if c.media_idade is not none else '—' }}</span>anos</td>
+{% endif %}
+{% if f %}
+  <td>Presença no período<span class="valor">{{ ('%d%%' % f.presenca) if f.presenca is not none else '—' }}</span>{{ f.realizadas }} realizadas, {{ f.ausencias }} {{ 'ausência' if f.ausencias == 1 else 'ausências' }}</td>
+  <td>Sessões sem confirmação<span class="valor">{{ f.sem_confirmacao }}</span>a frequência pode mudar</td>
+{% endif %}
+</tr></table>
+
+{% if c %}
+<h2>Cadastro e movimento</h2>
+<section class="grafico"><h3>Sexo</h3><div class="lado">{{ g.para_pdf(g.rosca('Sexo', c.sexo, 'pacientes')) | safe }}{{ legenda(c.sexo) }}</div></section>
+<section class="grafico"><h3>Convênio</h3><div class="lado">{{ g.para_pdf(g.rosca('Convênio', c.convenio, 'pacientes')) | safe }}{{ legenda(c.convenio) }}</div></section>
+<section class="grafico"><h3>Saídas por tipo</h3><div class="lado">{{ g.para_pdf(g.rosca('Saídas por tipo', c.saidas_por_tipo, 'saídas')) | safe }}{{ legenda(c.saidas_por_tipo) }}</div></section>
+<section class="grafico"><h3>Pirâmide etária</h3>
+  {% set maximo = [c.piramide | map(attribute='masculino') | max, c.piramide | map(attribute='feminino') | max] | max %}
+  <table class="dados piramide"><tr><th class="num">Masculino</th><th>Faixa</th><th>Feminino</th></tr>
+  {% for faixa in c.piramide | reverse %}<tr><td class="meia">{{ g.para_pdf(g.barra_espelhada(faixa.masculino, maximo, 'serie-1', true)) | safe }}</td>
+    <td>{{ faixa.rotulo }}</td><td class="meia">{{ g.para_pdf(g.barra_espelhada(faixa.feminino, maximo, 'serie-2', false)) | safe }}</td></tr>{% endfor %}
+  </table>
+  <p class="nota">Média de idade: {{ ('%.0f' % c.media_idade) if c.media_idade is not none else '—' }} anos{% if c.media_masculino is not none %} · {{ '%.0f' % c.media_masculino }} entre os homens{% endif %}{% if c.media_feminino is not none %}, {{ '%.0f' % c.media_feminino }} entre as mulheres{% endif %}{% if c.fora_da_piramide %} · {{ c.fora_da_piramide }} sem sexo ou nascimento informado, fora da pirâmide{% endif %}</p>
+</section>
+<section class="grafico"><h3>Cidade</h3>{{ lista_barras(c.cidades) }}</section>
+{% endif %}
+
+{% if f %}
+<h2>Frequência e escalas</h2>
+<section class="grafico"><h3>Ocupação por escala</h3>{{ g.para_pdf(g.segmentada('Ocupação por escala', f.ocupacao)) | safe }}{{ legenda(f.ocupacao) }}
+  {% if f.sem_alocacao %}<p class="nota">{{ f.sem_alocacao }} em tratamento sem alocação.</p>{% endif %}</section>
+<section class="grafico"><h3>Ausências por mês</h3>{{ g.para_pdf(g.colunas('Ausências por mês', f.ausencias_por_mes, f.mes_em_curso)) | safe }}
+  <table class="dados"><tr>{% for p in f.ausencias_por_mes %}<th class="num">{{ p.rotulo }}</th>{% endfor %}</tr>
+  <tr>{% for p in f.ausencias_por_mes %}<td class="num">{{ p.valor }}</td>{% endfor %}</tr></table>
+  {% if f.mes_em_curso %}<p class="nota">O último mês ainda está em curso (coluna mais clara): o número dele muda.</p>{% endif %}</section>
+<section class="grafico"><h3>Ausências por turno</h3>{{ lista_barras(f.ausencias_por_turno) }}</section>
+<section class="grafico"><h3>Compensadas e não compensadas</h3>
+  {% set comp = [g.Parte('Compensadas', f.ausencias - f.nao_compensadas), g.Parte('Não compensadas', f.nao_compensadas)] %}
+  <div class="lado">{{ g.para_pdf(g.rosca('Compensação das ausências', comp, 'ausências')) | safe }}{{ legenda(comp) }}</div></section>
+{% endif %}
+</body>
+</html>

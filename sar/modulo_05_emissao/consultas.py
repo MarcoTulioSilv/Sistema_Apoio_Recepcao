@@ -10,7 +10,7 @@ from datetime import date
 
 from sar.modulo_02_cadastro.contrato import PacienteRelatorio, PeriodoRelatorio, Sexo, TipoCobertura, TipoEvento
 from sar.modulo_03_operacao.contrato import Escala, PacienteNaEscala, PareamentoDoMes
-from sar.modulo_05_emissao.contrato import Bloco, Coluna
+from sar.modulo_05_emissao.contrato import Bloco, Coluna, Parte
 from sar.modulo_05_emissao.regras import data_curta
 from sar.modulo_06_configuracao.contrato import FaixaEtaria
 
@@ -236,3 +236,102 @@ def recorte_livre(
         if any(toca(p, inicio, fim) for p in paciente.periodos)
     ]
     return (PACIENTE, PRONTUARIO, Coluna("Sessões realizadas", numerica=True)), linhas
+
+
+# ------------------------------------------------------------------ painel de indicadores (RF-923, DD-133)
+DIAS_CURTOS = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
+TURNOS = {1: "Primeiro turno", 2: "Segundo turno", 3: "Terceiro turno"}  # DD-75: sem o código da escala
+MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+
+
+def partes(linhas: Linhas, maximo: int, outros: str) -> list[Parte]:
+    """As linhas de uma contagem (sem a de total) como partes de gráfico: até `maximo` partes; passando disso, as
+    maiores e uma última com a soma das demais, chamada `outros` com a quantidade de categorias juntadas."""
+    totais = (TOTAL, "Total de pacientes")
+    contadas = [Parte(str(rotulo), int(valor)) for rotulo, valor in linhas if rotulo not in totais]
+    if len(contadas) <= maximo:
+        return contadas
+    ordenadas = sorted(contadas, key=lambda p: -p.valor)
+    resto = ordenadas[maximo - 1 :]
+    return [*ordenadas[: maximo - 1], Parte(outros.format(len(resto)), sum(p.valor for p in resto))]
+
+
+def em_tratamento_em(base: Iterable[PacienteRelatorio], data: date) -> int:
+    return sum(1 for paciente in base if any(em_tratamento(p, data) for p in paciente.periodos))
+
+
+def saidas_por_tipo(base: Iterable[PacienteRelatorio], inicio: date, fim: date) -> list[Parte]:
+    """RF-904 contado: os cinco tipos, na ordem fixa, inclusive com zero (a cor de cada tipo não muda de um período
+    para outro)."""
+    contados = Counter(
+        p.evento_tipo for paciente in base for p in paciente.periodos
+        if p.evento_tipo is not None and p.evento_data is not None and inicio <= p.evento_data <= fim
+    )  # fmt: skip
+    return [Parte(rotulo, contados.get(tipo, 0)) for tipo, rotulo in EVENTOS.items()]
+
+
+def _media(idades: Sequence[int]) -> float | None:
+    return sum(idades) / len(idades) if idades else None
+
+
+def piramide(
+    base: Iterable[PacienteRelatorio], inicio: date, fim: date, faixas: Sequence[FaixaEtaria]
+) -> tuple[list[tuple[str, int, int]], float | None, float | None, float | None, int]:
+    """A pirâmide etária (RF-910 por sexo): por faixa, homens e mulheres em tratamento no período, com a idade no
+    último dia em tratamento (DD-121). Devolve as faixas, a média geral e a de cada sexo, e quantos ficaram fora por
+    falta de sexo ou de nascimento."""
+    homens: Counter[str] = Counter()
+    mulheres: Counter[str] = Counter()
+    idades: dict[str, list[int]] = {"todos": [], "M": [], "F": []}
+    fora = 0
+    for paciente in base:
+        dia = ultimo_dia_no_periodo(paciente, inicio, fim)
+        if dia is None:
+            continue
+        anos = idade(paciente.data_nascimento, dia) if paciente.data_nascimento else None
+        if anos is not None:
+            idades["todos"].append(anos)
+        if anos is None or paciente.sexo is None:
+            fora += 1
+            continue
+        rotulo = next(f.rotulo for f in faixas if anos >= f.inicio and (f.fim is None or anos <= f.fim))
+        if paciente.sexo is Sexo.MASCULINO:
+            homens[rotulo] += 1
+            idades["M"].append(anos)
+        else:
+            mulheres[rotulo] += 1
+            idades["F"].append(anos)
+    linhas = [(f.rotulo, homens.get(f.rotulo, 0), mulheres.get(f.rotulo, 0)) for f in faixas]
+    return linhas, _media(idades["todos"]), _media(idades["M"]), _media(idades["F"]), fora
+
+
+def rotulo_curto_escala(escala: Escala) -> str:
+    """ "Primeiro turno · seg, qua, sex" (DD-75: sem o código da escala fora das telas da enfermagem)."""
+    return f"{TURNOS[escala.turno]} · {', '.join(DIAS_CURTOS[d] for d in sorted(escala.dias))}"
+
+
+def ocupacao_por_escala(escalas: Sequence[Escala], distribuicao: Sequence[PacienteNaEscala]) -> tuple[list[Parte], int]:
+    """RF-908 contado: pacientes por escala, na ordem do relatório de ocupação, e os sem alocação à parte."""
+    contados = Counter(p.escala.id for p in distribuicao if p.escala is not None)
+    partes_ = [Parte(rotulo_curto_escala(e), contados.get(e.id, 0)) for e in sorted(escalas, key=_ordem_da_escala)]
+    return partes_, sum(1 for p in distribuicao if p.escala is None)
+
+
+def ausencias_do_mes(pareamento: PareamentoDoMes) -> list[tuple[date, Escala, bool]]:
+    """As ausências de um paciente no mês, com a escala e se foram compensadas (as que têm par, RF-918)."""
+    compensadas = [(par.ausencia.data, par.ausencia.escala, True) for par in pareamento.pares]
+    livres = [(item.data, item.escala, False) for item in pareamento.ausencias_livres]
+    return compensadas + livres
+
+
+def resumo_ausencias(
+    ausencias: Sequence[tuple[date, Escala, bool]], inicio: date, fim: date, meses: Sequence[str],
+    escalas: Sequence[Escala],
+) -> tuple[int, int, list[Parte], list[Parte]]:  # fmt: skip
+    """No período, o total e as não compensadas, e por escala; e, nos meses pedidos (AAAA-MM), o total de cada um."""
+    no_periodo = [a for a in ausencias if inicio <= a[0] <= fim]
+    por_escala = Counter(a[1].id for a in no_periodo)
+    por_mes = Counter(a[0].strftime("%Y-%m") for a in ausencias)
+    turnos = [Parte(rotulo_curto_escala(e), por_escala.get(e.id, 0)) for e in sorted(escalas, key=_ordem_da_escala)]
+    mensais = [Parte(MESES[int(m[5:]) - 1], por_mes.get(m, 0)) for m in meses]
+    return len(no_periodo), sum(1 for a in no_periodo if not a[2]), mensais, turnos

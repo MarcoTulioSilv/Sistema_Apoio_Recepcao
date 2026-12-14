@@ -8,6 +8,14 @@ from datetime import date, datetime
 from enum import StrEnum
 from typing import Protocol
 
+from sar.modulo_05_emissao.graficos import LISTRAS as LISTRAS
+from sar.modulo_05_emissao.graficos import Parte as Parte
+from sar.modulo_05_emissao.graficos import barra as barra
+from sar.modulo_05_emissao.graficos import barra_espelhada as barra_espelhada
+from sar.modulo_05_emissao.graficos import colunas as colunas
+from sar.modulo_05_emissao.graficos import percentual as percentual
+from sar.modulo_05_emissao.graficos import rosca as rosca
+from sar.modulo_05_emissao.graficos import segmentada as segmentada
 from sar.nucleo.contexto import Contexto
 
 
@@ -280,6 +288,63 @@ class ArquivoRelatorio:
     tipo_mime: str
 
 
+# ------------------------------------------------------------------ painel de indicadores (RF-923, DD-133)
+@dataclass(frozen=True, slots=True)
+class FaixaPiramide:
+    rotulo: str
+    masculino: int
+    feminino: int
+
+
+@dataclass(frozen=True, slots=True)
+class IndicadoresCadastro:
+    """O que vem dos relatórios gerenciais (cadastro e movimento), no período; o "hoje" é a data de hoje."""
+
+    em_tratamento_hoje: int
+    entradas: int
+    saidas: int
+    saidas_por_tipo: tuple[Parte, ...]  # os cinco tipos, na ordem fixa, inclusive com zero
+    media_idade: float | None
+    media_masculino: float | None
+    media_feminino: float | None
+    sexo: tuple[Parte, ...]
+    convenio: tuple[Parte, ...]  # no máximo quatro: as três maiores e "Outros"
+    piramide: tuple[FaixaPiramide, ...]  # da faixa mais nova para a mais velha
+    fora_da_piramide: int  # sem sexo ou sem nascimento informado
+    cidades: tuple[Parte, ...]  # as cinco maiores e "Outras (n)"
+
+
+@dataclass(frozen=True, slots=True)
+class IndicadoresFrequencia:
+    """O que vem dos relatórios operacionais (frequência e escalas), no período."""
+
+    realizadas: int
+    ausencias: int
+    nao_compensadas: int
+    sem_confirmacao: int  # sessões já começadas e não confirmadas no período (RF-914)
+    ocupacao: tuple[Parte, ...]  # as seis escalas, na ordem do relatório de ocupação, na data final (ou hoje)
+    sem_alocacao: int
+    ausencias_por_mes: tuple[Parte, ...]  # os doze meses até o do fim do período
+    mes_em_curso: bool  # o último mês ainda não acabou: o número dele muda
+    ausencias_por_turno: tuple[Parte, ...]
+
+    @property
+    def presenca(self) -> int | None:
+        """Sessões realizadas sobre realizadas e ausências, em %; None sem nenhuma das duas."""
+        feitas = self.realizadas + self.ausencias
+        return round(100 * self.realizadas / feitas) if feitas else None
+
+
+@dataclass(frozen=True, slots=True)
+class Indicadores:
+    """Cada grupo só para quem vê os relatórios de onde ele vem (§4.5); None para os outros."""
+
+    inicio: date
+    fim: date
+    cadastro: IndicadoresCadastro | None
+    frequencia: IndicadoresFrequencia | None
+
+
 class FormatoExportacao(StrEnum):
     PDF = "pdf"
     XLSX = "xlsx"
@@ -313,6 +378,17 @@ class RelatorioService(Protocol):
         self, contexto: Contexto, relatorios: Sequence[Relatorio], filtros: Filtros, formato: FormatoExportacao
     ) -> ArquivoRelatorio:
         """O mesmo, num arquivo só (PDF ou XLSX), só pela administração; cada um auditado como em `exportar`."""
+        ...
+
+    def indicadores(self, contexto: Contexto, inicio: date, fim: date) -> Indicadores:
+        """O painel de indicadores do período (RF-923, DD-133): os de cadastro para quem tem
+        `relatorio.indicadores.cadastro.ver` (administração, visualizador e enfermagem), os de frequência para quem vê
+        os relatórios operacionais. AcessoNegado para quem não vê nenhum;
+        RegraViolada("relatorio.filtro.periodo") sem período válido. Auditado com o período, por grupo visto."""
+        ...
+
+    def exportar_indicadores(self, contexto: Contexto, inicio: date, fim: date) -> ArquivoRelatorio:
+        """O mesmo painel em PDF, com os gráficos e as tabelas; só a administração (§4.5). Auditado com o período."""
         ...
 
     def implantacao(self, contexto: Contexto) -> date | None:

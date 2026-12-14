@@ -11,15 +11,19 @@ from datetime import date, timedelta
 from sar.modulo_01_acesso.contrato import AuditService, PermissionGuard
 from sar.modulo_02_cadastro.contrato import LeituraCadastro, PacienteRelatorio, TipoEvento
 from sar.modulo_03_operacao.contrato import ROTULOS_TURNO, LeituraOperacao
-from sar.modulo_05_emissao import comum, consultas, exportacao, regras
+from sar.modulo_05_emissao import comum, consultas, exportacao, graficos, pdf, regras
 from sar.modulo_05_emissao.contrato import (
     CADASTRAIS,
     TITULO_CADASTRAIS,
     ArquivoRelatorio,
     Bloco,
     Composto,
+    FaixaPiramide,
     Filtros,
     FormatoExportacao,
+    Indicadores,
+    IndicadoresCadastro,
+    IndicadoresFrequencia,
     Marca,
     Relatorio,
     Tabela,
@@ -46,6 +50,16 @@ def operacao_de_ver(relatorio: Relatorio) -> str:
 
 def _mes(competencia: str) -> str:
     return f"{competencia[5:]}/{competencia[:4]}"
+
+
+def _doze_meses(fim: date) -> list[str]:
+    """Os doze meses (AAAA-MM) que terminam no mês da data, do mais antigo para o mais novo."""
+    ano, mes = fim.year, fim.month
+    meses = []
+    for _ in range(12):
+        meses.append(f"{ano:04d}-{mes:02d}")
+        ano, mes = (ano - 1, 12) if mes == 1 else (ano, mes - 1)
+    return meses[::-1]
 
 
 def _competencias(inicio: date, fim: date) -> list[str]:
@@ -151,6 +165,48 @@ class ServicoRelatorios:
             self._validar(contexto, relatorio, filtros)
         return escolhidos
 
+    def indicadores(self, contexto: Contexto, inicio: date, fim: date) -> Indicadores:
+        cadastro, frequencia = self._grupos(contexto, inicio, fim)
+        periodo = f"inicio={inicio.isoformat()}; fim={fim.isoformat()}"
+
+        def operacao(uow: UnidadeDeTrabalho) -> Indicadores:
+            indicadores = self._indicadores(uow, contexto, inicio, fim, cadastro, frequencia)
+            vistos = (("relatorio.indicadores.cadastro.ver", cadastro), ("relatorio.operacional.ver", frequencia))
+            for ver, visto in vistos:
+                if visto:  # como cada relatório: quem viu, o quê e com que período (sem dado de paciente)
+                    self._servicos()[0].registrar(uow, contexto, ver, "relatorio", "indicadores",
+                                                  {"filtros": (None, periodo)})  # fmt: skip
+            return indicadores
+
+        return self._executar(operacao)
+
+    def exportar_indicadores(self, contexto: Contexto, inicio: date, fim: date) -> ArquivoRelatorio:
+        GUARDA.exigir(contexto, "relatorio.exportar")
+        cadastro, frequencia = self._grupos(contexto, inicio, fim)
+        auditoria, _, referencias, _ = self._servicos()
+
+        def montar(uow: UnidadeDeTrabalho) -> tuple[Indicadores, comum.Comuns]:
+            indicadores = self._indicadores(uow, contexto, inicio, fim, cadastro, frequencia)
+            return indicadores, comum.ler(uow, referencias, auditoria, contexto.instante)
+
+        indicadores, comuns = self._executar(montar)
+        conteudo = pdf.para_pdf(pdf.html("indicadores.html", {
+            "i": indicadores, "g": graficos, "periodo": f"{regras.data_curta(inicio)} a {regras.data_curta(fim)}",
+            "gerado_em": contexto.instante.astimezone(regras.FUSO).strftime("%d/%m/%Y %H:%M"),
+            "codigo_integridade": comuns.valores["codigo_integridade"],
+            "clinica_nome": comuns.valores["clinica_nome"],  # o cabeçalho, como o dos documentos (RF-802)
+            "logotipo": pdf.imagem_embutida(comuns.logotipo),
+        }))  # fmt: skip
+        periodo = f"inicio={inicio.isoformat()}; fim={fim.isoformat()}"
+
+        def registrar(uow: UnidadeDeTrabalho) -> None:  # RNF-607: o quê, o período e o formato
+            auditoria.registrar(uow, contexto, "relatorio.exportar", "relatorio", "indicadores",
+                                {"formato": (None, "pdf"), "filtros": (None, periodo)})  # fmt: skip
+
+        self._executar(registrar)
+        nome = f"indicadores-{regras.hoje(contexto.instante).isoformat()}.pdf"
+        return ArquivoRelatorio(conteudo, nome, exportacao.PDF)
+
     def implantacao(self, contexto: Contexto) -> date | None:
         if not self.disponiveis(contexto):
             raise AcessoNegado()
@@ -160,6 +216,85 @@ class ServicoRelatorios:
     def aniversariantes(self, contexto: Contexto, data: date) -> list[str]:
         GUARDA.exigir(contexto, "relatorio.aniversariantes.ver")
         return [i.nome for i in self._executar(lambda uow: self._leitura.aniversariantes(uow, data))]
+
+    # ---------------------------------------------------------------- indicadores (RF-923, DD-133)
+    @staticmethod
+    def _grupos(contexto: Contexto, inicio: date, fim: date) -> tuple[bool, bool]:
+        """Os grupos que o perfil vê: o de frequência com os relatórios operacionais (§4.5); o de cadastro, só
+        contagens, com a operação própria, que a enfermagem também tem sem ver os relatórios gerenciais (DD-133). O TI
+        não vê nenhum (RF-1004)."""
+        cadastro = GUARDA.pode(contexto, "relatorio.indicadores.cadastro.ver")
+        frequencia = GUARDA.pode(contexto, "relatorio.operacional.ver")
+        if not (cadastro or frequencia):
+            raise AcessoNegado()
+        if inicio > fim:
+            raise RegraViolada("relatorio.filtro.periodo")  # RF-901
+        return cadastro, frequencia
+
+    def _indicadores(
+        self, uow: UnidadeDeTrabalho, contexto: Contexto, inicio: date, fim: date, cadastro: bool, frequencia: bool
+    ) -> Indicadores:
+        hoje = regras.hoje(contexto.instante)
+        return Indicadores(
+            inicio, fim,
+            self._indicadores_cadastro(uow, inicio, fim, hoje) if cadastro else None,
+            self._indicadores_frequencia(uow, contexto, inicio, fim, hoje) if frequencia else None,
+        )  # fmt: skip
+
+    def _indicadores_cadastro(self, uow: UnidadeDeTrabalho, inicio: date, fim: date, hoje: date) -> IndicadoresCadastro:
+        referencias = self._servicos()[2]
+        base = self._leitura.base_relatorios(uow)
+        codigos = sorted({p.municipio for p in base if p.municipio})
+        municipios = {c: f"{m.nome}-{m.uf}" for c in codigos if (m := referencias.municipio(uow, c))}
+        ids = sorted({p.convenio_id for pac in base for p in pac.periodos if p.convenio_id is not None})
+        convenios = {i: c.nome for i in ids if (c := referencias.convenio(uow, i))}
+        linhas_piramide, media, media_m, media_f, fora = consultas.piramide(
+            base, inicio, fim, referencias.faixas_etarias(uow)
+        )
+        saidas = consultas.saidas_por_tipo(base, inicio, fim)
+        sexo = [p for p in consultas.partes(consultas.por_sexo(base, inicio, fim)[1], 3, "Outros")
+                if p.valor or p.rotulo != consultas.NAO_INFORMADO]  # fmt: skip
+        return IndicadoresCadastro(
+            em_tratamento_hoje=consultas.em_tratamento_em(base, hoje),
+            entradas=len(consultas.entradas(base, inicio, fim)[1]),
+            saidas=sum(p.valor for p in saidas),
+            saidas_por_tipo=tuple(saidas),
+            media_idade=media, media_masculino=media_m, media_feminino=media_f,
+            sexo=tuple(sexo),
+            convenio=tuple(consultas.partes(consultas.convenio_no_periodo(base, inicio, fim, convenios)[1], 4,
+                                            "Outros")),
+            piramide=tuple(FaixaPiramide(*linha) for linha in linhas_piramide),
+            fora_da_piramide=fora,
+            cidades=tuple(consultas.partes(consultas.por_cidade(base, inicio, fim, municipios)[1], 6, "Outras ({})")),
+        )  # fmt: skip
+
+    def _indicadores_frequencia(
+        self, uow: UnidadeDeTrabalho, contexto: Contexto, inicio: date, fim: date, hoje: date
+    ) -> IndicadoresFrequencia:
+        operacao = self._servicos()[1]
+        referencia = min(fim, hoje)  # o futuro não tem frequência nem ocupação para contar
+        escalas = operacao.escalas(uow)
+        ocupacao, sem_alocacao = consultas.ocupacao_por_escala(escalas, operacao.distribuicao(uow, referencia))
+        meses_grafico = _doze_meses(referencia)
+        no_periodo = _competencias(inicio, referencia) if inicio <= referencia else []
+        ausencias = [
+            ausencia
+            for mes in sorted(set(meses_grafico) | set(no_periodo))
+            for pareamento in operacao.frequencia_do_mes(uow, mes, contexto.instante).values()
+            for ausencia in consultas.ausencias_do_mes(pareamento)
+        ]
+        total, nao_compensadas, por_mes, por_turno = consultas.resumo_ausencias(
+            ausencias, inicio, referencia, meses_grafico, escalas
+        )
+        feitas = sum(operacao.realizadas(uow, inicio, referencia).values()) if inicio <= referencia else 0
+        pendentes = (
+            operacao.sessoes_nao_confirmadas(uow, inicio, referencia, contexto.instante) if inicio <= referencia else []
+        )
+        return IndicadoresFrequencia(
+            realizadas=feitas, ausencias=total, nao_compensadas=nao_compensadas, sem_confirmacao=len(pendentes),
+            ocupacao=tuple(ocupacao), sem_alocacao=sem_alocacao, ausencias_por_mes=tuple(por_mes),
+            mes_em_curso=referencia.strftime("%Y-%m") == hoje.strftime("%Y-%m"), ausencias_por_turno=tuple(por_turno),
+        )  # fmt: skip
 
     # ---------------------------------------------------------------- filtros
     def _validar(self, contexto: Contexto, relatorio: Relatorio, filtros: Filtros) -> None:

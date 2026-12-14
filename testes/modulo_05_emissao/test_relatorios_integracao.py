@@ -8,23 +8,28 @@ de terça, 13/10/2026, às 10h, quando setembro já terminou e outubro está em 
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
 import pytest
 from sqlalchemy import Engine, text
 
 from sar.modulo_01_acesso.servicos import ServicoAuditoria
 from sar.modulo_03_operacao.leitura import ServicoLeituraOperacao
+from sar.modulo_05_emissao import ficticios
 from sar.modulo_05_emissao.contrato import Filtros, FormatoExportacao, Relatorio
 from sar.modulo_05_emissao.relatorios import ServicoRelatorios
-from sar.modulo_06_configuracao.servicos import ServicoReferencias
+from sar.modulo_06_configuracao.contrato import DadosInstitucionais
+from sar.modulo_06_configuracao.servicos import ServicoConfiguracao, ServicoReferencias
 from sar.nucleo.contexto import Contexto, Perfil
 from sar.nucleo.erros import AcessoNegado, RegraViolada
-from testes.apoio.cadastro import dados_completos, pessoa
+from testes.apoio.cadastro import JATAI, dados_completos, pessoa
 from testes.apoio.fabrica import Fabrica
-from testes.apoio.operacao import Operacao, confirmar, contexto, definir_implantacao, montar
+from testes.apoio.modelos import texto_do_pdf
+from testes.apoio.operacao import Operacao, confirmar, contexto, definir_implantacao, local, montar
 
 pytestmark = pytest.mark.integracao
 
@@ -270,3 +275,83 @@ def test_dados_de_cadastro_exportados_num_arquivo_so_pela_administracao(cenario:
     assert [(e, a["formato"][1]) for e, a in auditorias(engine_web, "relatorio.exportar")] == [
         ("cidade", "pdf"), ("faixa_etaria", "pdf"), ("cidade", "xlsx"), ("faixa_etaria", "xlsx")
     ]  # fmt: skip
+
+
+# ------------------------------------------------------------------ painel de indicadores (RF-923, DD-133, CT-REL-05)
+PAINEL = (date(2026, 9, 1), date(2026, 10, 13))
+
+
+def _com_uma_ausencia(cenario: Cenario) -> int:
+    """Setembro fechado, com o primeiro paciente ausente no primeiro turno de 28/09 (sem reposição)."""
+    pid = cenario.pacientes[0][0]
+    quando = contexto(cenario.ids, "recepcao", Perfil.RECEPCAO, local(date(2026, 9, 28), 7, 0))
+    cenario.op.turnos.marcar_ausencia(quando, date(2026, 9, 28), SEG_1, pid)
+    cenario.fechar_setembro()
+    return pid
+
+
+@pytest.mark.requisito("RF-923", "DD-133", "CT-REL-05")
+def test_indicadores_com_os_numeros_dos_relatorios(cenario: Cenario) -> None:
+    _com_uma_ausencia(cenario)
+    painel = cenario.relatorios.indicadores(cenario.de(Perfil.ADMINISTRACAO), *PAINEL)
+    c, f = painel.cadastro, painel.frequencia
+    assert c is not None and f is not None
+    assert (c.em_tratamento_hoje, c.entradas, c.saidas) == (3, 3, 0)
+    assert [p.rotulo for p in c.saidas_por_tipo] == ["Óbito", "Alta", "Transferência", "Transplante", "Desistência"]
+    assert sum(p.valor for p in c.sexo) == 3 and sum(p.valor for p in c.cidades) == 3
+    assert sum(fx.masculino + fx.feminino for fx in c.piramide) + c.fora_da_piramide == 3
+    assert [fx.rotulo for fx in c.piramide][:2] == ["0 a 9", "10 a 19"]  # da mais nova para a mais velha
+    # Frequência: 28 e 30 no primeiro turno (dois pacientes) e 29 no segundo de terça; uma ausência em 28/09.
+    assert (f.realizadas, f.ausencias, f.nao_compensadas, f.presenca) == (4, 1, 1, 80)
+    assert f.sem_confirmacao > 0  # as sessões de outubro já começadas
+    assert [p.rotulo for p in f.ausencias_por_mes][-2:] == ["set", "out"] and len(f.ausencias_por_mes) == 12
+    assert f.ausencias_por_mes[-2].valor == 1 and f.mes_em_curso
+    por_turno = {p.rotulo: p.valor for p in f.ausencias_por_turno}
+    assert por_turno["Primeiro turno · seg, qua, sex"] == 1 and sum(por_turno.values()) == 1  # sem o código (DD-75)
+    ocupacao = {p.rotulo: p.valor for p in f.ocupacao}
+    assert ocupacao["Primeiro turno · seg, qua, sex"] == 2 and ocupacao["Segundo turno · ter, qui, sáb"] == 1
+    assert f.sem_alocacao == 0
+
+
+@pytest.mark.requisito("RF-923", "DD-133", "RF-1004", "CT-REL-05")
+def test_indicadores_seguem_o_perfil_e_entram_na_trilha(cenario: Cenario, engine_web: Engine) -> None:
+    relatorios = cenario.relatorios
+    recepcao = relatorios.indicadores(cenario.de(Perfil.RECEPCAO), *PAINEL)
+    assert recepcao.cadastro is None and recepcao.frequencia is not None  # só os operacionais (§4.5)
+    enfermagem = relatorios.indicadores(cenario.de(Perfil.ENFERMAGEM), *PAINEL)
+    assert enfermagem.cadastro is not None and enfermagem.frequencia is not None  # o painel inteiro (DD-133)
+    with pytest.raises(AcessoNegado):  # mas não os relatórios gerenciais, que têm nome de paciente
+        relatorios.gerar(cenario.de(Perfil.ENFERMAGEM), Relatorio.ENTRADAS, NO_PERIODO)
+    visualizador = relatorios.indicadores(cenario.de(Perfil.VISUALIZADOR, "admin"), *PAINEL)
+    assert visualizador.cadastro is not None and visualizador.frequencia is not None
+    with pytest.raises(AcessoNegado):  # o TI não vê relatório nenhum
+        relatorios.indicadores(cenario.de(Perfil.TI), *PAINEL)
+    with pytest.raises(RegraViolada) as erro:
+        relatorios.indicadores(cenario.de(Perfil.ADMINISTRACAO), date(2026, 10, 2), date(2026, 10, 1))
+    assert erro.value.codigo == "relatorio.filtro.periodo"
+    vistos = [e for e, _ in auditorias(engine_web, "relatorio.operacional.ver") if e == "indicadores"]
+    assert len(vistos) == 3  # recepção, enfermagem e visualizador
+    cadastro = auditorias(engine_web, "relatorio.indicadores.cadastro.ver")
+    assert len(cadastro) == 2  # enfermagem e visualizador
+    assert cadastro[0] == ("indicadores", {"filtros": [None, "inicio=2026-09-01; fim=2026-10-13"]})
+
+
+@pytest.mark.requisito("RF-923", "RF-912", "RF-802", "RNF-607", "DD-133", "CT-REL-05")
+def test_indicadores_em_pdf_so_pela_administracao(cenario: Cenario, engine_web: Engine) -> None:
+    _com_uma_ausencia(cenario)
+    with pytest.raises(AcessoNegado):
+        cenario.relatorios.exportar_indicadores(cenario.de(Perfil.RECEPCAO), *PAINEL)
+    admin = cenario.de(Perfil.ADMINISTRACAO)
+    configuracao = ServicoConfiguracao(cenario.op.cadastro.executar, ServicoAuditoria())
+    configuracao.alterar_institucional(admin, DadosInstitucionais("Clínica Fictícia", "Rua das Flores, 100", "75803000",
+                                                                 JATAI, None, None))  # fmt: skip
+    configuracao.enviar_logotipo(admin, ficticios.logotipo())
+    arquivo = cenario.relatorios.exportar_indicadores(admin, *PAINEL)
+    assert arquivo.conteudo.startswith(b"%PDF") and arquivo.nome_arquivo == "indicadores-2026-10-13.pdf"
+    texto = texto_do_pdf(arquivo.conteudo)
+    assert "SAR - Sistema de Apoio à Recepção · Clínica Fictícia" in texto  # o cabeçalho, numa linha
+    assert b"/Subtype /Image" in arquivo.conteudo  # o logotipo da clínica
+    if pasta := os.environ.get("SAR_CAPTURAS"):  # para revisar o leiaute
+        (Path(pasta) / "indicadores-com-logotipo.pdf").write_bytes(arquivo.conteudo)
+    [(entidade, alteracoes)] = auditorias(engine_web, "relatorio.exportar")  # o logotipo não é relatório
+    assert entidade == "indicadores" and alteracoes["formato"] == [None, "pdf"]
