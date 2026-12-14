@@ -189,6 +189,7 @@ def criar_app(servicos: ServicosWeb | None = None, config: ConfigWeb | None = No
     app.jinja_env.filters["telefone"] = formatos.telefone  # telas: 99999-0001 e 3631-0002; banco: só dígitos
     app.jinja_env.filters["cep"] = formatos.cep  # telas: 75800-000
     app.jinja_env.filters["data_hora"] = formatos.data_hora  # telas: 13/10/2026 10:05, na hora da clínica
+    app.jinja_env.filters["dia_semana"] = formatos.dia_semana  # "16/10 (SEX)" na tela inicial (DD-132)
     app.jinja_env.filters["iniciais"] = formatos.iniciais  # o botão do usuário na barra superior (DD-127)
     app.config["SAR_SERVICOS"] = servicos
     if config.proxies_confiaveis:

@@ -53,7 +53,7 @@ def test_recepcao_ve_a_tela_unica_com_os_nomes(
     c = cliente(engine_web, criar_usuario, relogio, "recepcao")
     html = get(c, "/pendencias").get_data(as_text=True)
     (pid, nome), _ = pacientes
-    assert f"Cadastro incompleto: {nome}" in html and f"Documento faltante: {nome}" in html
+    assert f"Cadastro incompleto: {nome}" in html and f"Escanear documento: {nome}" in html  # DD-132
     assert 'data-prioridade="N"' in html and f'href="/pacientes/{pid}"' in html
     assert 'href="/pendencias"' in get(c, "/").get_data(as_text=True)  # o item do menu
 
@@ -66,6 +66,7 @@ def test_inicio_mostra_a_contagem_e_atualiza_sem_renovar_a_sessao(
     c = cliente(engine_web, criar_usuario, relogio, "recepcao")
     html = get(c, "/").get_data(as_text=True)
     assert 'id="pendencias-resumo"' in html and 'hx-get="/pendencias/resumo"' in html
+    assert "se atualiza sozinha" not in html  # sem a legenda (DD-132)
     assert 'data-contagem="N"' in html
     fragmento = c.get("/pendencias/resumo", base_url=ORIGEM, headers={"X-SAR-Automatica": "1"})
     assert fragmento.status_code == 200 and 'data-contagem="U"' in fragmento.get_data(as_text=True)
@@ -82,7 +83,7 @@ def test_cartoes_do_turno_mostram_as_pendencias_de_cada_paciente(
         cartao = html[html.index(f'data-paciente="{pid}"') :]
         cartao = cartao[: cartao.index("</li>")]
         assert 'class="etiqueta-n">Cadastro incompleto<' in cartao
-        assert 'class="etiqueta-n">Documento faltante<' in cartao
+        assert 'class="etiqueta-n">Escanear documento<' in cartao  # DD-132
 
 
 @pytest.mark.integracao

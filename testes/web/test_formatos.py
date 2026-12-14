@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 
-from sar.web.formatos import cep, iniciais, relogio, telefone
+from sar.web.formatos import cep, dia_semana, iniciais, relogio, telefone
 
 
 @pytest.mark.requisito("RF-202")
@@ -45,3 +45,8 @@ def test_relogio_da_barra_na_hora_da_clinica() -> None:
 )
 def test_iniciais_do_botao_do_usuario(nome: str, esperado: str) -> None:
     assert iniciais(nome) == esperado
+
+
+@pytest.mark.requisito("DD-132")
+def test_dia_da_semana_abreviado() -> None:
+    assert [dia_semana(date(2026, 10, d)) for d in range(12, 19)] == ["SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM"]

@@ -9,9 +9,10 @@
 {% set faltantes = tela.pacientes | rejectattr('presente') | list %}
 {% set base = '/turnos/' ~ tela.data.isoformat() ~ '/' ~ tela.escala.id %}
 <section class="sessao" data-sessao="{{ chave }}" data-quadros data-estado="{{ atributo }}"{% if travado %} data-travado="true"{% endif %} aria-labelledby="sessao-{{ chave }}-titulo">
+  {% set nome_sessao = tela.escala.rotulo | lower ~ (' de ' ~ tela.data.strftime('%d/%m') if tela.data != hoje else '') %}
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div class="flex flex-col gap-1">
-      <h2 id="sessao-{{ chave }}-titulo" class="m-0 text-xl">{{ tela.escala.rotulo }}{% if tela.data != hoje %} de {{ tela.data.strftime('%d/%m') }}{% endif %}
+      <h2 id="sessao-{{ chave }}-titulo" class="m-0 text-xl">{{ tela.escala.rotulo }}{% if tela.data != hoje %} de {{ tela.data.strftime('%d/%m') }} ({{ tela.data | dia_semana }}){% endif %}
         <span class="font-normal text-suave">das {{ tela.escala.inicio.strftime('%H:%M') }} às {{ tela.escala.fim.strftime('%H:%M') }}</span></h2>
       <p class="m-0 text-[15px] text-suave">
         {%- if tela.estado.value == 'em_preparacao' %}Separe fichas e crachás. Quem avisou que vai faltar vai para Faltantes.
@@ -22,7 +23,12 @@
         {%- elif tela.estado.value == 'confirmada' %}Confirmada. Mudanças só com autorização da administração.
         {%- else %}A preparação começa uma hora antes do início.{% endif %}</p>
     </div>
-    <span class="selo-sessao">{{ rotulo_estado }}</span>
+    {# Busca nesta sessão (DD-132): só filtra os cartões na tela (turnos.js); não vai ao servidor. #}
+    <div class="ml-auto flex flex-wrap items-center gap-3">
+      <label class="campo"><span class="sr-only">Buscar no {{ nome_sessao }}</span>
+        <input class="entrada w-[min(22rem,calc(100vw-4rem))]" type="search" data-busca-sessao="{{ chave }}" placeholder="Nome ou prontuário" autocomplete="off"></label>
+      <span class="selo-sessao">{{ rotulo_estado }}</span>
+    </div>
   </div>
   <ol class="passos" aria-label="Etapas da sessão">
     {% for item, nome in (('preparacao', 'Em preparação'), ('aberta', 'Aberta'), ('confirmada', 'Confirmada')) %}
@@ -41,7 +47,7 @@
       <ul class="grade-cartoes" data-lista="{{ zona }}">
         {% for p in lista %}
         {% set destino = 'faltantes' if p.presente else 'presentes' %}
-        <li class="cartao-paciente" draggable="{{ 'false' if travado else 'true' }}" data-paciente="{{ p.paciente_id }}" data-situacao="{{ 'presente' if p.presente else 'faltante' }}">
+        <li class="cartao-paciente" draggable="{{ 'false' if travado else 'true' }}" data-paciente="{{ p.paciente_id }}" data-prontuario="{{ p.prontuario }}" data-situacao="{{ 'presente' if p.presente else 'faltante' }}">
           <span class="text-base font-bold" data-nome>{{ p.nome }}</span>
           <span class="numero text-sm text-suave">Prontuário {{ p.prontuario }}</span>
           {% if origens.get(p.origem) %}<span class="text-sm font-bold text-acao">{{ origens[p.origem] }}</span>
@@ -66,7 +72,8 @@
         </li>
         {% endfor %}
       </ul>
-      {% if not lista %}<p class="m-0 text-sm text-suave">{{ vazio }}</p>{% endif %}
+      {% if not lista %}<p class="m-0 text-sm text-suave">{{ vazio }}</p>
+      {% else %}<p class="m-0 text-sm text-suave" data-sem-resultado hidden>Ninguém com esse nome ou prontuário aqui.</p>{% endif %}
     </section>
     {% endfor %}
   </div>

@@ -1,7 +1,8 @@
 /* SAR — quadros de presentes e faltantes da tela inicial (DD-76). Sem script nem estilo inline (DD-09).
  * Quem decide é o servidor: cada cartão tem um formulário com o botão "Mover", que o htmx envia e que devolve o
  * painel atualizado. Este script só leva o arraste e o clique no cartão até esse mesmo botão, devolve o foco ao
- * cartão movido e copia a mensagem para a região que o leitor de tela anuncia. Sem ele, o botão continua valendo.
+ * cartão movido, copia a mensagem para a região que o leitor de tela anuncia e filtra os cartões pela busca de cada
+ * sessão. Sem ele, o botão continua valendo.
  */
 (function () {
   "use strict";
@@ -74,6 +75,41 @@
     mover(arrastado, zona.dataset.zona);
   });
 
+  // Busca em cada sessão (DD-132): esconde os cartões que não batem, pelo nome (contido, sem caixa nem acento) ou pelo
+  // começo do prontuário. Só na tela; o texto de cada sessão fica guardado aqui e volta depois de cada troca do painel
+  // (a atualização de cada minuto e o mover trocam tudo).
+  const buscas = new Map();
+  const normalizar = (texto) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+  function filtrar(campo) {
+    const sessao = campo.closest("[data-sessao]");
+    if (!sessao) return;
+    const termo = normalizar(campo.value);
+    sessao.querySelectorAll(".cartao-paciente").forEach((cartao) => {
+      const nome = normalizar(cartao.querySelector("[data-nome]").textContent);
+      const prontuario = normalizar(cartao.dataset.prontuario || "");
+      cartao.hidden = termo !== "" && !nome.includes(termo) && !prontuario.startsWith(termo);
+    });
+    sessao.querySelectorAll(".quadro").forEach((quadro) => {
+      const aviso = quadro.querySelector("[data-sem-resultado]");
+      if (aviso) aviso.hidden = quadro.querySelector(".cartao-paciente:not([hidden])") !== null;
+    });
+  }
+
+  document.addEventListener("input", (e) => {
+    const campo = e.target;
+    if (!campo.matches || !campo.matches("[data-busca-sessao]")) return;
+    buscas.set(campo.dataset.buscaSessao, campo.value);
+    filtrar(campo);
+  });
+
+  function reaplicarBuscas() {
+    document.querySelectorAll("[data-busca-sessao]").forEach((campo) => {
+      const texto = buscas.get(campo.dataset.buscaSessao);
+      if (texto) { campo.value = texto; filtrar(campo); }
+    });
+  }
+
   // A atualização de cada minuto troca o painel inteiro: enquanto alguém digita na busca, escolhe uma ausência ou
   // escreve o motivo, ela espera o minuto seguinte, para não apagar o que está sendo feito.
   function emUso(painel) {
@@ -91,6 +127,7 @@
   // O bloco de pendências da tela inicial também se atualiza sozinho; a troca dele não mexe no painel.
   document.addEventListener("htmx:after:swap", (e) => {
     if (e.target && e.target.closest && e.target.closest("#pendencias-resumo")) return;
+    reaplicarBuscas();
     const alvo = document.querySelector("[data-focar]");
     if (alvo) {
       const botao = document.getElementById(alvo.dataset.focar);

@@ -116,3 +116,49 @@ def test_atualizacao_automatica_espera_quem_esta_digitando(
     page.clock.run_for("01:05")
     page.wait_for_timeout(300)
     assert any(url.endswith("/turnos/painel") for url in automaticas)  # com a marca automática (DD-57)
+
+
+@pytest.mark.requisito("DD-132", "RNF-406")
+def test_busca_na_sessao_filtra_os_cartoes_e_sobrevive_a_troca_do_painel(
+    operacao_zerada: dict[str, int],
+    criar_usuario: CriarUsuario,
+    engine_web: Engine,
+    engine_migracao: Engine,
+    endereco: str,
+    page: Page,
+    fabrica: Fabrica,
+) -> None:
+    erros: list[str] = []
+    page.on("pageerror", lambda e: erros.append(str(e)))
+    definir_implantacao(engine_migracao, date(2026, 10, 19), operacao_zerada["ti"])
+    (a, _), (b, nome_b), (c, _) = pacientes_no_turno(engine_web, operacao_zerada, fabrica, 3, 1, INICIO)
+    with engine_web.connect() as conexao:
+        prontuario_c = conexao.execute(text("SELECT prontuario FROM paciente WHERE id = :p"), {"p": c}).scalar_one()
+    criar_usuario("sistturno_busca")
+    page.set_viewport_size({"width": 1280, "height": 1000})
+    entrar_no_navegador(page, endereco, "sistturno_busca")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Turnos de hoje (19/10, SEG)")
+
+    sessao = page.locator("[data-sessao]")
+    cartoes = sessao.locator(".cartao-paciente")
+    busca = page.get_by_label("Buscar no primeiro turno")
+    busca.fill(nome_b.split()[0].lower())  # pelo nome, sem caixa
+    expect(cartoes.filter(visible=True)).to_have_count(1)
+    expect(sessao.locator(f'[data-paciente="{b}"]')).to_be_visible()
+    expect(sessao.locator('[data-zona="presentes"] [data-sem-resultado]')).to_be_hidden()
+    sem_violacao(page)
+
+    # Mover troca o painel inteiro; a busca volta com o mesmo texto e o mesmo filtro.
+    page.get_by_role("button", name=f"Mover para faltantes: {nome_b}").click()
+    expect(sessao.locator(f'[data-zona="faltantes"] [data-paciente="{b}"]')).to_be_visible()
+    expect(page.get_by_label("Buscar no primeiro turno")).to_have_value(nome_b.split()[0].lower())
+    expect(cartoes.filter(visible=True)).to_have_count(1)
+    expect(sessao.locator('[data-zona="presentes"] [data-sem-resultado]')).to_be_visible()
+
+    busca = page.get_by_label("Buscar no primeiro turno")
+    busca.fill(prontuario_c[:4])  # pelo começo do prontuário
+    expect(sessao.locator(f'[data-paciente="{c}"]')).to_be_visible()
+    expect(sessao.locator(f'[data-paciente="{a}"]')).to_be_hidden()
+    busca.fill("")
+    expect(cartoes.filter(visible=True)).to_have_count(3)
+    assert erros == []

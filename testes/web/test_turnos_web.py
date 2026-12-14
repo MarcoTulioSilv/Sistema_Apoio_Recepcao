@@ -199,7 +199,7 @@ def test_atualizacao_automatica_devolve_so_o_painel(
     assert resposta.status_code == 200 and "<html" not in html and "Primeiro turno" in html
 
 
-@pytest.mark.requisito("DD-76", "DD-93", "DD-23")
+@pytest.mark.requisito("DD-76", "DD-93", "DD-23", "DD-132")
 def test_sessoes_anteriores_sem_confirmacao_aparecem_em_urgencia(
     pacientes: list[tuple[int, str]],
     criar_usuario: CriarUsuario,
@@ -214,5 +214,8 @@ def test_sessoes_anteriores_sem_confirmacao_aparecem_em_urgencia(
     assert html.count('data-estado="vencida"') == 2  # as duas mais antigas com quadro
     assert "Mais 7 sessões de dias anteriores sem confirmação" in html  # 15, 16 e 17: nove ao todo
     assert 'href="/turnos/2026-10-17/6"' in html
+    # DD-132: o título é o dia, e as datas de outros dias levam o dia da semana.
+    assert '<h1 class="m-0 text-[28px] leading-tight">Turnos de hoje (19/10, SEG)</h1>' in html
+    assert "Primeiro turno de 15/10 (QUI)" in html and "de 17/10/2026 (SÁB)</a>" in html
     avulsa = get(recepcao, "/turnos/2026-10-17/6").get_data(as_text=True)
     assert "Sessão de 17/10/2026" in avulsa and "Aguardando confirmação" in avulsa

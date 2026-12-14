@@ -51,7 +51,7 @@ UNIDADES = {
 # botão que leva a resolver. Sem botão: "Abrir".
 PENDENCIAS_CURTAS = {
     "cadastro_incompleto": "Cadastro incompleto",
-    "checklist_faltante": "Documento faltante",
+    "checklist_faltante": "Escanear documento",  # DD-132
     "evento_sem_comprovante": "Evento sem comprovante",
     "sessao_nao_confirmada": "Sessão não confirmada",
     "termo_a_emitir": "Termo a emitir",

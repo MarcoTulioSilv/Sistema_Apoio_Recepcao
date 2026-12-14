@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 FUSO = ZoneInfo("America/Sao_Paulo")
@@ -47,6 +47,14 @@ def relogio(instante: datetime) -> tuple[str, str]:
         f"{DIAS_DA_SEMANA[local.weekday()]}, {local.strftime('%d/%m/%Y, %H:%M')}",
         local.strftime("%d/%m, %H:%M"),
     )
+
+
+DIAS_CURTOS = ("SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM")
+
+
+def dia_semana(dia: date) -> str:
+    """O dia da semana abreviado, junto das datas da tela inicial: "16/10 (SEX)" (DD-132)."""
+    return DIAS_CURTOS[dia.weekday()]
 
 
 def iniciais(nome: str) -> str:

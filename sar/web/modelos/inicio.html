@@ -4,8 +4,8 @@
   <script src="{{ url_for('static', filename='js/htmx-4.0.0.min.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/turnos.js') }}" defer></script>
 {% endblock %}
-{% block titulo_pagina %}Início{% endblock %}
-{% block subtitulo %}{% if ve_turnos %}Turnos de hoje{% endif %}{% endblock %}
+{# Com turnos, o título é o dia: "Turnos de hoje (19/10, SEG)", sem subtítulo (DD-132). #}
+{% block titulo_pagina %}{% if ve_turnos %}Turnos de hoje ({{ hoje.strftime('%d/%m') }}, {{ hoje | dia_semana }}){% else %}Início{% endif %}{% endblock %}
 {% block conteudo %}
 <div class="flex flex-col gap-6 xl:flex-row">
   <div class="flex min-w-0 grow flex-col gap-5">

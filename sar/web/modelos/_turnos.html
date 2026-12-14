@@ -13,7 +13,7 @@
 <section class="rounded-xl border-2 border-urgencia-borda bg-superficie p-4" aria-labelledby="anteriores-t">
   <h2 id="anteriores-t" class="m-0 text-lg text-urgencia">Mais {{ em_lista | length }} {{ 'sessão' if em_lista | length == 1 else 'sessões' }} de dias anteriores sem confirmação</h2>
   <ul class="m-0 mt-2 flex flex-col gap-1 pl-5">
-    {% for s in em_lista %}<li><a href="/turnos/{{ s.data.isoformat() }}/{{ s.escala.id }}">{{ s.escala.rotulo }} de {{ s.data.strftime('%d/%m/%Y') }}</a></li>{% endfor %}
+    {% for s in em_lista %}<li><a href="/turnos/{{ s.data.isoformat() }}/{{ s.escala.id }}">{{ s.escala.rotulo }} de {{ s.data.strftime('%d/%m/%Y') }} ({{ s.data | dia_semana }})</a></li>{% endfor %}
   </ul>
 </section>
 {% endif %}
