@@ -176,6 +176,7 @@ hora, sem depender do relógio da máquina.
 | CT-REL-02 | Tela, PDF e XLSX com as mesmas colunas e marcas | RF-912, DD-44 |
 | CT-REL-03 | Nome iniciando com `=`, `+`, `-` ou `@` sai como texto no XLSX | DD-45 |
 | CT-REL-04 | Relatórios de cadastro por período: cada paciente uma vez, inclusive com dois períodos no intervalo; idade no último dia em tratamento e a média de idade; atalhos "Últimos 7 dias" e "Desde a implantação" | DEC-78, DD-121 |
+| CT-REL-05 | Painel de indicadores: os números batem com os relatórios; cada grupo só para quem vê os relatórios dele (recepção e enfermagem só a frequência; TI nenhum); a consulta na trilha; o PDF só pela administração; a tabela abre num clique no cartão e as ausências num pop-up pelo teclado | DEC-82, DD-133 |
 
 ### 4.7 Migração
 

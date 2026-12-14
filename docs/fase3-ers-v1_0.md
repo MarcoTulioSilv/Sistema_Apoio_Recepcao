@@ -394,6 +394,7 @@ de documento real de paciente editado por cima (RNF-903).
 | RF-914 | Sinalizar, nos demais relatórios que usam frequência com recorte livre de período, a existência de sessões não confirmadas no intervalo | T | **E01** — modelo de domínio |
 | RF-915 | Marcar o mês como alterado após o fechamento, com data, responsável e motivo, exibindo essa marca em todo relatório de frequência que inclua aquele período | T | **E01** — modelo de domínio; **V4** — DEC-69 |
 | RF-916 | Balanço mensal por paciente: sessões previstas, realizadas, ausências não compensadas, reposições e extras definitivas | T | **E01** — modelo de domínio |
+| RF-923 | Painel de indicadores na tela de relatórios, num período escolhido: números em destaque, gráficos (sexo, convênio, saídas por tipo, pirâmide etária, cidade, ocupação por escala e ausências, com o detalhe por mês, por turno e por compensação) e a tabela de cada gráfico; os de frequência para quem vê os relatórios operacionais, os de cadastro também para a enfermagem, só em contagens; em PDF para quem exporta | T | **V4** — DEC-82 |
 
 **Notas.** Nos relatórios de cadastro (RF-903, RF-905, RF-910 e RF-911), cada paciente em tratamento em algum dia
 do período conta uma vez; a idade é a do último dia em tratamento dentro do período, e a média é a dos que têm a data
@@ -998,6 +999,7 @@ Detalhamentos que não mudam o escopo aprovado, mas mudam texto de requisito ou 
 | RNF-611, §3.1.4 | Saída do servidor para os scanners da recepção, na rede local, para digitalizar sem agente na estação; risco do HTTP sem cifra na rede local aceito | DEC-79 |
 | §3.2.13 | Alerta de atividade incomum para o TI: volume anormal de requisições de um usuário, de acessos negados ou de falhas de entrada de um endereço, em 5 minutos | DEC-80 |
 | RNF-301, §2 | Banco de dados na série MySQL 9.7 LTS, a adotada na arquitetura (AD-09), no lugar da 8.0 | DEC-81 |
+| RF-923, §3.2.9 | Painel de indicadores em gráficos na tela de relatórios, com os mesmos números dos relatórios, o grupo de cadastro também para a enfermagem (só contagens) e exportação em PDF | DEC-82 |
 
 ## Apêndice B — Decisões registradas após a Fase 2
 
@@ -1046,6 +1048,7 @@ As decisões DEC-01 a DEC-40 estão nos documentos das Fases 0 a 2. As posterior
 | DEC-79 | Digitalização pelo servidor, pela rede (decidido em 02/12/2026, na homologação, ao encerrar o R-43). O servidor procura e aciona o scanner da recepção pela rede local, por WSD ou eSCL, e o agente instalado na estação sai do sistema. A RNF-611 passa a admitir essa saída, só para a faixa da rede da recepção configurada na instalação. A recepção escolhe o scanner na tela e dá a ele um apelido. Os protocolos dos aparelhos são HTTP sem cifra: a página atravessa a rede local em claro entre o scanner e o servidor, risco aceito pelo responsável, com o scanner no cabo da rede do SAR. A SEG-28 continua atendida: nada é gravado fora da quarentena (AD-17 e R-43 da DAS, DD-122 do DDS) |
 | DEC-80 | Alerta de atividade incomum para o TI (decidido em 07/12/2026, na homologação, ao responder ao ASVS nível 2, V8.1.4 e V11.1.8). O sistema conta, numa janela de 5 minutos, as requisições de cada usuário, os acessos negados de cada endereço e as falhas de entrada de cada endereço; o que passa do limite, parâmetro do TI, vira uma linha no log técnico e um alerta que o TI vê como pendência e encerra com o que apurou. Só alerta: nada é bloqueado. Só o TI vê, sem dado de paciente. Linha nova na matriz da §3.2.13 |
 | DEC-81 | Versão do banco de dados (decidido em 07/12/2026, na homologação, ao preparar a verificação manual dos requisitos). A RNF-301 passa a citar o MySQL 9.7 LTS, a série adotada na arquitetura (AD-09 do DAS) e em uso desde o Incremento 0, no lugar da 8.0 do texto original. O resto da RNF-301 não muda: instância própria, banco e usuário dedicados, separada da instância do estoque e não alcançável pela rede |
+| DEC-82 | Painel de indicadores (decidido em 14/12/2026, na homologação, na otimização da interface). A tela de relatórios ganha, no alto, um painel com os números do período em gráficos, calculados pelos mesmos relatórios de sempre (RF-902 a RF-911, RF-916): nada novo é guardado. Os de frequência seguem a permissão dos relatórios operacionais (§4.5); os de cadastro, só em contagens e sem nome de paciente, valem para quem vê os relatórios gerenciais e também para a enfermagem, que continua sem esses relatórios; o TI não vê nenhum. A administração baixa o painel em PDF. Os gráficos são desenhados pelo próprio servidor, sem biblioteca externa (DD-133) |
 
 ## Apêndice C — Rastreabilidade
 

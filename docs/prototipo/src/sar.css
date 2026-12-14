@@ -67,6 +67,15 @@
   --color-menu: #1b2230;
   --color-menu-texto: #dde3ec;
   --color-menu-inativo: #8e99aa;
+  /* Séries dos gráficos do painel de indicadores (DD-133), nesta ordem fixa: validada para daltonismo (skill de
+     gráficos, CVD ΔE ≥ 11,8 entre vizinhas). O vermelho e o âmbar de alerta ficam fora: são de estado, não de série. */
+  --color-serie-1: #257de0;
+  --color-serie-2: #f47230;
+  --color-serie-3: #00b894;
+  --color-serie-4: #f2a600;
+  --color-serie-5: #ee7fac;
+  --color-serie-6: #008a17;
+  --color-serie-1-claro: #cce3fd;
   --color-menu-destaque: #8fb4e3; /* traço sob o item atual da barra superior (DD-127) */
 }
 
@@ -389,3 +398,82 @@
 /* Guia de componentes (só na página do guia) */
 @utility codigo { @apply m-0 overflow-x-auto rounded-lg bg-menu p-3 text-[13px] leading-relaxed text-menu-texto; }
 @utility amostra { @apply flex flex-wrap items-start gap-3 rounded-lg border border-dashed border-borda-forte bg-fundo p-4; }
+
+/* Painel de indicadores (RF-923, DD-133). Fica fora das @utility porque as classes do SVG nascem no Python
+   (sar/modulo_05_emissao/graficos.py), onde o Tailwind não procura: assim saem sempre. */
+@layer components {
+  .painel-indicadores { display: flex; flex-direction: column; gap: 1rem; }
+  .numeros-indicadores { display: grid; gap: .75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 48rem) { .numeros-indicadores { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 96rem) { .numeros-indicadores { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+  .cartao-numero { display: flex; flex-direction: column; gap: .25rem; padding: 1rem; border: 1px solid var(--color-borda);
+    border-radius: .75rem; background: var(--color-superficie); }
+  .cartao-numero[data-estado="atencao"] { border-color: var(--color-alta); background: var(--color-alta-fundo); }
+  .rotulo-numero { font-size: .875rem; font-weight: 700; color: var(--color-suave); }
+  .valor-numero { font-size: 2.125rem; line-height: 1; font-weight: 700; color: var(--color-tinta); }
+  .graficos-indicadores, .graficos-detalhe { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  @media (min-width: 64rem) {
+    .graficos-indicadores, .graficos-detalhe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cartao-grafico.dois { grid-column: span 2; }
+    .cartao-grafico.todos { grid-column: 1 / -1; }
+  }
+  @media (min-width: 96rem) { .graficos-indicadores { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .cartao-grafico { display: flex; flex-direction: column; gap: .75rem; padding: 1rem; border: 1px solid var(--color-borda);
+    border-radius: .75rem; background: var(--color-superficie); cursor: pointer; }
+  .cartao-grafico:hover { border-color: var(--color-borda-forte); }
+  .rosca-e-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; }
+  .grafico-rosca { width: 168px; height: 168px; flex-shrink: 0; }
+  .legenda-grafico { margin: 0; padding: 0; list-style: none; display: flex; flex: 1; min-width: 12rem; flex-direction: column; gap: .4rem; font-size: 15px; }
+  .legenda-grafico li { display: flex; align-items: center; gap: .5rem; }
+  .legenda-pct { width: 2.75rem; text-align: right; }
+  .amostra-serie { display: inline-block; width: 12px; height: 12px; flex-shrink: 0; border-radius: 3px; background: var(--color-serie-1); }
+  .amostra-serie[data-serie="2"] { background: var(--color-serie-2); } .amostra-serie[data-serie="3"] { background: var(--color-serie-3); }
+  .amostra-serie[data-serie="4"] { background: var(--color-serie-4); } .amostra-serie[data-serie="5"] { background: var(--color-serie-5); }
+  .amostra-serie[data-serie="6"] { background: var(--color-serie-6); }
+  /* "Ver tabela": só o texto, sem a seta do navegador; o cartão inteiro abre e fecha (relatorios.js). */
+  .tabela-grafico { margin-top: auto; }
+  .tabela-grafico > summary { display: inline-flex; min-height: 2.75rem; align-items: center; list-style: none; cursor: pointer;
+    font-size: .875rem; font-weight: 700; color: var(--color-acao); }
+  .tabela-grafico > summary::-webkit-details-marker { display: none; }
+  .tabela-grafico[open] > summary { color: var(--color-acao-escura); }
+  .lista-barras { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: .55rem; font-size: 15px; }
+  .lista-barras li { display: grid; grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr) 2.5rem 2.75rem; align-items: center; gap: .75rem; }
+  .lista-barras .numero { text-align: right; }
+  .grafico-barra { width: 100%; height: 16px; }
+  .grafico-segmentado { width: 100%; height: 56px; }
+  .grafico-colunas { width: 100%; height: 12rem; }
+  .cartao-grafico[data-abre-dialogo] > .grafico-colunas { height: 4rem; }  /* a minicoluna do cartão das ausências */
+  .eixo-colunas { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr));
+    text-align: center; font-size: .8125rem; }
+  .eixo-colunas li { display: flex; flex-direction: column; }
+  .eixo-colunas.eixo-cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); }  /* a amostra do guia */
+  .piramide-etaria { display: flex; flex-direction: column; gap: 2px; }
+  /* Cada metade até 24rem, centralizada: o SVG mantém a proporção, e o número não cresce demais em tela larga. */
+  .cabeca-piramide, .linha-piramide { display: grid; grid-template-columns: minmax(0, 24rem) 6rem minmax(0, 24rem);
+    justify-content: center; align-items: center; }
+  .cabeca-piramide { margin-bottom: .35rem; font-weight: 700; font-size: 15px; }
+  .cabeca-piramide > span:first-child { text-align: right; }
+  .faixa-piramide { text-align: center; font-size: .875rem; color: var(--color-suave); }
+  .grafico-meia-barra { width: 100%; height: auto; display: block; }
+  .ver-detalhes { align-self: flex-start; min-height: 2.75rem; border: 0; background: none; padding: 0; cursor: pointer;
+    font: inherit; font-weight: 700; color: var(--color-acao); }
+  .dialogo-detalhe { width: min(72rem, 94vw); max-height: 92vh; margin: auto; padding: 1.25rem; border: 1px solid var(--color-borda-forte);
+    border-radius: 1rem; background: var(--color-fundo); color: var(--color-tinta);
+    box-shadow: 0 20px 60px color-mix(in srgb, var(--color-tinta) 35%, transparent); }
+  .dialogo-detalhe[open] { display: flex; flex-direction: column; gap: 1rem; }
+  .dialogo-detalhe::backdrop { background: color-mix(in srgb, var(--color-menu) 45%, transparent); }
+  .dialogo-detalhe .cartao-grafico { cursor: default; }
+  .definicoes-graficos { position: absolute; }
+  /* Dentro do SVG */
+  .serie-1 { fill: var(--color-serie-1); } .serie-2 { fill: var(--color-serie-2); } .serie-3 { fill: var(--color-serie-3); }
+  .serie-4 { fill: var(--color-serie-4); } .serie-5 { fill: var(--color-serie-5); } .serie-6 { fill: var(--color-serie-6); }
+  .listrada { fill: url(#listras-provisorio); } .listra-fundo { fill: var(--color-serie-1-claro); } .listra { fill: var(--color-serie-1); }
+  .vazio { stroke: var(--color-linha); }
+  .grade { stroke: var(--color-linha); stroke-width: .4; vector-effect: non-scaling-stroke; }
+  .base { stroke: var(--color-borda-forte); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .rosca-total { font-size: 30px; font-weight: 700; fill: var(--color-tinta); }
+  .rosca-unidade { font-size: 12px; fill: var(--color-suave); }
+  .bloco-texto { font-size: 15px; font-weight: 700; fill: var(--color-superficie); }
+  .meia-numero { font-size: 13px; font-weight: 700; fill: var(--color-tinta); }
+}
+

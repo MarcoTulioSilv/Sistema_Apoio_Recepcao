@@ -172,6 +172,8 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   a lista inteira, em ordem crescente, no banco (DD-131).
   Na tela inicial, cada sessão ganhou busca por nome ou prontuário na linha do título; o título passou a ser o dia, as
   datas de outros dias levam o dia da semana e a pendência de documento virou "Escanear documento" (DD-132).
+  Na tela de relatórios, um painel de indicadores em gráficos, com os mesmos números dos relatórios e as mesmas
+  permissões, o detalhe das ausências num pop-up e o PDF para a administração (DEC-82, RF-923, DD-133, CT-REL-05).
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -240,10 +242,10 @@ Em `docs/pendencias.md`, o lugar único das pendências do projeto (desde 08/12/
 
 | Família | Último | Família | Último |
 |---|---|---|---|
-| RF | RF-1011 (e RF-922 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-81 |
+| RF | RF-1011 (e RF-923 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-82 |
 | RNF | RNF-628 | AD | AD-27 |
-| SEG | SEG-31 | DD | DD-132 |
+| SEG | SEG-31 | DD | DD-133 |
 | QAS | QAS-15 | P (pontos validados) | P-29 |
 | INV | INV-15 | R (riscos) | R-43 |
 | MOD | MOD-11 | DOC | DOC-07 |
-| CT (casos de teste) | por área: CT-FRQ-10, CT-AUD-06, CT-ACE-08, CT-CAD-08, CT-DOC-16, CT-EMI-03, CT-REL-04, CT-MIG-05, CT-PEN-05, CT-JOB-07 | PJ | PJ-08 |
+| CT (casos de teste) | por área: CT-FRQ-10, CT-AUD-06, CT-ACE-08, CT-CAD-08, CT-DOC-16, CT-EMI-03, CT-REL-05, CT-MIG-05, CT-PEN-05, CT-JOB-07 | PJ | PJ-08 |
