@@ -77,6 +77,9 @@
   --color-serie-6: #008a17;
   --color-serie-1-claro: #cce3fd;
   --color-menu-destaque: #8fb4e3; /* traço sob o item atual da barra superior (DD-127) */
+  /* Marca do SAR (DD-138): o rim em vinho; na barra escura, vinho claro. Só na marca, nunca em estado ou série. */
+  --color-marca: #7a2440;
+  --color-marca-clara: #d88aa3;
 }
 
 @layer base {
@@ -159,7 +162,18 @@
   @apply sticky top-0 z-20 flex min-h-17 items-center gap-3 bg-menu px-4 text-white lg:px-5 xl:gap-5 larga:gap-6 larga:px-8;
   @media print { display: none; }
 }
-@utility marca-barra { @apply flex items-center whitespace-nowrap text-white no-underline; & > b { @apply text-2xl tracking-wide; } }
+@utility marca-barra {
+  @apply flex items-center gap-2.5 whitespace-nowrap text-white no-underline;
+  & > img { @apply h-9 w-auto; }
+  & > b { @apply text-2xl tracking-wide lg:max-xl:sr-only; }  /* de 1024 a 1279 px, só o símbolo: a barra não cabe */
+}
+/* A marca na tela de entrada (DD-138): o símbolo, SAR em vinho com o traço e o nome do sistema */
+@utility marca-entrada {
+  @apply flex flex-col items-center gap-2 pb-2 text-center;
+  & > img { @apply h-28 w-auto; }
+  & > h1 { @apply text-5xl leading-none font-extrabold tracking-[0.08em] text-marca; }
+}
+@utility traco-marca { @apply block h-[3px] w-16 rounded-sm bg-marca; }
 @utility navegacao-barra { @apply hidden min-w-0 flex-1 items-stretch self-stretch lg:flex lg:justify-center larga:justify-start larga:gap-0.5; }
 @utility item-barra {
   @apply relative flex cursor-pointer list-none flex-col items-center justify-center gap-1 border-y-3 border-transparent px-1.5 xl:px-2
