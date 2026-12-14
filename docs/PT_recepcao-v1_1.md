@@ -117,6 +117,7 @@ hora, sem depender do relógio da máquina.
 | CT-AUD-04 | Usuário de banco da aplicação não altera nem apaga a trilha | QAS-06, DD-58 |
 | CT-AUD-05 | Expurgo de mais de 5 anos preserva a verificação a partir do ponto de corte | RNF-628 |
 | CT-AUD-06 | Autorização: duas identidades gravadas; confirmação automática quando a administração pede; invalidação quando o alvo mudou | QAS-10, P-01, §5.3 do DDS |
+| CT-AUD-07 | Trilha legível e download: hora de Brasília, operação, registro e detalhes em frases, filtros por listas; download em CSV e texto pela administração e pelo TI, JSON só pelo TI, pseudonimizado para ele, com o limite de registros e o próprio download na trilha | RF-1012, DEC-83, DD-136 |
 
 ### 4.3 Acesso e permissões
 

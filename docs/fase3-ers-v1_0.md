@@ -417,6 +417,7 @@ Relatórios agregados são tratados como dado pessoal, sem supressão de célula
 | RF-1009 | Registrar e acompanhar pedidos de pacientes sobre seus próprios dados, com relatório de atendimento. O atendimento de pedido de acesso produz cópia dos documentos daquele paciente, com registro da entrega | T | B1.1 [R] — ND-95 |
 | RF-1010 | Exibir a cada perfil, em tela única e com contagem, as pendências que lhe cabem, conforme a matriz da §3.2.13 | T | **E01** — ND-97 |
 | RF-1011 | Notificar a administração quando a verificação da cadeia de auditoria falhar, com aviso sem detalhe técnico e sem dado de paciente; o TI recebe o diagnóstico completo. O aviso só é encerrado pela administração, com registro da explicação recebida | T | **E01** — DEC-43 |
+| RF-1012 | Mostrar a trilha de auditoria em linguagem de quem usa o sistema (o que foi feito, sobre o quê e os detalhes em frases, no horário de Brasília) e permitir baixá-la com os filtros da consulta: em CSV e em texto para a administração e para o TI, e também em JSON para o TI; o TI recebe o arquivo pseudonimizado como na consulta (RNF-625), e cada download é registrado | T | **V4** — DEC-83 |
 
 #### 3.2.11 Migração dos dados atuais
 
@@ -933,6 +934,7 @@ por assinatura se dá na validação desta ERS (Fase 4).
 | RF-712 e RF-713 | — | Identificação do paciente de destino na conferência; revinculação auditada | ND-92 |
 | RF-1010 | — | Pendências por perfil, conforme matriz §3.2.13 | ND-97 |
 | RF-1011 | — | Aviso de falha da cadeia de auditoria à administração | DEC-43 |
+| RF-1012 | — | Trilha de auditoria em linguagem de quem usa o sistema, com download em CSV, texto e (para o TI) JSON | DEC-83 |
 
 Contagem: a baseline declara 84 requisitos no rodapé, mas suas tabelas contêm 90. Vale o conteúdo
 aprovado; o número do rodapé estava errado. Com a Emenda 01, são 102; com as alterações da validação, 104.
@@ -1000,6 +1002,7 @@ Detalhamentos que não mudam o escopo aprovado, mas mudam texto de requisito ou 
 | §3.2.13 | Alerta de atividade incomum para o TI: volume anormal de requisições de um usuário, de acessos negados ou de falhas de entrada de um endereço, em 5 minutos | DEC-80 |
 | RNF-301, §2 | Banco de dados na série MySQL 9.7 LTS, a adotada na arquitetura (AD-09), no lugar da 8.0 | DEC-81 |
 | RF-923, §3.2.9 | Painel de indicadores em gráficos na tela de relatórios, com os mesmos números dos relatórios, o grupo de cadastro também para a enfermagem (só contagens) e exportação em PDF | DEC-82 |
+| RF-1012 | Trilha de auditoria legível para a administração (frases no lugar dos códigos, horário de Brasília, filtros por listas) e download em CSV e texto, e em JSON para o TI, pseudonimizado para ele | DEC-83 |
 
 ## Apêndice B — Decisões registradas após a Fase 2
 
@@ -1049,6 +1052,7 @@ As decisões DEC-01 a DEC-40 estão nos documentos das Fases 0 a 2. As posterior
 | DEC-80 | Alerta de atividade incomum para o TI (decidido em 07/12/2026, na homologação, ao responder ao ASVS nível 2, V8.1.4 e V11.1.8). O sistema conta, numa janela de 5 minutos, as requisições de cada usuário, os acessos negados de cada endereço e as falhas de entrada de cada endereço; o que passa do limite, parâmetro do TI, vira uma linha no log técnico e um alerta que o TI vê como pendência e encerra com o que apurou. Só alerta: nada é bloqueado. Só o TI vê, sem dado de paciente. Linha nova na matriz da §3.2.13 |
 | DEC-81 | Versão do banco de dados (decidido em 07/12/2026, na homologação, ao preparar a verificação manual dos requisitos). A RNF-301 passa a citar o MySQL 9.7 LTS, a série adotada na arquitetura (AD-09 do DAS) e em uso desde o Incremento 0, no lugar da 8.0 do texto original. O resto da RNF-301 não muda: instância própria, banco e usuário dedicados, separada da instância do estoque e não alcançável pela rede |
 | DEC-82 | Painel de indicadores (decidido em 14/12/2026, na homologação, na otimização da interface). A tela de relatórios ganha, no alto, um painel com os números do período em gráficos, calculados pelos mesmos relatórios de sempre (RF-902 a RF-911, RF-916): nada novo é guardado. Os de frequência seguem a permissão dos relatórios operacionais (§4.5); os de cadastro, só em contagens e sem nome de paciente, valem para quem vê os relatórios gerenciais e também para a enfermagem, que continua sem esses relatórios; o TI não vê nenhum. A administração baixa o painel em PDF. Os gráficos são desenhados pelo próprio servidor, sem biblioteca externa (DD-133) |
+| DEC-83 | Trilha de auditoria legível e para baixar (decidido em 14/12/2026, na homologação, na otimização da interface). A administração lê a trilha sem precisar de quem conheça os códigos: a hora no horário de Brasília, a operação como frase ("Consultou a trilha de auditoria"), o registro afetado pelo nome do tipo e o número ("Paciente nº 213") e os detalhes em frases ("Nenhum filtro · 100 resultados"); os filtros viram listas (o que foi feito, por área; quem, entre os usuários ativos; sobre o quê). A trilha pode ser baixada com os filtros da consulta, até 20.000 registros por arquivo: em CSV (para o Excel) e em texto, pela administração e pelo TI, e em JSON, com os códigos, só pelo TI. Para o TI o arquivo sai pseudonimizado como a tela (RNF-625). O download é uma operação própria, registrada na trilha com o formato, os filtros e a quantidade (DD-136) |
 
 ## Apêndice C — Rastreabilidade
 
