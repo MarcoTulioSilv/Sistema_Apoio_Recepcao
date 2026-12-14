@@ -177,6 +177,8 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   Na navegação, trilha clicável com "Voltar" ao pai em toda tela filha, abas presas na ficha, busca rápida de paciente
   na barra (também pela tecla "/"), "Pular para o conteúdo", aviso padronizado depois de salvar, a lista de pacientes
   que volta onde parou (o Sair apaga) e o título da aba sem o nome do paciente (DD-134).
+  No calendário de datas, o mês e o ano do título abrem a lista de meses e a de anos, o que encurta o caminho até uma
+  data de nascimento antiga (DD-135).
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -247,7 +249,7 @@ Em `docs/pendencias.md`, o lugar único das pendências do projeto (desde 08/12/
 |---|---|---|---|
 | RF | RF-1011 (e RF-923 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-82 |
 | RNF | RNF-628 | AD | AD-27 |
-| SEG | SEG-31 | DD | DD-134 |
+| SEG | SEG-31 | DD | DD-135 |
 | QAS | QAS-15 | P (pontos validados) | P-29 |
 | INV | INV-15 | R (riscos) | R-43 |
 | MOD | MOD-11 | DOC | DOC-07 |

@@ -395,7 +395,14 @@
   &[aria-disabled="true"] { @apply cursor-not-allowed text-suave line-through opacity-60 hover:border-transparent; }
   &[aria-pressed="true"] { @apply bg-acao font-bold text-white; }
 }
-@utility grade-meses { @apply m-0 grid list-none grid-cols-4 gap-2 p-0; }
+@utility grade-meses { @apply m-0 grid list-none grid-cols-4 gap-2 p-0; &[hidden] { display: none; } }
+/* Título do calendário de dias (DD-135): mês e ano são botões, sem seta, que abrem as listas; aberto, fica destacado */
+@utility botao-titulo-cal {
+  @apply inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-transparent bg-transparent px-2.5 text-base
+    font-bold text-acao-escura hover:border-acao;
+  &[aria-expanded="true"] { @apply border-acao bg-acao-clara; }
+}
+@utility grade-anos { @apply max-h-68 overflow-y-auto pr-1; }
 @utility mes-calendario {
   @apply inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-lg border border-borda bg-transparent text-[15px] text-tinta hover:border-acao;
   &[aria-current="date"] { @apply border-borda-forte; }
