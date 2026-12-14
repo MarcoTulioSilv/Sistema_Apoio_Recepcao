@@ -42,7 +42,7 @@
       {% if menu_grupos %}<hr>{{ grupos_mais(qtd_urgencias) }}{% endif %}
     </nav>
   </details>
-  <a class="marca-barra" href="{{ url_for('acesso.inicio') }}" title="Sistema de Apoio à Recepção"><b>SAR</b></a>
+  <a class="marca-barra" href="{{ url_for('acesso.inicio') }}" title="Sistema de Apoio à Recepção"><img src="{{ url_for('static', filename='img/sar-marca-escura.svg') }}" alt=""><b>SAR</b></a>
   <nav class="navegacao-barra" aria-label="Navegação principal">
     {% for item in menu_barra %}{{ item_barra(item, qtd_urgencias) }}{% endfor %}
     {% if menu_grupos %}

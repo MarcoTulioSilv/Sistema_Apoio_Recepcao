@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+import pypdfium2 as pdfium
 import pytest
 from sqlalchemy import Engine, text
 
@@ -336,7 +337,15 @@ def test_indicadores_seguem_o_perfil_e_entram_na_trilha(cenario: Cenario, engine
     assert cadastro[0] == ("indicadores", {"filtros": [None, "inicio=2026-09-01; fim=2026-10-13"]})
 
 
-@pytest.mark.requisito("RF-923", "RF-912", "RF-802", "RNF-607", "DD-133", "CT-REL-05")
+def tem_vinho_no_cabecalho(conteudo: bytes) -> bool:
+    """O rim da marca do SAR (#7a2440) desenhado no alto, à esquerda, da primeira página."""
+    imagem = pdfium.PdfDocument(conteudo)[0].render(scale=1).to_pil().convert("RGB")
+    alto = imagem.crop((0, 0, imagem.width // 3, imagem.height // 8))
+    vinho = (0x7A, 0x24, 0x40)
+    return any(all(abs(c - v) < 12 for c, v in zip(pixel, vinho, strict=True)) for pixel in alto.get_flattened_data())
+
+
+@pytest.mark.requisito("RF-923", "RF-912", "RF-802", "RNF-607", "DD-133", "DD-138", "CT-REL-05")
 def test_indicadores_em_pdf_so_pela_administracao(cenario: Cenario, engine_web: Engine) -> None:
     _com_uma_ausencia(cenario)
     with pytest.raises(AcessoNegado):
@@ -350,8 +359,9 @@ def test_indicadores_em_pdf_so_pela_administracao(cenario: Cenario, engine_web: 
     assert arquivo.conteudo.startswith(b"%PDF") and arquivo.nome_arquivo == "indicadores-2026-10-13.pdf"
     texto = texto_do_pdf(arquivo.conteudo)
     assert "SAR - Sistema de Apoio à Recepção · Clínica Fictícia" in texto  # o cabeçalho, numa linha
-    assert b"/Subtype /Image" in arquivo.conteudo  # o logotipo da clínica
+    # DD-138: a marca do SAR, em desenho (vetor), no lugar do logotipo da clínica, que não entra como imagem.
+    assert b"/Subtype /Image" not in arquivo.conteudo and tem_vinho_no_cabecalho(arquivo.conteudo)
     if pasta := os.environ.get("SAR_CAPTURAS"):  # para revisar o leiaute
-        (Path(pasta) / "indicadores-com-logotipo.pdf").write_bytes(arquivo.conteudo)
+        (Path(pasta) / "indicadores-com-marca.pdf").write_bytes(arquivo.conteudo)
     [(entidade, alteracoes)] = auditorias(engine_web, "relatorio.exportar")  # o logotipo não é relatório
     assert entidade == "indicadores" and alteracoes["formato"] == [None, "pdf"]

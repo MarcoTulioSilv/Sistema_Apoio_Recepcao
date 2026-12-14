@@ -55,7 +55,7 @@ include = ["sar*"]
 "sar.modulo_08_dados" = ["usuarios_banco.sql", "migracoes/*.py", "migracoes/versions/*.py"]
 "sar.web" = ["modelos/**/*", "static/**/*"]
 "sar.modulo_01_acesso" = ["senhas_fracas.txt"]
-"sar.modulo_05_emissao" = ["modelos_iniciais/*.docx", "leiautes/*.html"]
+"sar.modulo_05_emissao" = ["modelos_iniciais/*.docx", "leiautes/*.html", "leiautes/*.svg"]
 
 # ------------------------------------------------------------------ qualidade
 [tool.ruff]

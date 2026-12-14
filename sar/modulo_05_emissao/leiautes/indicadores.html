@@ -15,7 +15,7 @@
   }
   .rodape { position: running(rodape); font: 7pt "Liberation Sans", Arial, sans-serif; color: #555; }
   body { font: 9pt/1.35 "Liberation Sans", Arial, sans-serif; color: #000; }
-  /* Cabeçalho: o logotipo da clínica e, numa linha, "SAR - Sistema de Apoio à Recepção · <nome da clínica>". */
+  /* Cabeçalho: a marca do SAR (DD-138) e, numa linha, "SAR - Sistema de Apoio à Recepção · <nome da clínica>". */
   .cabecalho { display: flex; align-items: center; gap: 4mm; border-bottom: 0.6pt solid #000; padding-bottom: 3mm; margin-bottom: 4mm; }
   .cabecalho img { height: 15mm; }
   .cabecalho .linha-sistema { flex: 1; font-size: 11pt; }
@@ -49,7 +49,7 @@
 <body>
 <div class="rodape">Gerado em {{ gerado_em }} · Código de integridade: {{ codigo_integridade }}</div>
 <div class="cabecalho">
-  {% if logotipo %}<img src="{{ logotipo }}" alt="">{% endif %}
+  <img src="{{ marca }}" alt="">
   <div class="linha-sistema"><strong>SAR</strong> - Sistema de Apoio à Recepção · {{ clinica_nome }}</div>
 </div>
 <h1>Indicadores</h1>

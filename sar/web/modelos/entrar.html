@@ -5,10 +5,14 @@
 {% block corpo %}
 <main class="flex min-h-screen items-center justify-center p-6">
   <section class="cartao flex w-full max-w-sm flex-col gap-4 p-6" aria-labelledby="entrar-t">
-    <div class="flex flex-col gap-1">
-      <h1 id="entrar-t" class="m-0 text-2xl">SAR</h1>
-      <p class="m-0 text-[15px] text-suave">{% if troca %}Troque a senha provisória{% else %}Entre com o seu usuário{% endif %}</p>
+    {# A marca do SAR (DD-138): o símbolo da clínica com o rim em vinho, SAR e o nome do sistema. #}
+    <div class="marca-entrada">
+      <img src="{{ url_for('static', filename='img/sar-marca.svg') }}" alt="">
+      <h1 id="entrar-t" class="m-0">SAR</h1>
+      <span class="traco-marca" aria-hidden="true"></span>
+      <p class="m-0 text-[15px] text-suave">Sistema de Apoio à Recepção</p>
     </div>
+    <p class="m-0 text-[15px] text-suave">{% if troca %}Troque a senha provisória{% else %}Entre com o seu usuário{% endif %}</p>
     {% if erro %}<p class="m-0 w-full rounded-lg border border-urgencia-borda bg-urgencia-fundo p-3 font-bold text-urgencia" role="alert">{{ erro }}</p>{% endif %}
     {% if aviso %}<p class="m-0 w-full rounded-lg bg-normal-fundo p-3 text-normal" role="status">{{ aviso }}</p>{% endif %}
     <form class="flex flex-col gap-3" method="post" action="{{ url_for('acesso.entrar_enviar') }}">

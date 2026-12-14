@@ -19,3 +19,13 @@ def test_htmx_servido_localmente_e_identico_ao_publicado() -> None:
     caminho, esperado = HTMX
     assert hashlib.sha256((ESTATICOS / caminho).read_bytes()).hexdigest() == esperado
     assert (ESTATICOS / "js" / "LICENSE-htmx.txt").is_file()
+
+
+@pytest.mark.requisito("DD-138")
+def test_marca_do_sar_igual_na_tela_e_nos_pdfs() -> None:
+    """A marca dos relatórios em PDF (MOD-05) é a mesma servida às telas: o MOD-05 não lê arquivo da web."""
+    leiaute = ESTATICOS.parents[1] / "modulo_05_emissao" / "leiautes" / "sar-marca.svg"
+    assert leiaute.read_bytes() == (ESTATICOS / "img" / "sar-marca.svg").read_bytes()
+    for nome in ("sar-marca.svg", "sar-marca-escura.svg", "sar-icone.svg"):
+        svg = (ESTATICOS / "img" / nome).read_text(encoding="utf-8")
+        assert "<script" not in svg and "href" not in svg and "<title>SAR</title>" in svg  # só desenho (DD-09)

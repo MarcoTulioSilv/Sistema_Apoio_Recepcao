@@ -267,6 +267,7 @@ class Tabela:
     blocos: tuple[Bloco, ...] = ()
     total_geral: str = ""
     notas: tuple[str, ...] = ()  # informação neutra depois da tabela, como a média de idade (DD-121)
+    clinica: str = ""  # o nome da clínica, para o cabeçalho do PDF, com a marca do SAR (DD-138)
 
 
 @dataclass(frozen=True, slots=True)
@@ -279,6 +280,7 @@ class Composto:
     tabelas: tuple[Tabela, ...]
     gerado_em: datetime
     codigo_integridade: str  # DD-86
+    clinica: str = ""  # DD-138
 
 
 @dataclass(frozen=True, slots=True)

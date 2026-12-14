@@ -25,7 +25,7 @@ def documento(saida: Saida) -> Composto:
     """Uma tabela sai como um documento de uma tabela só; o composto (DD-109), com as tabelas em sequência."""
     if isinstance(saida, Composto):
         return saida
-    return Composto(saida.titulo, saida.filtros, (saida,), saida.gerado_em, saida.codigo_integridade)
+    return Composto(saida.titulo, saida.filtros, (saida,), saida.gerado_em, saida.codigo_integridade, saida.clinica)
 
 
 def _nome(saida: Saida, extensao: str) -> str:
@@ -38,7 +38,9 @@ def gerado_em(saida: Saida) -> str:
 
 
 def html(saida: Saida) -> str:
-    return pdf.html("relatorio.html", {"doc": documento(saida), "gerado_em": gerado_em(saida)})
+    return pdf.html(
+        "relatorio.html", {"doc": documento(saida), "gerado_em": gerado_em(saida), "marca": pdf.marca_sar()}
+    )
 
 
 def para_pdf(saida: Saida) -> ArquivoRelatorio:

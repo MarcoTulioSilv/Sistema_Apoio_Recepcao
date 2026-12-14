@@ -195,7 +195,7 @@ class ServicoRelatorios:
             "gerado_em": contexto.instante.astimezone(regras.FUSO).strftime("%d/%m/%Y %H:%M"),
             "codigo_integridade": comuns.valores["codigo_integridade"],
             "clinica_nome": comuns.valores["clinica_nome"],  # o cabeçalho, como o dos documentos (RF-802)
-            "logotipo": pdf.imagem_embutida(comuns.logotipo),
+            "marca": pdf.marca_sar(),  # DD-138: a marca do SAR, e não o logotipo da clínica
         }))  # fmt: skip
         periodo = f"inicio={inicio.isoformat()}; fim={fim.isoformat()}"
 
@@ -407,7 +407,8 @@ class ServicoRelatorios:
         comuns_ = comum.ler(uow, referencias, auditoria, contexto.instante)
         return Tabela(relatorio, relatorio.titulo, tuple(self._rotulos(uow, contexto, relatorio, f)), colunas,
                       tuple(linhas), tuple(marcas), contexto.instante,
-                      comuns_.valores["codigo_integridade"], tuple(blocos), total_geral, tuple(notas))  # fmt: skip
+                      comuns_.valores["codigo_integridade"], tuple(blocos), total_geral, tuple(notas),
+                      str(comuns_.valores.get("clinica_nome") or ""))  # fmt: skip
 
     def _serie(self) -> str:
         """O início da série (RF-907) no alto do relatório de cadastro: uma vez só, para as quatro tabelas."""
@@ -443,7 +444,7 @@ def _composto(tabelas: Sequence[Tabela], escolhidos: Sequence[Relatorio], f: Fil
     rotulos.append(("Incluídos", ", ".join(CURTOS[r] for r in escolhidos)))
     primeira = tabelas[0]
     return Composto(TITULO_CADASTRAIS, tuple(rotulos), tuple(tabelas), primeira.gerado_em,
-                    primeira.codigo_integridade)  # fmt: skip
+                    primeira.codigo_integridade, primeira.clinica)  # fmt: skip
 
 
 def _filtros_auditados(relatorio: Relatorio, f: Filtros) -> str:

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 from collections.abc import Mapping
+from functools import cache
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
@@ -31,6 +32,13 @@ _AMBIENTE = Environment(
 
 def imagem_embutida(conteudo: bytes | None, tipo: str = "image/png") -> str | None:
     return f"data:{tipo};base64,{base64.b64encode(conteudo).decode()}" if conteudo else None
+
+
+@cache
+def marca_sar() -> str:
+    """A marca do SAR (DD-138) para o cabeçalho dos relatórios, embutida: nada é buscado fora (DD-46)."""
+    svg = (Path(__file__).parent / "leiautes" / "sar-marca.svg").read_bytes()
+    return f"data:image/svg+xml;base64,{base64.b64encode(svg).decode()}"
 
 
 def html(leiaute: str, valores: Mapping[str, object]) -> str:
