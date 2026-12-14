@@ -22,7 +22,7 @@ ELIMINACAO_CADASTROS = "eliminacao_cadastros"  # DD-120
 
 CATALOGO: tuple[Job, ...] = (
     Job(CONSUMIDOR_FILA, "Consumidor da fila de ingestão", "MOD-04",
-        Externa("Contínuo, a cada 2 s (DD-63)"), False, timedelta(minutes=5), False, False),
+        Externa("Contínuo, a cada 2 s"), False, timedelta(minutes=5), False, False),  # DD-63
     Job("expiracao_ingestoes", "Expiração de ingestões e limpeza da quarentena", "MOD-04",
         Intervalo(15), False, H, True, True),
     Job("descarte_rascunhos", "Descarte de rascunhos vencidos", "MOD-02",

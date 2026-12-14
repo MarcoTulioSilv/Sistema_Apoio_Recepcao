@@ -52,7 +52,7 @@ def descrever_impacto(impacto: ImpactoAnulacao) -> str:
     if impacto.alcanca_sessao_confirmada:
         texto += " Alcança sessão já confirmada."
     if impacto.alcanca_mes_fechado:
-        texto += " O mês fechado será marcado como alterado (RF-915)."
+        texto += " O mês fechado será marcado como alterado."  # RF-915
     return texto
 
 

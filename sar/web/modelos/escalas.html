@@ -45,7 +45,7 @@
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div class="flex flex-col gap-1">
           <h2 id="sem-t" class="m-0 text-lg">Sem alocação <span class="numero rounded-full bg-alta-fundo px-2.5 py-0.5 text-sm text-alta" data-contagem="sem">{{ sem | length }}</span></h2>
-          <p class="m-0 text-sm text-suave">{% if registra %}Arraste para o turno, escolha o turno na linha ou digite o nome no turno. Nada é gravado até salvar.{% else %}Pacientes em tratamento ainda sem escala (RF-403).{% endif %}</p>
+          <p class="m-0 text-sm text-suave">{% if registra %}Arraste para o turno, escolha o turno na linha ou digite o nome no turno. Nada é gravado até salvar.{% else %}Pacientes em tratamento ainda sem escala.{% endif %}</p>
         </div>
         {% if registra %}
         <div class="flex flex-wrap items-end gap-2">
@@ -116,7 +116,7 @@
   {% if a_cientificar is not none %}
   <section class="cartao flex flex-col gap-3 p-4" aria-labelledby="ciencia-t">
     <h2 id="ciencia-t" class="m-0 text-lg">Presenças fora da escala sem registro prévio</h2>
-    <p class="m-0 text-sm text-suave">A recepção acrescentou estes pacientes sem troca nem extra planejada. A presença vale; registre a ciência (RF-921).</p>
+    <p class="m-0 text-sm text-suave">A recepção acrescentou estes pacientes sem troca nem extra planejada. A presença vale; registre a ciência.</p>
     {% if a_cientificar %}
     <ul class="m-0 flex list-none flex-col gap-2 p-0">
       {% for p in a_cientificar %}

@@ -106,7 +106,7 @@
     <form class="mt-3 flex max-w-xl flex-col gap-2" method="post" action="{{ base }}/nao-realizada" hx-post="{{ base }}/nao-realizada" hx-target="#turnos" hx-swap="innerHTML">
       <label class="campo"><span class="rotulo">Motivo (fechamento excepcional)</span>
         <input class="entrada" type="text" name="motivo" maxlength="300" required></label>
-      <p class="m-0 text-sm text-suave">A sessão sai das previstas e não gera ausências (RF-507). Exceções já marcadas são descartadas.</p>
+      <p class="m-0 text-sm text-suave">A sessão sai das previstas e não gera ausências. Exceções já marcadas são descartadas.</p>
       <button type="submit" class="btn-urgente w-fit">Registrar como não realizada</button>
     </form>
   </details>

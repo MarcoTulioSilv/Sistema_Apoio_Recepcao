@@ -97,7 +97,7 @@ def _mensagem(erro: RegraViolada) -> str:
     if erro.codigo == "parametro.fora_dos_limites":
         return f"Fora dos limites: use um valor de {erro.detalhe.get('minimo')} a {erro.detalhe.get('maximo')}."
     if erro.codigo == "parametro.imutavel":
-        return "A data de implantação não muda depois da primeira sessão confirmada (DD-51)."
+        return "A data de implantação não muda depois da primeira sessão confirmada."  # DD-51
     return "Valor em formato inválido."
 
 

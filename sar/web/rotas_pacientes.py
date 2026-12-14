@@ -73,8 +73,8 @@ RESULTADOS = {
     "pedido": "Pedido enviado à administração. Ele aparece em Autorizações até a decisão.",
     "executado": "Feito. Como o pedido foi da administração, ele foi aprovado na hora.",
     "anulado": "Cadastro anulado: os dados pessoais foram apagados e os números ficaram livres.",
-    "pareamento": "Pareamento refeito. O que ficou sem ligação manual é pareado pela ordem das datas (RF-918).",
-    "pedido_pareamento": "Pedido enviado à administração: o mês já está fechado (DD-26).",
+    "pareamento": "Pareamento refeito. O que ficou sem ligação manual é pareado pela ordem das datas.",  # RF-918
+    "pedido_pareamento": "Pedido enviado à administração: o mês já está fechado.",  # DD-26
     "documento": "Documento guardado.",
     "documento_campo_recusado": "Documento guardado. O dado lido não foi gravado no cadastro: confira e corrija em "
     "Editar dados.",

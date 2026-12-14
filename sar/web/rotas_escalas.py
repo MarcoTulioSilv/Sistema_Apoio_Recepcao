@@ -220,7 +220,7 @@ def troca(paciente_id: int) -> Response | str:
     escala = _numero("escala_destino_id")
     return _registrar(
         paciente_id, lambda c: _servicos().escalas.registrar_troca(c, paciente_id, origem, destino, escala),
-        "Troca registrada. A declaração (DOC-03) fica pendente para a recepção.", {},
+        "Troca registrada. A declaração de troca de turno fica pendente para a recepção.", {},
     )  # fmt: skip
 
 
@@ -240,7 +240,7 @@ def extra(paciente_id: int) -> Response | str:
     escala = _numero("escala_id")
     return _registrar(
         paciente_id, lambda c: _servicos().escalas.registrar_extra(c, paciente_id, data, escala),
-        "Extra planejada registrada. O termo (DOC-07) do mês fica pendente para a recepção.", {},
+        "Extra planejada registrada. O termo de diálise extra do mês fica pendente para a recepção.", {},
     )  # fmt: skip
 
 

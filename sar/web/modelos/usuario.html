@@ -45,7 +45,7 @@
         <form class="flex-1" method="post" action="{{ url_for('usuarios.reativar', usuario_id=usuario.id) }}"><input type="hidden" name="versao" value="{{ usuario.versao }}"><button class="btn-secundario w-full" type="submit">Reativar usuário</button></form>
         {% endif %}
       </div>
-      <p class="m-0 text-sm text-suave">Usuário nunca é excluído (RF-1005): inativado, ele deixa de entrar, e o histórico continua.</p>
+      <p class="m-0 text-sm text-suave">Usuário nunca é excluído: inativado, ele deixa de entrar, e o histórico continua.</p>
     </section>
   </div>
 </div>

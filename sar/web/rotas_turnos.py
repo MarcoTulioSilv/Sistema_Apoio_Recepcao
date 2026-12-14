@@ -246,7 +246,7 @@ def acrescentar(data: str, escala: int) -> str:
     def sucesso(frequencia: Any) -> str:
         texto = "Paciente acrescentado à sessão."
         if frequencia.aviso_extra:
-            texto += f" Atenção: são {frequencia.extras_no_mes} sessões extras no mês (limite de 4, RN-01)."
+            texto += f" Atenção: são {frequencia.extras_no_mes} sessões extras no mês (limite de 4)."
         return texto
 
     turnos = _servicos().turnos

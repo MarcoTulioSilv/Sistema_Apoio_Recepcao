@@ -12,7 +12,7 @@
       <a class="btn-neutro" href="/pacientes/{{ ficha.paciente_id }}?competencia={{ frequencia.seguinte }}">Mês seguinte</a>
     </nav>
   </div>
-  <p class="m-0 text-sm text-suave">{% if p.mes_fechado %}Mês fechado: todas as sessões confirmadas. Extras definitivas.{% else %}Mês aberto: a classificação das extras ainda pode mudar (RF-504).{% endif %}</p>
+  <p class="m-0 text-sm text-suave">{% if p.mes_fechado %}Mês fechado: todas as sessões confirmadas. Extras definitivas.{% else %}Mês aberto: a classificação das extras ainda pode mudar.{% endif %}</p>
   <dl class="m-0 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
     {# Cada número com a cor que lembra o termo (tokens freq-*); a cor só reforça o rótulo, que continua escrito. #}
     {% for rotulo, valor, cor in (
@@ -25,7 +25,7 @@
     <div class="flex flex-col rounded-lg border p-3 {{ cor }}" data-balanco="{{ loop.index }}"><dt class="text-sm text-suave">{{ rotulo }}</dt><dd class="numero m-0 text-2xl font-bold">{{ valor }}</dd></div>
     {% endfor %}
   </dl>
-  {% if b.extra_alem_do_limite %}<p class="m-0"><span class="etiqueta-a">Mais de 4 extras no mês (RN-01)</span></p>{% endif %}
+  {% if b.extra_alem_do_limite %}<p class="m-0"><span class="etiqueta-a">Mais de 4 extras no mês</span></p>{% endif %}
   {% if p.ligacoes_ignoradas %}<p class="m-0 text-sm text-alta">{{ p.ligacoes_ignoradas }} {{ 'ligação manual deixou' if p.ligacoes_ignoradas == 1 else 'ligações manuais deixaram' }} de valer por alteração posterior e {{ 'foi ignorada' if p.ligacoes_ignoradas == 1 else 'foram ignoradas' }}.</p>{% endif %}
 
   {% if p.pares %}

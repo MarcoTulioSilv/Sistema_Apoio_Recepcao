@@ -14,7 +14,7 @@
   </fieldset>
   <p class="m-0 text-sm {{ 'font-bold text-alta' if frequencia.aviso_extra else 'text-suave' }}">
     {{ frequencia.extras_no_mes }} {{ 'sessão extra' if frequencia.extras_no_mes == 1 else 'sessões extras' }} no mês até agora.
-    {% if frequencia.aviso_extra %}O limite mensal é de 4 (RN-01): avise a enfermagem. Acrescentar continua possível.{% endif %}
+    {% if frequencia.aviso_extra %}O limite mensal é de 4: avise a enfermagem. Acrescentar continua possível.{% endif %}
   </p>
   <button type="submit" class="btn-primario w-fit">Acrescentar à sessão</button>
 </form>
