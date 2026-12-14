@@ -194,6 +194,20 @@ class RegistroTrilha:
 class PaginaTrilha:
     registros: list[RegistroTrilha]
     proximo_antes_de_id: int | None  # para a página seguinte, mais antiga; None quando acabou
+    total: int = 0  # quantos registros entram nos filtros, em todas as páginas (DD-136)
+
+
+@dataclass(frozen=True, slots=True)
+class UsuarioDaTrilha:
+    """Um usuário ativo para o filtro "Quem" da trilha (DD-136): só o que identifica na tela."""
+
+    id: int
+    nome: str
+    perfil: Perfil
+
+
+FORMATOS_TRILHA = ("csv", "txt", "json")  # DD-136: o JSON, com os códigos, só para o TI
+LIMITE_EXPORTACAO_TRILHA = 20_000  # registros por arquivo; acima disso, a tela pede um período menor
 
 
 class AuditService(Protocol):
@@ -220,6 +234,17 @@ class AuditService(Protocol):
     def consultar(self, contexto: Contexto, filtro: FiltroConsulta) -> PaginaTrilha:
         """Administração vê tudo; o TI, pseudonimizado (RNF-625). A consulta é auditada, com a quantidade de
         resultados e os filtros (DD-10)."""
+        ...
+
+    def usuarios_ativos(self, contexto: Contexto) -> list[UsuarioDaTrilha]:
+        """Para o filtro "Quem" da consulta (DD-136): os usuários ativos, em ordem de nome. Mesma permissão da
+        consulta, sem registro na trilha (são nomes da equipe, não dado de paciente)."""
+        ...
+
+    def exportar(self, contexto: Contexto, filtro: FiltroConsulta, formato: str) -> list[RegistroTrilha]:
+        """Todos os registros dos filtros, do mais novo para o mais antigo, para o arquivo (RF-1012, DD-136):
+        pseudonimizados para o TI como na consulta; JSON só para o TI; acima de LIMITE_EXPORTACAO_TRILHA,
+        RegraViolada("auditoria.exportacao_grande"). Registra o formato, os filtros e a quantidade."""
         ...
 
     def codigo_vigente(self, uow: UnidadeDeTrabalho) -> CodigoIntegridade | None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterator, Mapping
 from datetime import UTC, datetime
@@ -65,9 +66,12 @@ def test_trilha_completa_para_administracao_e_pseudonimizada_para_o_ti(
     app = montar(engine_web)
 
     admin = get(logado(app, "webt_admin"), "/trilha?operacao=teste.").get_data(as_text=True)
-    assert "teste.web" in admin and "{&#34;x&#34;:[1,2]}" in admin and "Detalhe oculto" not in admin
+    # DD-136: código sem tradução aparece como está; as alterações, em frase.
+    assert "teste.web" in admin and "X: 1 → 2" in admin and "Oculto para o TI" not in admin
+    assert "Paciente nº 7" in admin and "1 registro com esses filtros" in admin
     ti = get(logado(app, "webt_ti"), "/trilha?operacao=teste.").get_data(as_text=True)
-    assert 'data-sobre="pseudonimizado"' in ti and "[1,2]" not in ti
+    assert 'data-sobre="pseudonimizado"' in ti and "1 → 2" not in ti
+    assert 'href="/pacientes/7"' not in ti  # o TI não recebe o link da ficha
 
     recepcionista = logado(app, "webt_recepcao")
     assert "/trilha" not in get(recepcionista, "/").get_data(as_text=True)
@@ -280,3 +284,65 @@ def test_varredura_sem_sessao_vira_alerta_que_o_ti_encerra(criar_usuario: CriarU
     assert feito.status_code == 302 and "resultado=alerta_encerrado" in feito.headers["Location"]
     depois = get(ti, feito.headers["Location"]).get_data(as_text=True)
     assert "Alerta encerrado." in depois and "Nenhum alerta aberto" in depois
+
+
+def _download(cliente: Any, caminho: str) -> tuple[int, str, str, str]:
+    resposta = get(cliente, caminho)
+    return (
+        resposta.status_code, resposta.mimetype, resposta.headers.get("Content-Disposition", ""),
+        resposta.get_data().decode("utf-8"),
+    )  # fmt: skip
+
+
+@pytest.mark.requisito("RF-1012", "DEC-83", "DD-136", "CT-AUD-07", "RNF-625")
+def test_trilha_em_frases_e_download_por_perfil(
+    criar_usuario: CriarUsuario, engine_web: Engine, limpar: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admin_id = criar_usuario("webx_admin", perfil="administracao")
+    criar_usuario("webx_ti", perfil="ti")
+    recepcao = criar_usuario("webx_recepcao")
+    gravar(engine_web, recepcao, "paciente", 2)
+    app = montar(engine_web)
+    admin, ti = logado(app, "webx_admin"), logado(app, "webx_ti")
+
+    # A tela: horário de Brasília, "Quem" com os ativos e o perfil, e os botões de cada perfil.
+    tela = get(admin, f"/trilha?usuario_id={recepcao}").get_data(as_text=True)
+    assert "(Recepção)</option>" in tela and f'<option value="{admin_id}"' in tela
+    assert "Baixar CSV (Excel)" in tela and "Baixar TXT (texto)" in tela and "Baixar JSON" not in tela
+    assert "Baixar JSON (técnico)" in get(ti, "/trilha").get_data(as_text=True)
+
+    # CSV: ponto e vírgula, BOM para o Excel, as frases da tela; os filtros da tela valem para o arquivo.
+    status, midia, disposicao, csv = _download(admin, f"/trilha/exportar/csv?usuario_id={recepcao}")
+    assert status == 200 and midia == "text/csv" and 'attachment; filename="trilha-auditoria-' in disposicao
+    linhas = csv.lstrip("\ufeff").strip().split("\r\n")
+    assert csv.startswith("\ufeff") and linhas[0] == "Nº;Quando;Quem;Autorizado por;O que fez;Sobre;Detalhes"
+    assert len(linhas) == 3 and all("Paciente nº 7;X: 1 → 2" in linha for linha in linhas[1:])
+    # TXT: uma linha por registro, as mesmas frases.
+    status, midia, _, txt = _download(admin, f"/trilha/exportar/txt?usuario_id={recepcao}")
+    assert status == 200 and midia == "text/plain" and txt.count("\r\n") == 1 and "Paciente nº 7 · X: 1 → 2" in txt
+    # JSON: só para o TI, e pseudonimizado como a tela.
+    assert "não está disponível para o seu perfil" in _download(admin, "/trilha/exportar/json")[3]
+    status, midia, _, bruto = _download(ti, f"/trilha/exportar/json?usuario_id={recepcao}")
+    registros = json.loads(bruto)
+    assert status == 200 and midia == "application/json" and len(registros) == 2
+    assert registros[0]["operacao"] == "teste.web" and registros[0]["alteracoes"] is None
+    assert registros[0]["pseudonimizado"] is True
+    assert "1 → 2" not in _download(ti, f"/trilha/exportar/csv?usuario_id={recepcao}")[3]
+    assert get(logado(app, "webx_recepcao"), "/trilha/exportar/csv").status_code == 403
+
+    # Acima do limite, nada sai: a tela pede um período menor.
+    monkeypatch.setattr("sar.modulo_01_acesso.servicos.LIMITE_EXPORTACAO_TRILHA", 1)
+    status, midia, disposicao, corpo = _download(admin, f"/trilha/exportar/csv?usuario_id={recepcao}")
+    assert midia == "text/html" and not disposicao and "escolha um período menor" in corpo
+
+    # Cada download entra na trilha, com o formato, a quantidade e os filtros.
+    with engine_web.connect() as c:
+        gravados = (
+            c.execute(text("SELECT alteracoes FROM auditoria WHERE operacao = 'acesso.auditoria.exportar' ORDER BY id"))
+            .scalars()
+            .all()
+        )
+    assert len(gravados) == 4  # CSV e TXT da administração, JSON e CSV do TI
+    primeiro = json.loads(gravados[0])
+    assert primeiro["formato"] == [None, "csv"] and primeiro["resultados"] == [None, 2]
+    assert primeiro["filtros"] == [None, {"usuario_id": recepcao}]

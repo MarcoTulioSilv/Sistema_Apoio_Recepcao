@@ -8,6 +8,8 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 
 from sar.modulo_01_acesso.contrato import (
+    FORMATOS_TRILHA,
+    LIMITE_EXPORTACAO_TRILHA,
     AuditService,
     AvisoDiagnostico,
     AvisoSimples,
@@ -25,6 +27,7 @@ from sar.modulo_01_acesso.contrato import (
     TermoPendente,
     TrocaDeSenhaExigida,
     UsuarioCriado,
+    UsuarioDaTrilha,
     UsuarioResumo,
 )
 from sar.modulo_01_acesso.regras import (
@@ -42,7 +45,12 @@ from sar.modulo_01_acesso.senhas import Hasher, hash_token, novo_token
 from sar.modulo_08_dados.canonico import HASH_INICIAL, serializar_alteracoes
 from sar.modulo_08_dados.interfaces.autorizacoes import DadosSolicitacao, RepositorioAutorizacao
 from sar.modulo_08_dados.interfaces.sessoes import RepositorioSessao
-from sar.modulo_08_dados.interfaces.trilha import FiltroTrilha, RepositorioExpurgo, RepositorioTrilha
+from sar.modulo_08_dados.interfaces.trilha import (
+    FiltroTrilha,
+    RegistroConsultado,
+    RepositorioExpurgo,
+    RepositorioTrilha,
+)
 from sar.modulo_08_dados.interfaces.usuarios import DadosUsuario, RepositorioUsuario
 from sar.modulo_08_dados.relogio import FUSO_CLINICA
 from sar.nucleo.contexto import Contexto, Perfil
@@ -80,6 +88,51 @@ def _executor(executar: ExecutorDeOperacao | None, nome: str) -> ExecutorDeOpera
     if executar is None:
         raise RuntimeError(f"executor de {nome} não configurado na composição")
     return executar
+
+
+def _filtro_banco(filtro: FiltroConsulta) -> FiltroTrilha:
+    def inicio_do_dia(dia: date) -> datetime:  # data local da clínica → instante UTC (§3.7)
+        return datetime.combine(dia, time(), FUSO_CLINICA)
+
+    return FiltroTrilha(
+        desde=inicio_do_dia(filtro.de) if filtro.de else None,
+        ate=inicio_do_dia(filtro.ate + timedelta(days=1)) if filtro.ate else None,
+        usuario_id=filtro.usuario_id,
+        operacao_prefixo=filtro.operacao or None,
+        entidade=filtro.entidade or None,
+        entidade_id=filtro.entidade_id or None,
+        antes_de_id=filtro.antes_de_id,
+    )
+
+
+def _filtros_usados(filtro: FiltroConsulta) -> dict[str, object]:
+    return {
+        chave: valor
+        for chave, valor in (
+            ("de", filtro.de), ("ate", filtro.ate), ("usuario_id", filtro.usuario_id),
+            ("operacao", filtro.operacao), ("entidade", filtro.entidade), ("entidade_id", filtro.entidade_id),
+        )
+        if valor
+    }  # fmt: skip
+
+
+def _registro(linha: RegistroConsultado, pseudonimizado: bool) -> RegistroTrilha:
+    elo = linha.elo
+    oculto = pseudonimizado and elo.entidade not in ENTIDADES_TECNICAS
+    return RegistroTrilha(
+        id=elo.id,
+        instante=elo.instante,
+        usuario_id=elo.usuario_id,
+        usuario_nome=linha.usuario_nome,
+        autorizador_nome=linha.autorizador_nome,
+        operacao=elo.operacao,
+        entidade=elo.entidade,
+        entidade_id=elo.entidade_id,
+        alteracoes=None if oculto else elo.alteracoes,
+        motivo=None if oculto else elo.motivo,
+        origem=elo.origem,
+        pseudonimizado=oculto,
+    )
 
 
 class ServicoAuditoria:
@@ -163,57 +216,52 @@ class ServicoAuditoria:
     def consultar(self, contexto: Contexto, filtro: FiltroConsulta) -> PaginaTrilha:
         celula = GUARDA.exigir(contexto, "acesso.auditoria.consultar")
         pseudonimizado = celula.nota == "pseudonimizado"  # TI (§4.1)
-
-        def inicio_do_dia(dia: date) -> datetime:  # data local da clínica → instante UTC (§3.7)
-            return datetime.combine(dia, time(), FUSO_CLINICA)
-
-        filtro_banco = FiltroTrilha(
-            desde=inicio_do_dia(filtro.de) if filtro.de else None,
-            ate=inicio_do_dia(filtro.ate + timedelta(days=1)) if filtro.ate else None,
-            usuario_id=filtro.usuario_id,
-            operacao_prefixo=filtro.operacao or None,
-            entidade=filtro.entidade or None,
-            entidade_id=filtro.entidade_id or None,
-            antes_de_id=filtro.antes_de_id,
-        )
+        filtro_banco = _filtro_banco(filtro)
 
         def operacao(uow: UnidadeDeTrabalho) -> PaginaTrilha:
-            linhas = uow.repositorio(RepositorioTrilha).consultar(filtro_banco, PAGINA_TRILHA + 1)
+            repositorio = uow.repositorio(RepositorioTrilha)
+            linhas = repositorio.consultar(filtro_banco, PAGINA_TRILHA + 1)
             pagina, ha_mais = linhas[:PAGINA_TRILHA], len(linhas) > PAGINA_TRILHA
-            registros = []
-            for linha in pagina:
-                elo = linha.elo
-                oculto = pseudonimizado and elo.entidade not in ENTIDADES_TECNICAS
-                registros.append(
-                    RegistroTrilha(
-                        id=elo.id,
-                        instante=elo.instante,
-                        usuario_id=elo.usuario_id,
-                        usuario_nome=linha.usuario_nome,
-                        autorizador_nome=linha.autorizador_nome,
-                        operacao=elo.operacao,
-                        entidade=elo.entidade,
-                        entidade_id=elo.entidade_id,
-                        alteracoes=None if oculto else elo.alteracoes,
-                        motivo=None if oculto else elo.motivo,
-                        origem=elo.origem,
-                        pseudonimizado=oculto,
-                    )
-                )
-            filtros = {
-                chave: valor
-                for chave, valor in (
-                    ("de", filtro.de), ("ate", filtro.ate), ("usuario_id", filtro.usuario_id),
-                    ("operacao", filtro.operacao), ("entidade", filtro.entidade), ("entidade_id", filtro.entidade_id),
-                )
-                if valor
-            }  # fmt: skip
+            registros = [_registro(linha, pseudonimizado) for linha in pagina]
+            total = repositorio.contar(filtro_banco)
             # RNF-625: a consulta da trilha também fica na trilha; só a quantidade e os filtros (DD-10).
             self.registrar(
                 uow, contexto, "acesso.auditoria.consultar", "auditoria", None,
-                {"resultados": (None, len(registros)), "filtros": (None, filtros)},
+                {"resultados": (None, len(registros)), "filtros": (None, _filtros_usados(filtro))},
             )  # fmt: skip
-            return PaginaTrilha(registros, registros[-1].id if ha_mais and registros else None)
+            return PaginaTrilha(registros, registros[-1].id if ha_mais and registros else None, total)
+
+        return _executor(self._executar, "operação")(operacao)
+
+    def usuarios_ativos(self, contexto: Contexto) -> list[UsuarioDaTrilha]:
+        GUARDA.exigir(contexto, "acesso.auditoria.consultar")
+
+        def operacao(uow: UnidadeDeTrabalho) -> list[UsuarioDaTrilha]:
+            ativos = [u for u in uow.repositorio(RepositorioUsuario).listar() if u.ativo]
+            return sorted(
+                (UsuarioDaTrilha(u.id, u.nome, Perfil(u.perfil)) for u in ativos), key=lambda u: u.nome.casefold()
+            )
+
+        return _executor(self._executar, "operação")(operacao)
+
+    def exportar(self, contexto: Contexto, filtro: FiltroConsulta, formato: str) -> list[RegistroTrilha]:
+        celula = GUARDA.exigir(contexto, "acesso.auditoria.exportar")
+        pseudonimizado = celula.nota == "pseudonimizado"  # TI (§4.1)
+        if formato not in FORMATOS_TRILHA or (formato == "json" and contexto.perfil is not Perfil.TI):
+            raise RegraViolada("auditoria.formato")  # DD-136: o JSON, com os códigos, só para o TI
+        filtro_banco = replace(_filtro_banco(filtro), antes_de_id=None)
+
+        def operacao(uow: UnidadeDeTrabalho) -> list[RegistroTrilha]:
+            linhas = uow.repositorio(RepositorioTrilha).consultar(filtro_banco, LIMITE_EXPORTACAO_TRILHA + 1)
+            if len(linhas) > LIMITE_EXPORTACAO_TRILHA:
+                raise RegraViolada("auditoria.exportacao_grande")
+            registros = [_registro(linha, pseudonimizado) for linha in linhas]
+            self.registrar(
+                uow, contexto, "acesso.auditoria.exportar", "auditoria", None,
+                {"formato": (None, formato), "resultados": (None, len(registros)),
+                 "filtros": (None, _filtros_usados(filtro))},
+            )  # fmt: skip
+            return registros
 
         return _executor(self._executar, "operação")(operacao)
 

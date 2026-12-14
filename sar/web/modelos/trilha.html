@@ -1,43 +1,67 @@
 {% extends "layout.html" %}
 {% from "_intervalo.html" import intervalo %}
+{# Trilha de auditoria em linguagem de quem usa o sistema (RF-1012, DD-136): a hora de Brasília, o que foi feito em
+   frase, sobre o quê e os detalhes em frases; filtros por listas; download nos formatos do perfil. #}
 {% block titulo_pagina %}Trilha de auditoria{% endblock %}
-{% block subtitulo %}Quem fez o quê, e quando; a consulta também fica registrada{% endblock %}
+{% block subtitulo %}Quem fez o quê, e quando (horário de Brasília); a consulta também fica registrada{% endblock %}
 {% block conteudo %}
+{% set f = filtros %}
 <div class="flex flex-col gap-4">
   {% include "_avisos.html" %}
-  <form class="cartao flex flex-wrap items-end gap-3 p-4" method="get" action="{{ url_for('trilha.consulta') }}" aria-label="Filtros da trilha">
-    {{ intervalo("Período", "de", filtros.get("de", ""), "ate", filtros.get("ate", "")) }}
-    <label class="campo"><span class="rotulo">Operação (início do código)</span><input class="entrada" name="operacao" value="{{ filtros.get('operacao', '') }}" placeholder="acesso.sessao"></label>
-    <label class="campo"><span class="rotulo">Entidade</span><input class="entrada" name="entidade" value="{{ filtros.get('entidade', '') }}"></label>
-    <label class="campo"><span class="rotulo">Identificador</span><input class="entrada" name="entidade_id" value="{{ filtros.get('entidade_id', '') }}"></label>
-    <label class="campo"><span class="rotulo">Usuário (id)</span><input class="entrada w-28" name="usuario_id" inputmode="numeric" value="{{ filtros.get('usuario_id', '') }}"></label>
+  <form class="cartao grid grid-cols-1 items-end gap-3 p-4 sm:grid-cols-2 xl:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_10rem_auto]" method="get" action="{{ url_for('trilha.consulta') }}" aria-label="Filtros da trilha">
+    {{ intervalo("Período", "de", f.get("de", ""), "ate", f.get("ate", "")) }}
+    <label class="campo"><span class="rotulo">O que foi feito</span>
+      <select class="entrada" name="operacao">
+        <option value="">Qualquer ação</option>
+        {% for area, itens in operacoes %}
+        <optgroup label="{{ area }}">
+          {% for codigo, frase in itens %}<option value="{{ codigo }}"{% if f.get('operacao') == codigo %} selected{% endif %}>{{ frase }}</option>{% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select></label>
+    <label class="campo"><span class="rotulo">Quem</span>
+      <select class="entrada" name="usuario_id">
+        <option value="">Todos</option>
+        {% for u in ativos %}<option value="{{ u.id }}"{% if f.get('usuario_id') == u.id | string %} selected{% endif %}>{{ u.nome }} ({{ perfis.get(u.perfil, u.perfil.value) }})</option>{% endfor %}
+      </select></label>
+    <label class="campo"><span class="rotulo">Sobre</span>
+      <select class="entrada" name="entidade">
+        <option value="">Qualquer registro</option>
+        {% for chave, nome in entidades %}<option value="{{ chave }}"{% if f.get('entidade') == chave %} selected{% endif %}>{{ nome }}</option>{% endfor %}
+      </select></label>
+    <label class="campo"><span class="rotulo">Nº do registro</span><input class="entrada" name="entidade_id" inputmode="numeric" value="{{ f.get('entidade_id', '') }}" placeholder="ex.: 213"></label>
     <button class="btn-primario" type="submit">Consultar</button>
   </form>
 
   {% if pagina %}
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="m-0 text-[15px]" data-total>{% if pagina.total == 1 %}1 registro{% else %}{{ "{:,}".format(pagina.total).replace(",", ".") }} registros{% endif %} com esses filtros{% if pagina.total > registros | length %} (mostrando os {{ registros | length }} mais novos){% endif %}</p>
+    {% if formatos and pagina.total %}
+    <div class="flex flex-wrap gap-2">
+      {% for formato, rotulo in formatos %}<a class="btn-secundario" href="{{ url_for('trilha.exportar', formato=formato, **filtros_atuais) }}">{{ rotulo }}</a>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
   <div class="cartao overflow-x-auto">
     <table class="w-full border-collapse text-left">
       <caption class="sr-only">Registros da trilha de auditoria, do mais novo para o mais antigo</caption>
       <thead><tr class="text-sm text-suave">
         <th scope="col" class="px-4 py-2 font-bold">Nº</th>
-        <th scope="col" class="px-4 py-2 font-bold">Quando (UTC)</th>
+        <th scope="col" class="px-4 py-2 font-bold">Quando</th>
         <th scope="col" class="px-4 py-2 font-bold">Quem</th>
-        <th scope="col" class="px-4 py-2 font-bold">Operação</th>
-        <th scope="col" class="px-4 py-2 font-bold">Entidade</th>
-        <th scope="col" class="px-4 py-2 font-bold">Detalhe</th>
+        <th scope="col" class="px-4 py-2 font-bold">O que fez</th>
+        <th scope="col" class="px-4 py-2 font-bold">Sobre</th>
+        <th scope="col" class="px-4 py-2 font-bold">Detalhes</th>
       </tr></thead>
       <tbody>
-      {% for r in pagina.registros %}
+      {% for r in registros %}{% set l = linhas[loop.index0] %}
         <tr class="border-t border-linha align-top" data-registro="{{ r.id }}">
           <td class="numero px-4 py-2.5">{{ r.id }}</td>
-          <td class="numero px-4 py-2.5">{{ r.instante.strftime("%d/%m/%Y %H:%M:%S") }}</td>
-          <td class="px-4 py-2.5">{{ r.usuario_nome or "Sistema" }}{% if r.autorizador_nome %}<br><span class="text-sm text-suave">autorizado por {{ r.autorizador_nome }}</span>{% endif %}</td>
-          <td class="px-4 py-2.5"><code class="text-sm">{{ r.operacao }}</code></td>
-          <td class="px-4 py-2.5">{{ r.entidade }}{% if r.entidade_id %} {{ r.entidade_id }}{% endif %}</td>
-          <td class="px-4 py-2.5 text-sm">
-            {% if r.pseudonimizado %}<span class="text-suave" data-sobre="pseudonimizado">Detalhe oculto para o TI (RNF-625)</span>
-            {% else %}{% if r.motivo %}<p class="m-0">Motivo: {{ r.motivo }}</p>{% endif %}{% if r.alteracoes %}<code class="break-all">{{ r.alteracoes }}</code>{% endif %}{% endif %}
-          </td>
+          <td class="numero px-4 py-2.5 whitespace-nowrap">{{ l["Quando"] }}</td>
+          <td class="px-4 py-2.5">{{ l["Quem"] }}{% if r.autorizador_nome %}<br><span class="text-sm text-suave">autorizado por {{ r.autorizador_nome }}</span>{% endif %}</td>
+          <td class="px-4 py-2.5 font-bold" title="Código: {{ r.operacao }}" data-operacao="{{ r.operacao }}">{{ l["O que fez"] }}</td>
+          <td class="px-4 py-2.5">{% if r.entidade == "paciente" and r.entidade_id and link_ficha %}<a href="{{ url_for('pacientes.ficha', paciente_id=r.entidade_id) }}">{{ l["Sobre"] }}</a>{% else %}{{ l["Sobre"] }}{% endif %}</td>
+          <td class="px-4 py-2.5 text-sm"{% if r.pseudonimizado %} data-sobre="pseudonimizado"{% endif %}>{% if r.pseudonimizado %}<span class="text-suave">{{ l["Detalhes"] }}</span>{% else %}{{ l["Detalhes"] }}{% endif %}</td>
         </tr>
       {% else %}
         <tr><td class="px-4 py-4 text-suave" colspan="6">Nenhum registro com esses filtros.</td></tr>

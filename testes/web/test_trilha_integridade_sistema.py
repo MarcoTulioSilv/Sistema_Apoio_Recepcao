@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -14,6 +16,15 @@ from testes.apoio.fabrica import Fabrica
 from testes.web.conftest import entrar_no_navegador, ir_pela_barra, sem_violacao
 
 pytestmark = pytest.mark.sistema
+
+
+def capturar(page: Page, nome: str) -> None:
+    pasta = os.environ.get("SAR_CAPTURAS")
+    if pasta:
+        for largura in (1900, 1100, 700):
+            page.set_viewport_size({"width": largura, "height": 1000})
+            page.screenshot(path=str(Path(pasta) / f"{nome}-{largura}.png"), full_page=True)
+        page.set_viewport_size({"width": 1280, "height": 900})
 
 
 @pytest.mark.requisito("RNF-406", "RNF-625", "RF-1011")
@@ -80,3 +91,33 @@ def test_decisao_com_seletor_e_dialogo_de_confirmacao(
     expect(page.get_by_role("status")).to_contain_text("Solicitação negada.")
     assert cadastro.pacientes.ver_ficha(recepcao, pid).dados.nome is not None  # negado: o cadastro continua
     assert erros == []
+
+
+@pytest.mark.requisito("RNF-406", "RF-1012", "DD-136", "CT-AUD-07")
+def test_trilha_em_frases_filtrada_pelas_listas_e_baixada(
+    criar_usuario: CriarUsuario, endereco: str, page: Page, tmp_path: Path
+) -> None:
+    criar_usuario("sist_trilha", perfil="administracao")
+    entrar_no_navegador(page, endereco, "sist_trilha")
+    ir_pela_barra(page, "Trilha de auditoria")
+    filtros = page.get_by_role("form", name="Filtros da trilha")
+    filtros.get_by_label("O que foi feito").select_option(label="Entrou no sistema")
+    quem = filtros.get_by_label("Quem")
+    quem.select_option(label=next(o for o in quem.locator("option").all_inner_texts() if "(Administração)" in o))
+    filtros.get_by_role("button", name="Consultar").click()
+    tabela = page.get_by_role("table")
+    expect(tabela.get_by_role("columnheader")).to_have_text(["Nº", "Quando", "Quem", "O que fez", "Sobre", "Detalhes"])
+    expect(tabela.get_by_role("cell", name="Entrou no sistema").first).to_be_visible()
+    expect(page.locator("[data-total]")).to_contain_text("com esses filtros")
+    expect(filtros.get_by_label("O que foi feito")).to_have_value("acesso.sessao.entrar")  # o filtro fica escolhido
+    sem_violacao(page)
+    capturar(page, "trilha")
+
+    with page.expect_download() as baixando:
+        page.get_by_role("link", name="Baixar CSV (Excel)").click()
+    arquivo = tmp_path / baixando.value.suggested_filename
+    baixando.value.save_as(arquivo)
+    conteudo = arquivo.read_text(encoding="utf-8-sig")
+    assert conteudo.startswith("Nº;Quando;Quem;Autorizado por;O que fez;Sobre;Detalhes")
+    assert ";Entrou no sistema;" in conteudo and arquivo.suffix == ".csv"
+    expect(page.get_by_role("link", name="Baixar JSON (técnico)")).to_have_count(0)  # o JSON é só do TI

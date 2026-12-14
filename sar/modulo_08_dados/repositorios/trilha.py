@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import Select, delete, func, select
 from sqlalchemy.orm import Session, aliased
 
 from sar.modulo_08_dados.interfaces.trilha import (
@@ -92,6 +93,23 @@ def _aviso(linha: AvisoIntegridade) -> Aviso:
     )
 
 
+def _filtrar(consulta: Select[Any], filtro: FiltroTrilha) -> Select[Any]:
+    """Os filtros da consulta e da contagem (a paginação, antes_de_id, fica com quem pagina)."""
+    if filtro.desde is not None:
+        consulta = consulta.where(Auditoria.instante >= _banco(filtro.desde))
+    if filtro.ate is not None:
+        consulta = consulta.where(Auditoria.instante < _banco(filtro.ate))
+    if filtro.usuario_id is not None:
+        consulta = consulta.where(Auditoria.usuario_id == filtro.usuario_id)
+    if filtro.operacao_prefixo:
+        consulta = consulta.where(Auditoria.operacao.startswith(filtro.operacao_prefixo, autoescape=True))
+    if filtro.entidade:
+        consulta = consulta.where(Auditoria.entidade == filtro.entidade)
+    if filtro.entidade_id:
+        consulta = consulta.where(Auditoria.entidade_id == filtro.entidade_id)
+    return consulta
+
+
 class RepositorioTrilhaSQL:
     def __init__(self, sessao: Session) -> None:
         self._s = sessao
@@ -105,24 +123,16 @@ class RepositorioTrilhaSQL:
             .order_by(Auditoria.id.desc())
             .limit(limite)
         )
-        if filtro.desde is not None:
-            consulta = consulta.where(Auditoria.instante >= _banco(filtro.desde))
-        if filtro.ate is not None:
-            consulta = consulta.where(Auditoria.instante < _banco(filtro.ate))
-        if filtro.usuario_id is not None:
-            consulta = consulta.where(Auditoria.usuario_id == filtro.usuario_id)
-        if filtro.operacao_prefixo:
-            consulta = consulta.where(Auditoria.operacao.startswith(filtro.operacao_prefixo, autoescape=True))
-        if filtro.entidade:
-            consulta = consulta.where(Auditoria.entidade == filtro.entidade)
-        if filtro.entidade_id:
-            consulta = consulta.where(Auditoria.entidade_id == filtro.entidade_id)
+        consulta = _filtrar(consulta, filtro)
         if filtro.antes_de_id is not None:
             consulta = consulta.where(Auditoria.id < filtro.antes_de_id)
         return [
             RegistroConsultado(_elo(linha), nome, nome_autorizador)
             for linha, nome, nome_autorizador in self._s.execute(consulta)
         ]
+
+    def contar(self, filtro: FiltroTrilha) -> int:
+        return int(self._s.scalar(_filtrar(select(func.count()).select_from(Auditoria), filtro)) or 0)
 
     def cabeca(self) -> Cabeca:
         c = self._s.get_one(AuditoriaCabeca, 1)

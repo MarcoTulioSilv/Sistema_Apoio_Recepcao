@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import csv
+import io
+import json
+from collections.abc import Mapping
 from datetime import date
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -9,11 +13,22 @@ from zoneinfo import ZoneInfo
 from flask import Blueprint, current_app, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response
 
-from sar.modulo_01_acesso.contrato import AvisoDiagnostico, Conferencia, FiltroConsulta, PermissionGuard
-from sar.nucleo.contexto import Contexto
+from sar.modulo_01_acesso.contrato import (
+    FORMATOS_TRILHA,
+    LIMITE_EXPORTACAO_TRILHA,
+    AvisoDiagnostico,
+    Conferencia,
+    FiltroConsulta,
+    PermissionGuard,
+    RegistroTrilha,
+    UsuarioDaTrilha,
+)
+from sar.nucleo.contexto import Contexto, Perfil
 from sar.nucleo.erros import RegraViolada
 from sar.web import contexto_atual
+from sar.web import trilha_textos as textos
 from sar.web.configuracao import ServicosWeb
+from sar.web.rotulos import PERFIS
 
 GUARDA = PermissionGuard()
 autorizacoes = Blueprint("autorizacoes", __name__, url_prefix="/autorizacoes")
@@ -157,6 +172,17 @@ def cancelar(solicitacao_id: str) -> Response | str:
 
 
 # ------------------------------------------------------------------ trilha
+# Os textos vêm de trilha_textos (RF-1012, DD-136): a tela, o CSV e o texto dizem o mesmo.
+ROTULOS_DOWNLOAD = {"csv": "Baixar CSV (Excel)", "txt": "Baixar TXT (texto)", "json": "Baixar JSON (técnico)"}
+CAMPOS_FILTRO = ("de", "ate", "operacao", "usuario_id", "entidade", "entidade_id")
+ERROS_TRILHA = {
+    "auditoria.exportacao_grande": (
+        f"Mais de {LIMITE_EXPORTACAO_TRILHA:,} registros com esses filtros: escolha um período menor para baixar."
+    ).replace(",", "."),
+    "auditoria.formato": "Esse formato de arquivo não está disponível para o seu perfil.",
+}
+
+
 def _inteiro(texto: str | None) -> int | None:
     return int(texto) if texto and texto.strip().isdigit() else None
 
@@ -165,27 +191,131 @@ def _data(texto: str | None) -> date | None:
     return date.fromisoformat(texto) if texto else None
 
 
+def _filtro(args: Mapping[str, str]) -> FiltroConsulta:
+    """Os filtros da tela; ValueError em data mal formada."""
+    return FiltroConsulta(
+        de=_data(args.get("de")),
+        ate=_data(args.get("ate")),
+        usuario_id=_inteiro(args.get("usuario_id")),
+        operacao=args.get("operacao", "").strip() or None,
+        entidade=args.get("entidade", "").strip() or None,
+        entidade_id=args.get("entidade_id", "").strip() or None,
+        antes_de_id=_inteiro(args.get("antes_de_id")),
+    )
+
+
+def _quem(contexto: Contexto) -> tuple[list[UsuarioDaTrilha], dict[int, str]]:
+    """Os usuários ativos para o filtro e, de cada um, o nome com o perfil, para a coluna Quem."""
+    ativos = _servicos().auditoria.usuarios_ativos(contexto)
+    return ativos, {u.id: f"{u.nome} ({PERFIS.get(u.perfil, u.perfil.value)})" for u in ativos}
+
+
+def _quem_fez(r: RegistroTrilha, nomes: Mapping[int, str]) -> str:
+    if r.usuario_id is None:
+        return "Sistema"
+    return nomes.get(r.usuario_id) or r.usuario_nome or f"Usuário nº {r.usuario_id}"
+
+
+def _detalhes(r: RegistroTrilha, nomes: Mapping[int, str]) -> str:
+    if r.pseudonimizado:
+        return "Oculto para o TI: envolve dado de paciente"  # RNF-625
+    return textos.detalhes(r.alteracoes, r.motivo, nomes)
+
+
+def _linhas(registros: list[RegistroTrilha], nomes: Mapping[int, str]) -> list[dict[str, str]]:
+    return [
+        {
+            "Nº": str(r.id),
+            "Quando": textos.quando(r.instante),
+            "Quem": _quem_fez(r, nomes),
+            "Autorizado por": r.autorizador_nome or "",
+            "O que fez": textos.operacao(r.operacao),
+            "Sobre": textos.sobre(r.entidade, r.entidade_id),
+            "Detalhes": _detalhes(r, nomes),
+        }
+        for r in registros
+    ]
+
+
+def _formatos(contexto: Contexto) -> list[str]:
+    if not GUARDA.pode(contexto, "acesso.auditoria.exportar"):
+        return []
+    return [f for f in FORMATOS_TRILHA if f != "json" or contexto.perfil is Perfil.TI]
+
+
+def _pagina_trilha(contexto: Contexto, args: Mapping[str, str], **dados: Any) -> str:
+    ativos, nomes = _quem(contexto)
+    pagina = dados.pop("pagina", None)
+    filtros_atuais = {c: args[c] for c in CAMPOS_FILTRO if args.get(c)}
+    return render_template(
+        "trilha.html", pagina=pagina, filtros=args, ativos=ativos, perfis=PERFIS,
+        linhas=_linhas(pagina.registros, nomes) if pagina else [], registros=pagina.registros if pagina else [],
+        operacoes=textos.opcoes_de_operacao(), entidades=sorted(textos.ENTIDADES.items(), key=lambda e: e[1]),
+        formatos=[(f, ROTULOS_DOWNLOAD[f]) for f in _formatos(contexto)], filtros_atuais=filtros_atuais,
+        link_ficha=GUARDA.pode(contexto, "cadastro.paciente.ver_ficha"), **dados,
+    )  # fmt: skip
+
+
 @trilha.get("")
 def consulta() -> str:
     contexto = contexto_atual()
     args = request.args
     try:
-        filtro = FiltroConsulta(
-            de=_data(args.get("de")),
-            ate=_data(args.get("ate")),
-            usuario_id=_inteiro(args.get("usuario_id")),
-            operacao=args.get("operacao", "").strip() or None,
-            entidade=args.get("entidade", "").strip() or None,
-            entidade_id=args.get("entidade_id", "").strip() or None,
-            antes_de_id=_inteiro(args.get("antes_de_id")),
-        )
+        filtro = _filtro(args)
     except ValueError:
-        return render_template(
-            "trilha.html", pagina=None, filtros=args, erro="Informe as datas no formato do calendário."
-        )
+        return _pagina_trilha(contexto, args, erro="Informe as datas no formato do calendário.")
     pagina = _servicos().auditoria.consultar(contexto, filtro)
     proxima = {**args.to_dict(), "antes_de_id": pagina.proximo_antes_de_id} if pagina.proximo_antes_de_id else None
-    return render_template("trilha.html", pagina=pagina, filtros=args, proxima=proxima)
+    return _pagina_trilha(contexto, args, pagina=pagina, proxima=proxima)
+
+
+@trilha.get("/exportar/<formato>")
+def exportar(formato: str) -> Response | str:
+    """O arquivo da trilha com os filtros da tela (RF-1012, DD-136): CSV para o Excel (ponto e vírgula, BOM UTF-8),
+    texto com uma linha por registro e, só para o TI, JSON com os códigos. O serviço registra o download."""
+    contexto = contexto_atual()
+    args = request.args
+    try:
+        filtro = _filtro(args)
+    except ValueError:
+        return _pagina_trilha(contexto, args, erro="Informe as datas no formato do calendário.")
+    try:
+        registros = _servicos().auditoria.exportar(contexto, filtro, formato)
+    except RegraViolada as erro:
+        return _pagina_trilha(contexto, args, erro=ERROS_TRILHA.get(erro.codigo, "Não foi possível baixar a trilha."))
+    _, nomes = _quem(contexto)
+    instante = contexto.instante.astimezone(FUSO).strftime("%Y%m%d-%H%M")
+    if formato == "json":
+        conteudo = json.dumps([_tecnico(r) for r in registros], ensure_ascii=False, indent=2)
+        midia = "application/json"
+    elif formato == "csv":
+        saida = io.StringIO()
+        linhas = _linhas(registros, nomes)
+        escritor = csv.DictWriter(saida, fieldnames=list(CABECALHO_CSV), delimiter=";", lineterminator="\r\n")
+        escritor.writeheader()
+        escritor.writerows(linhas)
+        conteudo = "\ufeff" + saida.getvalue()  # BOM: o Excel em português abre com os acentos certos
+        midia = "text/csv"
+    else:
+        conteudo = "\r\n".join(" · ".join(v for v in linha.values() if v) for linha in _linhas(registros, nomes))
+        midia = "text/plain"
+    resposta = Response(conteudo.encode("utf-8"), mimetype=midia)
+    resposta.headers["Content-Disposition"] = f'attachment; filename="trilha-auditoria-{instante}.{formato}"'
+    return resposta
+
+
+CABECALHO_CSV = ("Nº", "Quando", "Quem", "Autorizado por", "O que fez", "Sobre", "Detalhes")
+
+
+def _tecnico(r: RegistroTrilha) -> dict[str, Any]:
+    """O registro como está gravado, para o TI (já pseudonimizado pelo serviço)."""
+    return {
+        "id": r.id, "instante_utc": r.instante.isoformat(), "usuario_id": r.usuario_id,
+        "usuario_nome": r.usuario_nome, "autorizador_nome": r.autorizador_nome, "operacao": r.operacao,
+        "entidade": r.entidade, "entidade_id": r.entidade_id,
+        "alteracoes": json.loads(r.alteracoes) if r.alteracoes else None, "motivo": r.motivo,
+        "pseudonimizado": r.pseudonimizado,
+    }  # fmt: skip
 
 
 # ------------------------------------------------------------------ integridade

@@ -88,6 +88,7 @@ _CATALOGO = [
     linha("`acesso.usuario.redefinir_senha`",          "—",    "—",       "—", "✓",                "—", "—", S),
     linha("`acesso.usuario.registrar_termo_ciencia`",  "—",    "—",       "—", "✓",                "—", "—", S),
     linha("`acesso.auditoria.consultar`",              "—",    "✓",       "—", "✓ pseudonimizado", "—", "—", S),
+    linha("`acesso.auditoria.exportar`",               "—",    "✓",       "—", "✓ pseudonimizado", "—", "—", S),
     linha("`acesso.cadeia.verificar`",                 "—",    "—",       "—", "✓",                "—", "✓", S),
     linha("`acesso.trilha.expurgar`",                  "—",    "—",       "—", "—",                "—", "✓", N),
     linha("`acesso.aviso_integridade.ver`",            "—",    "✓ simples", "—", "✓ diagnóstico",  "—", "—", S),
