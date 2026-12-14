@@ -21,6 +21,7 @@ class Sexo(str, Enum):
 
 # Parentesco do contato (RF-201): lista fechada (DD-102); o que vier fora dela é recusado.
 MAIORIDADE = 18  # RNF-803, DD-126: menor de idade é quem ainda não completou 18 anos
+NASCIMENTO_MINIMO = date(1900, 1, 1)  # o nascimento vai daqui até hoje; também o limite do campo da tela (DD-135)
 PARENTESCOS = ("Cônjuge", "Filho ou filha", "Pai ou mãe", "Irmão ou irmã", "Outro parente", "Vizinho ou amigo")
 
 

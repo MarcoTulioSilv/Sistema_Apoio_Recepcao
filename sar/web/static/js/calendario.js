@@ -5,8 +5,11 @@
  *  - data avulsa (input[type=date]): o campo vira texto dd/mm/aaaa, que se digita ou se escolhe no calendário; um
  *    campo escondido com o mesmo nome leva a data ISO;
  *  - mês (input[type=month]): um botão abre o quadro com os doze meses.
+ * No calendário de dias, o título são dois botões (DD-135): o mês abre a grade dos doze meses, e o ano, a lista de
+ * anos (do limite do campo, ou de 1900 até o ano seguinte ao de hoje), que rola; escolhido, volta aos dias.
  * Teclado: setas mudam o dia (ou o mês), Page Up e Page Down mudam o mês (ou o ano), Shift com eles muda o ano,
- * Home e End vão ao começo e ao fim da semana, Enter escolhe, Esc fecha. Estado visual só por atributo.
+ * Home e End vão ao começo e ao fim da semana, Enter escolhe, Esc fecha (nas listas de mês e de ano, volta aos
+ * dias). Estado visual só por atributo.
  * Sem script, ficam os campos do navegador, como antes.
  */
 (function () {
@@ -68,10 +71,25 @@
       "aria-label": `Escolher ${rotulo.toLowerCase()}`, hidden: "" });
   }
 
+  // Botão do título (DD-135): só o texto, sem seta; o destaque mostra a lista aberta.
+  function botaoTitulo(dica) {
+    const b = elemento("button", { type: "button", class: "botao-titulo-cal", "aria-expanded": "false" });
+    return { b, definir: (t) => { b.textContent = t; b.setAttribute("aria-label", `${t}, ${dica}`); } };
+  }
+
   // Grade de dias, comum ao intervalo e à data avulsa. `intervalo` liga a escolha em dois cliques.
   function painelDias({ rotulo, intervalo, minimo, maximo, aoEscolher, aoFechar }) {
     const calendario = caixa(rotulo);
     const { topo, anterior, titulo, seguinte } = cabecalho("Mês anterior", "Mês seguinte");
+    // DD-135: o título são dois botões, que abrem a lista de meses e a de anos.
+    const botaoMes = botaoTitulo("escolher o mês");
+    const botaoAno = botaoTitulo("escolher o ano");
+    titulo.classList.add("flex", "items-center", "gap-1");
+    titulo.append(botaoMes.b, botaoAno.b);
+    const gradeMeses = elemento("ul", { class: "grade-meses", id: novoId("meses"), hidden: "" });
+    const gradeAnos = elemento("ul", { class: "grade-meses grade-anos", id: novoId("anos"), hidden: "" });
+    botaoMes.b.setAttribute("aria-controls", gradeMeses.id);
+    botaoAno.b.setAttribute("aria-controls", gradeAnos.id);
     const instrucao = elemento("p", { class: "m-0 text-sm text-suave", "aria-live": "polite" });
     const tabela = elemento("table", { class: "tabela-calendario" });
     const linhaCabeca = elemento("tr");
@@ -81,7 +99,7 @@
     const atalhos = elemento("div", { class: "flex flex-wrap gap-2" });
     calendario.append(topo);
     if (intervalo) calendario.append(instrucao);
-    calendario.append(tabela, atalhos);
+    calendario.append(tabela, gradeMeses, gradeAnos, atalhos);
 
     let marcados = [null, null];
     let pendente = null;  // intervalo: primeiro clique feito, falta o fim
@@ -89,14 +107,19 @@
     let mes = hoje();
     let foco = hoje();
     let mesDesenhado = "";
+    let modo = "dias";
     const indisponivel = (d) => Boolean((minimo && d < minimo) || (maximo && d > maximo));
+    const primeiroAno = minimo ? minimo.getFullYear() : 1900;
+    const ultimoAno = maximo ? maximo.getFullYear() : hoje().getFullYear() + 1;
 
     function desenhar() {
       // A grade só é montada de novo quando o mês muda: trocar o botão sob o cursor perderia o clique.
       const chave = `${mes.getFullYear()}-${mes.getMonth()}`;
       if (chave !== mesDesenhado) {
         mesDesenhado = chave;
-        titulo.textContent = `${MESES[mes.getMonth()]} de ${mes.getFullYear()}`;
+        botaoMes.definir(MESES[mes.getMonth()]);
+        botaoAno.definir(String(mes.getFullYear()));
+        titulo.setAttribute("aria-label", `${MESES[mes.getMonth()]} de ${mes.getFullYear()}`);
         const corpo = tabela.tBodies[0];
         corpo.replaceChildren();
         const primeiro = new Date(mes.getFullYear(), mes.getMonth(), 1);
@@ -161,11 +184,99 @@
       previa = null;
       mesDesenhado = "";
       mes = inicio || hoje();
+      mostrar("dias");
       calendario.hidden = false;
       focar(inicio || hoje(), moverFoco);
     }
 
-    function fechar() { pendente = null; calendario.hidden = true; }
+    function fechar() { pendente = null; mostrar("dias"); calendario.hidden = true; }
+
+    // Lista de meses ou de anos no lugar da grade de dias (DD-135). O mês e o ano marcados são os que estão à vista.
+    function mostrar(novo) {
+      modo = novo;
+      tabela.hidden = modo !== "dias";
+      instrucao.hidden = modo !== "dias";
+      gradeMeses.hidden = modo !== "meses";
+      gradeAnos.hidden = modo !== "anos";
+      botaoMes.b.setAttribute("aria-expanded", String(modo === "meses"));
+      botaoAno.b.setAttribute("aria-expanded", String(modo === "anos"));
+      const ano = modo === "meses";
+      anterior.setAttribute("aria-label", ano ? "Ano anterior" : "Mês anterior");
+      seguinte.setAttribute("aria-label", ano ? "Ano seguinte" : "Mês seguinte");
+      anterior.disabled = modo === "anos";
+      seguinte.disabled = modo === "anos";
+    }
+
+    function opcao(valor, texto, rotuloOpcao, marcado, atual) {
+      const b = elemento("button", { type: "button", class: "mes-calendario", "data-valor": String(valor),
+        "aria-label": rotuloOpcao, "aria-pressed": marcado ? "true" : "false", tabindex: marcado ? "0" : "-1" }, texto);
+      if (atual) b.setAttribute("aria-current", "date");
+      const item = elemento("li");
+      item.append(b);
+      return item;
+    }
+
+    function desenharMeses() {
+      botaoAno.definir(String(mes.getFullYear()));
+      const h = hoje();
+      gradeMeses.replaceChildren(...MESES.map((nome, i) => opcao(i, nome.slice(0, 3), `${nome} de ${mes.getFullYear()}`,
+        i === mes.getMonth(), h.getFullYear() === mes.getFullYear() && h.getMonth() === i)));
+    }
+
+    function desenharAnos() {
+      const de = Math.min(primeiroAno, mes.getFullYear());
+      const ate = Math.max(ultimoAno, mes.getFullYear());
+      const itens = [];
+      for (let a = de; a <= ate; a += 1) itens.push(opcao(a, String(a), String(a), a === mes.getFullYear(), a === hoje().getFullYear()));
+      gradeAnos.replaceChildren(...itens);
+    }
+
+    function focarOpcao(grade, botao) {
+      grade.querySelectorAll("[data-valor]").forEach((b) => b.setAttribute("tabindex", b === botao ? "0" : "-1"));
+      botao.focus();
+      botao.scrollIntoView({ block: "nearest" });
+    }
+
+    function abrirLista(qual) {
+      if (modo === qual) { mostrar("dias"); focar(foco); return; }
+      const grade = qual === "meses" ? gradeMeses : gradeAnos;
+      if (qual === "meses") desenharMeses(); else desenharAnos();
+      mostrar(qual);
+      const marcado = grade.querySelector('[aria-pressed="true"]');
+      if (qual === "anos") grade.scrollTop = marcado.offsetTop - grade.clientHeight / 2 + marcado.offsetHeight / 2;
+      focarOpcao(grade, marcado);
+    }
+
+    // Escolhido o mês ou o ano, volta aos dias no mesmo dia do mês (ou no último, se o mês for mais curto).
+    function irPara(ano, indiceMes) {
+      const ultimo = new Date(ano, indiceMes + 1, 0).getDate();
+      mes = new Date(ano, indiceMes, 1);
+      mostrar("dias");
+      focar(new Date(ano, indiceMes, Math.min(foco.getDate(), ultimo)));
+    }
+
+    botaoMes.b.addEventListener("click", () => abrirLista("meses"));
+    botaoAno.b.addEventListener("click", () => abrirLista("anos"));
+    gradeMeses.addEventListener("click", (evento) => {
+      const b = evento.target.closest("[data-valor]");
+      if (b) irPara(mes.getFullYear(), Number(b.dataset.valor));
+    });
+    gradeAnos.addEventListener("click", (evento) => {
+      const b = evento.target.closest("[data-valor]");
+      if (b) irPara(Number(b.dataset.valor), mes.getMonth());
+    });
+    [gradeMeses, gradeAnos].forEach((grade) => grade.addEventListener("keydown", (evento) => {
+      const passos = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 };
+      const botoes = Array.from(grade.querySelectorAll("[data-valor]"));
+      const atual = botoes.indexOf(document.activeElement);
+      let alvo = null;
+      if (evento.key in passos) alvo = botoes[Math.max(0, Math.min(botoes.length - 1, atual + passos[evento.key]))];
+      else if (evento.key === "Home") alvo = botoes[0];
+      else if (evento.key === "End") alvo = botoes[botoes.length - 1];
+      else return;
+      evento.preventDefault();
+      if (alvo) focarOpcao(grade, alvo);
+    }));
 
     function atalho(texto, acao) {
       const b = elemento("button", { type: "button", class: "btn-pequeno" }, texto);
@@ -173,8 +284,13 @@
       atalhos.append(b);
     }
 
-    anterior.addEventListener("click", () => { mes = somarMeses(mes, -1); desenhar(); });
-    seguinte.addEventListener("click", () => { mes = somarMeses(mes, 1); desenhar(); });
+    const passar = (n) => {
+      if (modo === "meses") { mes = somarMeses(mes, 12 * n); desenharMeses(); mesDesenhado = ""; return; }
+      mes = somarMeses(mes, n);
+      desenhar();
+    };
+    anterior.addEventListener("click", () => passar(-1));
+    seguinte.addEventListener("click", () => passar(1));
     tabela.addEventListener("click", (evento) => {
       const b = evento.target.closest("[data-data]");
       if (b) escolher(ler(b.dataset.data));
@@ -195,7 +311,13 @@
       evento.preventDefault();
     });
     calendario.addEventListener("keydown", (evento) => {
-      if (evento.key === "Escape") { evento.preventDefault(); aoFechar(true); }
+      if (evento.key !== "Escape") return;
+      evento.preventDefault();
+      if (modo === "dias") { aoFechar(true); return; }
+      const botao = modo === "meses" ? botaoMes.b : botaoAno.b;
+      mostrar("dias");
+      desenhar();
+      botao.focus();
     });
 
     return { calendario, abrir, fechar, atalho, indisponivel, aberto: () => !calendario.hidden };

@@ -14,6 +14,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.wrappers import Response as RespostaWerkzeug
 
 from sar.modulo_01_acesso.contrato import PermissionGuard, SessaoEncerrada
+from sar.modulo_02_cadastro.contrato import NASCIMENTO_MINIMO
 from sar.nucleo.contexto import Contexto, Perfil
 from sar.nucleo.erros import AcessoNegado, NaoEncontrado
 from sar.nucleo.logs import campos_do_erro, encerrar_requisicao, identificar_usuario, iniciar_requisicao
@@ -318,6 +319,8 @@ def criar_app(servicos: ServicosWeb | None = None, config: ConfigWeb | None = No
             "perfil_atual": contexto.perfil,
             "trocar_senha": GUARDA.pode(contexto, "acesso.senha.trocar_propria"),  # no menu do usuário, na barra
             "pode_busca_rapida": GUARDA.pode(contexto, "cadastro.paciente.buscar"),  # a lupa da barra (DD-134)
+            "data_hoje": contexto.instante.astimezone(formatos.FUSO).date().isoformat(),  # limite de campo de data
+            "nascimento_minimo": NASCIMENTO_MINIMO.isoformat(),
         }
 
     @app.after_request

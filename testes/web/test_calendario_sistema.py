@@ -50,7 +50,7 @@ def test_periodo_escolhido_no_mesmo_calendario_pelo_mouse_e_pelo_teclado(
 
     # Mouse: volta ao mês anterior e escolhe o fim antes do início; o seletor põe em ordem.
     calendario.get_by_role("button", name="Mês anterior").click()
-    titulo = calendario.get_by_role("heading").inner_text()
+    titulo = calendario.get_by_role("heading").get_attribute("aria-label") or ""  # DD-135: o título são dois botões
     mes, ano = titulo.split(" de ")
     calendario.get_by_role("button", name=f"20 de {mes} de {ano}", exact=True).click()
     expect(calendario.get_by_text("Agora escolha o último dia.", exact=False)).to_be_visible()
@@ -133,7 +133,7 @@ def test_mes_e_data_avulsa_no_calendario_em_portugues(
     campo.click()
     calendario = page.get_by_role("dialog", name="Escolher data de referência")
     expect(calendario).to_be_visible()
-    expect(calendario.get_by_role("heading")).to_have_text("outubro de 2026")
+    expect(calendario.get_by_role("heading")).to_have_accessible_name("outubro de 2026")
     sem_violacao(page)
     capturar(page, "calendario-dia")
     campo.press("ArrowDown")
@@ -185,3 +185,50 @@ def test_atalhos_novos_e_o_cadastro_pelo_periodo_com_a_media(
     expect(page.get_by_text("Série histórica: a partir de 28/09/2026")).to_be_visible()
     expect(page.locator("[data-tabela=faixa_etaria] [data-nota]")).to_contain_text("Média de idade:")
     sem_violacao(page)
+
+
+@pytest.mark.requisito("DD-108", "DD-135", "RNF-406")
+def test_nascimento_pela_lista_de_anos_e_de_meses(
+    criar_usuario: CriarUsuario, cadastro_zerado: dict[str, int], endereco: str, page: Page
+) -> None:
+    """O título do calendário são dois botões, sem seta: o ano abre a lista de anos, que rola e abre no ano à vista;
+    o mês abre os doze meses. Escolhido, volta aos dias, no mesmo dia do mês. Pelo mouse e pelo teclado."""
+    criar_usuario("sisi_nasc")
+    entrar_no_navegador(page, endereco, "sisi_nasc")
+    page.goto(f"{endereco}/cadastro/novo")
+    campo = page.get_by_role("combobox", name="Data de nascimento")
+    campo.fill("14/03/2026")
+    campo.click()
+    calendario = page.get_by_role("dialog", name="Escolher data de nascimento")
+    ano = calendario.get_by_role("button", name="2026, escolher o ano")
+    ano.click()
+    expect(ano).to_have_attribute("aria-expanded", "true")
+    expect(calendario.get_by_role("table")).to_be_hidden()
+    expect(calendario.get_by_role("button", name="2026", exact=True)).to_be_focused()  # abre no ano à vista
+    expect(calendario.get_by_role("button", name="Mês anterior")).to_be_disabled()
+    # Os limites do campo são os da regra do cadastro: de 1900 até hoje, sem ano futuro na lista.
+    ultimo = date.today().year
+    expect(calendario.get_by_role("button", name=str(ultimo + 1), exact=True)).to_have_count(0)
+    expect(calendario.get_by_role("button", name="1900", exact=True)).to_have_count(1)
+    expect(calendario.get_by_role("button", name="1899", exact=True)).to_have_count(0)
+    sem_violacao(page)
+    capturar(page, "calendario-anos")
+    calendario.get_by_role("button", name="1950", exact=True).click()  # a lista rola até ele
+    expect(calendario.get_by_role("heading")).to_have_accessible_name("março de 1950")
+    expect(calendario.get_by_role("button", name="14 de março de 1950", exact=True)).to_be_focused()
+
+    mes = calendario.get_by_role("button", name="março, escolher o mês")
+    mes.click()
+    expect(calendario.get_by_role("button", name="março de 1950", exact=True)).to_be_focused()
+    calendario.get_by_role("button", name="Ano anterior").click()  # nos meses, as setas passam o ano
+    expect(calendario.get_by_role("button", name="1949, escolher o ano")).to_be_visible()
+    page.keyboard.press("Escape")  # volta aos dias, sem fechar
+    expect(calendario.get_by_role("table")).to_be_visible()
+    expect(mes).to_be_focused()
+    mes.click()
+    page.keyboard.press("ArrowRight")  # pelo teclado: de março a abril
+    page.keyboard.press("Enter")
+    calendario.get_by_role("button", name="14 de abril de 1949", exact=True).click()
+    expect(calendario).to_be_hidden()
+    expect(campo).to_have_value("14/04/1949")
+    expect(page.locator('input[type="hidden"][name="nascimento"]')).to_have_value("1949-04-14")

@@ -14,6 +14,7 @@ from enum import Enum
 
 from sar.modulo_02_cadastro.contrato import (
     ANOS_GUARDA,
+    NASCIMENTO_MINIMO,
     PARENTESCOS,
     DadosPaciente,
     Situacao,
@@ -31,7 +32,6 @@ TAMANHOS = {
 TAMANHO_LOCAL_EVENTO = 150
 TAMANHO_CARTEIRINHA = 30
 TAMANHO_NOME_CONTATO = 150
-NASCIMENTO_MINIMO = date(1900, 1, 1)
 
 # Campos que, vazios, viram pendência nomeada (RF-102, UC-01 A1). O complemento é opcional de verdade.
 CAMPOS_DE_PENDENCIA = (
