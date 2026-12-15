@@ -1,12 +1,13 @@
 # Pendências do SAR
 
 Lugar único das pendências abertas do projeto (antes, o §7 de `transicao-macroentrega-IV.md`). Cada item sai daqui
-quando for resolvido, com a referência de onde ficou registrado (DD, DEC, commit ou ata). Atualizado em 08/12/2026.
+quando for resolvido, com a referência de onde ficou registrado (DD, DEC, commit ou ata). Atualizado em 15/12/2026.
 
 ## Da clínica
 
 - Assinatura da ERS, com o `.docx` gerado em 06/10/2026.
-- Validação dos protótipos com a recepcionista (início com o ciclo da sessão, cadastro, pendências).
+- Validação das telas com a recepcionista (início com o ciclo da sessão, cadastro, pendências), já no sistema da
+  otimização da interface (DD-127 a DD-142), e não nos protótipos de antes dela.
 - Compra do servidor dedicado; enquanto isso, montagem do notebook provisório (DAS §7.6).
 - Medir o desempenho atual do SCE antes de qualquer implantação (RNF-302).
 - Ficha de cadastro em papel revisada, com a frase informativa da DEC-46.
@@ -86,7 +87,7 @@ Duas entregas na mesma branch, separadas por commit:
 Tudo o que só se faz no servidor real, reunido aqui (08/12/2026):
 
 1. **Instalar** pelo procedimento documentado (RNF-806), com `SAR_SCANNER_REDE` na faixa da rede da recepção, e
-   rodar `sar migrar` (até a 0013) e `sar criar-usuarios-banco`.
+   rodar `sar migrar` (até a 0014) e `sar criar-usuarios-banco`.
 2. **Executar os 48 roteiros** de `testes/verificacao_manual.md`, seção "Na homologação", trocando o "—" pela
    evidência: desempenho com a base de volume, backup e restauração cronometrados, cópia externa, nobreak, TLS e
    captura de tráfego, rede sem fio isolada, estações, conta de serviço e cronometragem com as usuárias. Só com eles

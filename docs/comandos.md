@@ -250,7 +250,7 @@ sar criar-superusuario --nome "Seu Nome" --login seu.login      # seção 5
 Para agir no banco de testes, defina `$env:SAR_BANCO_NOME = "sar_teste"` antes (e remova depois com
 `Remove-Item Env:SAR_BANCO_NOME`).
 
-Verificação das invariantes, dos privilégios e dos logs do servidor (`verificar_esquema.sh`, 36 itens).
+Verificação das invariantes, dos privilégios e dos logs do servidor (`verificar_esquema.sh`, 40 itens).
 Roda dentro do contêiner e **insere e apaga dados**: só no banco de testes. O comando é o mesmo no
 PowerShell e no Git Bash:
 
