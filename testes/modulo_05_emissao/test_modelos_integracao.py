@@ -4,11 +4,14 @@ reversão à versão 0 e auditoria com o hash."""
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
+import pypdfium2 as pdfium
 import pytest
+from PIL import Image
 from sqlalchemy import Engine, text
 
 from sar.composicao import montar_barramento, montar_executor
@@ -18,7 +21,7 @@ from sar.modulo_05_emissao.modelos import ServicoModelos, embutido
 from sar.modulo_06_configuracao.servicos import ServicoReferencias
 from sar.modulo_08_dados.relogio import RelogioSistema
 from sar.nucleo.contexto import Contexto, Perfil
-from sar.nucleo.erros import AcessoNegado, NaoEncontrado, RegraViolada
+from sar.nucleo.erros import AcessoNegado, IndisponivelExterno, NaoEncontrado, RegraViolada
 from testes.apoio.modelos import conversor_no_ar, no_texto, texto_do_pdf
 
 pytestmark = pytest.mark.integracao
@@ -121,3 +124,44 @@ def test_so_a_administracao_cuida_dos_modelos(
         servico.enviar(outro, Modelo.CATETER, embutido(Modelo.CATETER))
     with pytest.raises(AcessoNegado):
         servico.ativar(outro, Modelo.CATETER, 0)
+
+
+class ConversorContado:
+    """Devolve uma folha A4 em branco e conta as conversões; `fora` imita o conversor fora do ar."""
+
+    def __init__(self) -> None:
+        self.chamadas = 0
+        self.fora = False
+
+    def para_pdf(self, docx: bytes) -> bytes:
+        if self.fora:
+            raise IndisponivelExterno()
+        self.chamadas += 1
+        documento = pdfium.PdfDocument.new()
+        documento.new_page(595, 842)
+        saida = io.BytesIO()
+        documento.save(saida)
+        return saida.getvalue()
+
+
+@pytest.mark.requisito("DD-142")
+def test_miniatura_da_previa_guardada_pelo_conteudo(modelos_limpos: dict[str, int], engine_web: Engine) -> None:
+    executar = montar_executor(engine_web, montar_barramento(RelogioSistema()))
+    conversor = ConversorContado()
+    servico = ServicoModelos(executar, ServicoAuditoria(), ServicoReferencias(), conversor)
+    admin = pessoa(modelos_limpos)
+    imagem = servico.miniatura(admin, Modelo.CATETER, 0)
+    assert imagem.startswith(b"\x89PNG") and Image.open(io.BytesIO(imagem)).width == 900
+    assert servico.miniatura(admin, Modelo.CATETER, 0) == imagem and conversor.chamadas == 1  # guardada
+    servico.miniatura(admin, Modelo.TROCA, 0)
+    assert conversor.chamadas == 2  # outro modelo, outra prévia
+    amanha = Contexto(admin.usuario_id, admin.perfil, None, "10.0.0.9", AGORA + timedelta(days=1), "f" * 32)
+    servico.miniatura(amanha, Modelo.CATETER, 0)
+    assert conversor.chamadas == 3  # a data do documento mudou: a prévia é outra
+    conversor.fora = True
+    with pytest.raises(IndisponivelExterno):
+        servico.miniatura(amanha, Modelo.ALIMENTOS, 0)
+    with pytest.raises(NaoEncontrado):
+        servico.miniatura(admin, Modelo.CATETER, 9)
+    with pytest.raises(AcessoNegado):
+        servico.miniatura(pessoa(modelos_limpos, "recepcao", Perfil.RECEPCAO), Modelo.CATETER, 0)

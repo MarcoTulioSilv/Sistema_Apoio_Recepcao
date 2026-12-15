@@ -3,6 +3,7 @@ partir da ficha (RF-801 a RF-808), relatórios (RF-901 a RF-916) e pedidos do ti
 
 from __future__ import annotations
 
+import dataclasses
 import io
 import re
 from collections.abc import Iterator
@@ -14,6 +15,9 @@ from PIL import Image
 from sqlalchemy import Engine, text
 from werkzeug.test import TestResponse
 
+from sar.nucleo.erros import IndisponivelExterno
+from sar.web import criar_app
+from sar.web.configuracao import ConfigWeb
 from sar.web.formatos import FUSO
 from sar.web.rotas_relatorios import ERROS
 from testes.apoio.acesso import CriarUsuario
@@ -21,7 +25,7 @@ from testes.apoio.cadastro import dados_completos, pessoa
 from testes.apoio.cadastro import montar as montar_cadastro
 from testes.apoio.fabrica import Fabrica
 from testes.apoio.modelos import conversor_no_ar, inicial, no_texto, texto_do_pdf
-from testes.apoio.web import ORIGEM, get, logado, montar, post
+from testes.apoio.web import ORIGEM, get, logado, montar, post, servicos_web
 
 pytestmark = pytest.mark.integracao
 
@@ -85,7 +89,11 @@ def test_ciclo_do_modelo_pela_tela(ambiente: dict[str, int], engine_web: Engine)
     admin = logado(montar(engine_web), "webe_admin")
     pagina = get(admin, "/modelos").get_data(as_text=True)
     assert "Termo de responsabilidade — implante de cateter" in pagina and "(modelo inicial)" in pagina
-    assert "{{ nome }}" in pagina  # a lista de variáveis
+    # DD-142: as variáveis só pelo nome de uso, sem o nome em código; a prévia da versão em uso em cada cartão.
+    assert "{{ nome }}" not in pagina and '<li class="etiqueta-variavel">Nome do paciente</li>' in pagina
+    assert 'src="/modelos/DOC-02/0/miniatura"' in pagina
+    miniatura = get(admin, "/modelos/DOC-02/0/miniatura")
+    assert miniatura.mimetype == "image/png" and miniatura.data.startswith(b"\x89PNG")
     baixado = get(admin, "/modelos/DOC-02/0/arquivo")
     assert baixado.data == inicial() and "attachment" in baixado.headers["Content-Disposition"]
     previa = get(admin, "/modelos/DOC-02/0/previa")
@@ -101,6 +109,23 @@ def test_ciclo_do_modelo_pela_tela(ambiente: dict[str, int], engine_web: Engine)
     assert linha is not None and 'data-estado="ativa"' in linha.group(0)
     recepcao = logado(montar(engine_web), "webe_recepcao")
     assert get(recepcao, "/modelos").status_code == 403
+    assert get(recepcao, "/modelos/DOC-02/0/miniatura").status_code == 403
+
+
+class ModelosSemConversor:
+    """O serviço de modelos com o conversor fora do ar só na miniatura (o resto não é usado no teste)."""
+
+    def miniatura(self, *_: object) -> bytes:
+        raise IndisponivelExterno()
+
+
+@pytest.mark.requisito("DD-142")
+def test_miniatura_sem_conversor_mostra_previa_indisponivel(ambiente: dict[str, int], engine_web: Engine) -> None:
+    servicos = dataclasses.replace(servicos_web(engine_web), modelos=ModelosSemConversor())
+    admin = logado(criar_app(servicos, ConfigWeb(origem=ORIGEM)), "webe_admin")  # type: ignore[arg-type]
+    resposta = get(admin, "/modelos/DOC-02/0/miniatura")
+    assert resposta.status_code == 200 and resposta.mimetype == "image/svg+xml"
+    assert "Prévia indisponível" in resposta.get_data(as_text=True)
 
 
 # ------------------------------------------------------------------ emissão pela ficha

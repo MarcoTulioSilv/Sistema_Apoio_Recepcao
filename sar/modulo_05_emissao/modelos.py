@@ -4,7 +4,13 @@ prévia com paciente fictício), ativa e, se precisar, reverte. A versão 0 é o
 from __future__ import annotations
 
 import hashlib
+import io
+import json
+import threading
+from collections import OrderedDict
 from pathlib import Path
+
+import pypdfium2 as pdfium
 
 from sar.modulo_01_acesso.contrato import AuditService, PermissionGuard
 from sar.modulo_05_emissao import comum, ficticios
@@ -21,6 +27,8 @@ from sar.nucleo.uow import ExecutorDeOperacao, UnidadeDeTrabalho
 
 GUARDA = PermissionGuard()
 PASTA_INICIAIS = Path(__file__).resolve().parent / "modelos_iniciais"
+LARGURA_MINIATURA = 900  # px: a prévia aparece com até 26rem; o dobro, para telas de alta densidade
+MINIATURAS_GUARDADAS = 32
 
 
 def embutido(modelo: Modelo) -> bytes:
@@ -56,6 +64,8 @@ class ServicoModelos:
         self._auditoria = auditoria
         self._referencias = referencias
         self._conversor = conversor
+        self._miniaturas: OrderedDict[str, bytes] = OrderedDict()
+        self._trava = threading.Lock()
 
     def listar(self, contexto: Contexto) -> list[ModeloResumo]:
         GUARDA.exigir(contexto, "emissao.modelo.enviar")
@@ -140,17 +150,53 @@ class ServicoModelos:
             raise NaoEncontrado()
         return arquivo
 
-    def _previa(self, contexto: Contexto, modelo: Modelo, arquivo: bytes) -> bytes:
-        """Paciente fictício, com os dados institucionais vigentes (ou fictícios) e o logotipo da clínica."""
+    def _preenchido(self, contexto: Contexto, modelo: Modelo, arquivo: bytes) -> tuple[bytes, str]:
+        """O .docx com o paciente fictício, os dados institucionais vigentes (ou fictícios) e o logotipo da clínica, e
+        a chave do conteúdo: o arquivo, os valores (com a data do dia) e as imagens."""
         comuns = self._executar(lambda uow: comum.ler(uow, self._referencias, self._auditoria, contexto.instante))
         permitidas = nomes(modelo)
         valores = {nome: valor for nome, valor in {**comuns.valores, **FICTICIOS}.items() if nome in permitidas}
         imagens = {"logotipo": comuns.logotipo or ficticios.logotipo(), "foto": ficticios.foto()}
+        usadas = {n: i for n, i in imagens.items() if n in permitidas}
         try:
-            docx = preencher(arquivo, valores, {n: i for n, i in imagens.items() if n in permitidas})
+            docx = preencher(arquivo, valores, usadas)
         except Exception:  # o modelo passou na validação, mas o preenchimento falhou: não é aceito
             raise RegraViolada("modelo.invalido", {"problemas": [("preenchimento.falhou", None)]}) from None
-        return self._conversor.para_pdf(docx)
+        partes = [_hash(arquivo), json.dumps(valores, sort_keys=True, default=str)]
+        partes += [f"{n}:{_hash(i)}" for n, i in sorted(usadas.items())]
+        return docx, _hash("\n".join(partes).encode())
+
+    def _previa(self, contexto: Contexto, modelo: Modelo, arquivo: bytes) -> bytes:
+        return self._conversor.para_pdf(self._preenchido(contexto, modelo, arquivo)[0])
+
+    def miniatura(self, contexto: Contexto, modelo: Modelo, versao: int) -> bytes:
+        GUARDA.exigir(contexto, "emissao.modelo.enviar")
+        arquivo = self._executar(lambda uow: self._arquivo(uow, modelo, versao))
+        docx, chave = self._preenchido(contexto, modelo, arquivo)
+        with self._trava:
+            guardada = self._miniaturas.get(chave)
+            if guardada is not None:
+                self._miniaturas.move_to_end(chave)
+                return guardada
+        imagem = _primeira_pagina_png(self._conversor.para_pdf(docx))
+        with self._trava:
+            self._miniaturas[chave] = imagem
+            while len(self._miniaturas) > MINIATURAS_GUARDADAS:
+                self._miniaturas.popitem(last=False)
+        return imagem
+
+
+def _primeira_pagina_png(pdf: bytes) -> bytes:
+    """A primeira página do PDF da prévia, em PNG com LARGURA_MINIATURA de largura."""
+    documento = pdfium.PdfDocument(pdf)
+    try:
+        pagina = documento[0]
+        escala = LARGURA_MINIATURA / pagina.get_width()
+        saida = io.BytesIO()
+        pagina.render(scale=escala).to_pil().save(saida, "PNG", optimize=True)
+        return saida.getvalue()
+    finally:
+        documento.close()
 
 
 def _usuario(contexto: Contexto) -> int:

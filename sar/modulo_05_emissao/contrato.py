@@ -103,6 +103,12 @@ class ModeloService(Protocol):
         """O PDF da versão com o paciente fictício. NaoEncontrado."""
         ...
 
+    def miniatura(self, contexto: Contexto, modelo: Modelo, versao: int) -> bytes:
+        """A primeira página da prévia em PNG, para a tela de modelos (DD-142). Guardada em memória pelo conteúdo da
+        prévia (arquivo, dados da clínica e data), para não chamar o conversor a cada abertura. NaoEncontrado;
+        IndisponivelExterno se o conversor não responder."""
+        ...
+
     def ativar(self, contexto: Contexto, modelo: Modelo, versao: int) -> None:
         """A partir daí, toda emissão usa essa versão; reverter é ativar uma anterior, inclusive a 0. Ativar a que
         já está ativa não grava nem audita. NaoEncontrado."""

@@ -410,6 +410,29 @@
   [aria-sort] > & { @apply text-acao; }
 }
 
+/* Modelos de documento (DD-142): grade de duas colunas a partir de 1024 px; no cartão, o título no topo, a prévia da
+   versão em uso numa faixa de fundo, como folha de papel, e no rodapé as versões, o envio e as variáveis. */
+@utility grade-modelos { @apply grid grid-cols-1 items-start gap-5 lg:grid-cols-2; }
+@utility cartao-modelo { @apply flex min-w-0 flex-col overflow-hidden rounded-xl border border-borda bg-superficie; }
+@utility palco-previa {
+  @apply m-0 flex flex-col items-center gap-2 border-y border-borda bg-fundo p-5;
+}
+@utility miniatura-modelo {
+  @apply block h-auto w-[min(100%,26rem)] rounded-sm border border-borda-forte bg-superficie
+    shadow-[0_8px_24px_rgb(0_0_0/0.14)];
+}
+@utility rodape-modelo { @apply flex flex-col gap-3 px-5 pt-4 pb-5; }
+@utility tabela-versoes {
+  @apply w-full border-collapse text-left;
+  & th { @apply px-2 py-2 font-bold whitespace-nowrap first:pl-0 last:pr-0; }
+  & td { @apply px-2 py-2 whitespace-nowrap first:pl-0 last:pr-0; }
+}
+@utility variaveis-modelo {
+  & > summary { list-style: none; }
+  & > summary::-webkit-details-marker { display: none; }
+}
+@utility etiqueta-variavel { @apply rounded-md border border-borda bg-fundo px-2.5 py-1 text-sm; }
+
 /* Sessão de turno na tela inicial (DD-76) */
 @utility sessao {
   @apply flex flex-col gap-4 rounded-xl border border-borda bg-superficie p-4;

@@ -6,6 +6,7 @@ formulários da ficha abrem o documento numa aba nova; aviso ou recusa aparecem 
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from flask import Blueprint, Response, current_app, redirect, render_template, request, url_for
@@ -147,6 +148,18 @@ def previa_modelo(codigo: str, versao: int) -> Response | tuple[str, int]:
     except IndisponivelExterno:
         return render_template("erro.html", titulo="Gerador fora do ar", mensagem=CONVERSOR_FORA), 503
     return pdf_inline(pdf, f"previa-{codigo.lower()}-v{versao}.pdf")
+
+
+@bp.get("/modelos/<codigo>/<int:versao>/miniatura")
+def miniatura_modelo(codigo: str, versao: int) -> Response:
+    """A primeira página da prévia, para a tela de modelos (DD-142). Com o conversor fora do ar, a imagem de "Prévia
+    indisponível", e o resto da tela continua funcionando."""
+    try:
+        imagem = _servicos().modelos.miniatura(contexto_atual(), _modelo(codigo), versao)
+    except IndisponivelExterno:
+        indisponivel = Path(current_app.static_folder or "") / "img" / "previa-indisponivel.svg"
+        return Response(indisponivel.read_bytes(), mimetype="image/svg+xml")
+    return Response(imagem, mimetype="image/png")
 
 
 @bp.post("/modelos/<codigo>")

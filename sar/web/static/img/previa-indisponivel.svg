@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" role="img" aria-label="Prévia indisponível">
+  <rect width="210" height="297" fill="#ffffff"/>
+  <g fill="none" stroke="#b9b5aa" stroke-width="2" stroke-linecap="round">
+    <path d="M30 40h150M30 60h120M30 80h140M30 100h90"/>
+  </g>
+  <text x="105" y="160" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#4e5663">Prévia indisponível</text>
+  <text x="105" y="180" text-anchor="middle" font-family="sans-serif" font-size="9" fill="#4e5663">O gerador de documentos não respondeu.</text>
+</svg>
