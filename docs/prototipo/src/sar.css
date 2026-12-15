@@ -43,6 +43,8 @@
   --color-aprovar-fundo: #e3f2e8;
   --color-alta: #6e4400;
   --color-alta-fundo: #fff1d6;
+  --color-marfim: #efe4c6;  /* título dos cartões de turno (DD-140) */
+  --color-marfim-borda: #c8b47e;
   --color-normal: #3a4250;
   --color-normal-fundo: #eceef2;
 
@@ -296,24 +298,95 @@
 }
 @utility btn-mover { @apply mt-auto inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-borda-forte bg-superficie px-3 text-sm font-bold text-acao hover:bg-acao-clara; }
 
-/* Distribuição nas escalas (enfermagem): o mesmo paciente é linha na lista "Sem alocação" e cartão no turno */
-@utility lista-escala { @apply m-0 flex min-h-16 list-none flex-col rounded-xl border-2 border-dashed border-borda p-0 transition-colors; &[data-sobre="true"] { @apply border-acao bg-acao-clara; } }
-@utility cartao-escala {
-  @apply flex cursor-grab select-none flex-col items-start gap-1 rounded-lg border border-borda bg-superficie p-3 active:cursor-grabbing;
-  /* Na lista: a caixa de marcar à esquerda e os dados empilhados; a partir de 1024 px, em colunas (DD-130). */
-  [data-zona="sem"] > & {
-    @apply grid w-full grid-cols-[2.75rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-none border-0 border-t border-linha
-      bg-transparent px-2 py-2 lg:grid-cols-[2.75rem_minmax(0,2fr)_10rem_minmax(0,2fr)_11rem_auto_auto];
-  }
-  [data-zona="sem"] > & > :not(.marcar-linha) { @apply col-start-2 lg:col-start-auto; }
-  [data-zona="sem"] > & > .marcar-linha { @apply row-span-6 lg:row-span-1; }
-  [data-zona="sem"] > &[data-selecionado] { @apply bg-acao-clara shadow-[inset_4px_0_0_var(--color-acao)]; }
-  &[data-mudou] { @apply border-2 border-acao; }
-  [data-zona="sem"] > &[data-mudou] { @apply bg-acao-clara; }
-  &:not([data-mudou]) [data-nao-salvo] { @apply hidden; }
-  &[data-arrastando="true"] { @apply opacity-50; }
-  [data-travado] & { @apply cursor-default; }
+/* Tela de Escalas (DD-140). Busca geral na linha do título, com os achados numa lista abaixo do campo; ciência e
+   "sem escala" no alto, só quando há; os seis turnos em cartões de altura fixa, com o título numa faixa marfim e a lista rolando por dentro (duas
+   colunas de nomes, letra maior, linhas de 44 px); a janela do paciente por cima da tela (<dialog>). */
+@utility busca-escalas {
+  @apply relative ml-auto flex items-center gap-2;
+  & input[type="search"] { @apply w-[min(30rem,calc(100vw-3rem))]; }
 }
+@utility achados-escalas {
+  @apply absolute top-full right-0 z-30 mt-1.5 w-[max(100%,34rem)] max-w-[calc(100vw-2rem)];
+  &:empty { display: none; }
+}
+@utility painel-achados {
+  @apply max-h-[22rem] overflow-y-auto rounded-xl border border-borda-forte bg-superficie shadow-[0_12px_30px_rgb(0_0_0/0.18)];
+}
+@utility achado-escala {
+  @apply flex min-h-11 w-full items-center justify-between gap-4 border-t border-linha px-3 text-tinta no-underline
+    hover:bg-acao-clara focus-visible:bg-acao-clara;
+  & small { @apply text-sm text-suave; }
+}
+@utility faixa-ciencia { @apply flex flex-col gap-1.5 rounded-xl border border-alta bg-alta-fundo px-4 py-2.5; }
+@utility linha-ciencia { @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4; }
+@utility faixa-sem { @apply flex flex-col gap-3 rounded-xl border border-borda-forte bg-superficie px-4 py-3; }
+@utility cabeca-faixa-sem { @apply flex flex-wrap items-center gap-x-4 gap-y-2; }
+@utility busca-sem { @apply w-[min(22rem,calc(100vw-5rem))]; }
+@utility barra-mover {
+  @apply flex flex-wrap items-center gap-2 rounded-lg bg-fundo p-2;
+  & [data-marcados] { @apply mr-auto; }
+  & .mover-escala { @apply w-72; }
+}
+@utility lista-sem {
+  @apply m-0 grid max-h-64 list-none grid-cols-1 content-start gap-x-6 overflow-y-auto overscroll-contain p-0 2xl:grid-cols-2;
+}
+@utility linha-sem {
+  @apply grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-b border-linha py-1
+    lg:grid-cols-[2.75rem_minmax(0,1fr)_auto_auto];
+  & .alocar-um { @apply col-span-full flex items-center gap-2 lg:col-span-1; }
+  & .alocar-um select { @apply w-72 py-1.5; }
+}
+@utility marcar-sem {
+  @apply inline-flex size-11 cursor-pointer items-center justify-center;
+  & > input { @apply size-5 cursor-pointer accent-acao; }
+}
+@utility nome-sem { @apply inline-flex min-h-11 items-center font-bold text-tinta no-underline hover:text-acao hover:underline; }
+@utility grade-turnos { @apply grid grid-cols-1 items-start gap-4 lg:grid-cols-2; }
+@utility cartao-turno { @apply flex min-w-0 flex-col overflow-hidden rounded-xl border border-borda bg-superficie px-4 pb-4; }
+@utility titulo-turno {
+  @apply m-0 -mx-4 mb-2 flex items-baseline justify-between gap-4 border-b-2 border-marfim-borda bg-marfim px-4 pt-2.5 pb-2 text-lg
+    whitespace-nowrap;
+  & > span:first-child { @apply truncate; }
+}
+@utility contagem-turno { @apply text-[15px] font-normal text-suave; }
+@utility lista-turno {
+  @apply m-0 grid h-[22rem] list-none grid-cols-1 content-start gap-x-3 overflow-y-auto overscroll-contain p-0 pr-1
+    min-[480px]:grid-cols-2;
+  & > li { @apply border-b border-linha; }
+  & > li:nth-child(odd):not(.carregar-mais, .lista-vazia) { @apply min-[480px]:border-r min-[480px]:pr-3; }
+}
+@utility nome-turno {
+  @apply flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-2 text-[17px] text-tinta no-underline
+    hover:bg-acao-clara focus-visible:bg-acao-clara;
+  & > span { @apply truncate; }
+  & > small { @apply shrink-0 text-sm text-suave max-sm:hidden lg:max-xl:hidden; }
+}
+@utility carregar-mais { @apply col-span-full flex justify-center border-b-0 py-3; }
+@utility lista-vazia { @apply col-span-full border-b-0 px-2 py-3 text-center text-suave; }
+@utility info-sem { @apply col-span-full border-b-0 py-1 text-sm font-bold text-acao-escura; }
+@utility janela-paciente {
+  @apply m-auto max-h-[92vh] w-[min(60rem,94vw)] rounded-2xl border border-borda-forte bg-superficie p-0 text-tinta
+    shadow-[0_20px_50px_rgb(0_0_0/0.3)] backdrop:bg-menu/45;
+}
+@utility conteudo-janela { @apply flex flex-col gap-4 p-5 sm:p-6; }
+@utility cabeca-janela { @apply flex items-start justify-between gap-3; }
+@utility fechar-janela {
+  @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-borda-forte text-acao hover:bg-acao-clara;
+  & > .icone { @apply size-5; }
+}
+@utility escala-atual { @apply m-0 rounded-lg bg-fundo p-3; }
+@utility bloco-janela {
+  @apply flex flex-col gap-2 border-t border-linha pt-3;
+  & > h3 { @apply m-0 text-base; }
+}
+@utility form-janela {
+  @apply grid grid-cols-1 items-end gap-x-3 gap-y-2;
+  & > button { @apply w-fit; }
+  &.form-mudar { @apply md:grid-cols-[minmax(0,1fr)_11rem_auto]; }
+  &.form-troca { @apply md:grid-cols-[11rem_11rem_minmax(0,1fr)_auto]; }
+  &.form-extra { @apply md:grid-cols-[11rem_minmax(0,1fr)_auto]; }
+}
+@utility links-janela { @apply m-0 flex flex-wrap gap-x-6 gap-y-2 border-t border-linha pt-3; }
 
 /* Título de coluna que ordena a lista (DD-131): botão do tamanho do título; a coluna da ordem atual (aria-sort) em
    azul. Sem setas: a ordem é sempre crescente. */
@@ -322,20 +395,6 @@
     hover:bg-acao-clara hover:text-acao;
   [aria-sort] > & { @apply text-acao; }
 }
-
-/* Alocação em lote (DD-130): a caixa de marcar só aparece na lista "Sem alocação"; a faixa com a contagem e o "Mover
-   para"; o indicador do arraste em grupo ("3 pacientes"), fora da tela, que o navegador copia como imagem do arraste. */
-@utility marcar-linha {
-  @apply hidden size-11 cursor-pointer items-center justify-center;
-  [data-zona="sem"] > .cartao-escala > &, .barra-lote > & { @apply inline-flex; }
-  & > input { @apply size-5 cursor-pointer accent-acao; }
-}
-@utility barra-lote {
-  @apply flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-borda bg-fundo py-1.5 pr-2 pl-1;
-  &[hidden] { display: none; }
-  & [data-selecionados][data-algum] { @apply font-bold text-acao-escura; }
-}
-@utility fantasma-arraste { @apply fixed -top-40 left-0 inline-flex rounded-lg bg-acao px-3.5 py-2 font-bold text-white; }
 
 /* Sessão de turno na tela inicial (DD-76) */
 @utility sessao {

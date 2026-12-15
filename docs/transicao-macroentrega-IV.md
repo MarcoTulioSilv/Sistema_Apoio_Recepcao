@@ -16,8 +16,8 @@ pessoal sensível de saúde.
 
 - Cerca de 146 pacientes. Três turnos por dia — primeiro (06:00–10:00), segundo (11:00–15:00) e terceiro
   (16:00–20:00) —, em dois grupos de dias (segunda, quarta e sexta; terça, quinta e sábado), inclusive
-  em feriados. Na interface, os turnos se chamam primeiro, segundo e terceiro; os códigos de escala
-  (1-seg a 3-ter) ficam para as telas da enfermagem.
+  em feriados. Na interface, os turnos se chamam primeiro, segundo e terceiro, e a escala, "Primeiro turno (seg, qua,
+  sex)"; os códigos de escala (1-seg a 3-ter) ficam no banco (DD-75, DD-140).
 - Cinco perfis: recepção, administração, visualizador, TI e enfermagem.
 - Desenvolvido e mantido pelo TI da clínica — uma pessoa só.
 - Convive com o Sistema de Controle de Estoque (SCE), que passará para o mesmo servidor dedicado.
@@ -186,6 +186,9 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   A marca do SAR (o símbolo da clínica com o rim em vinho e "SAR") no ícone da aba, na barra, na tela de entrada e no
   cabeçalho dos PDFs de relatório e de indicadores (DD-138).
   O "Mais" da barra mostra só os três pontos (DD-139).
+  Na tela de Escalas, os seis turnos em cartões de altura fixa, com a lista de nomes rolando por dentro e carregando
+  aos poucos; a busca geral com os achados abaixo do campo; a janela do paciente para mudar de escala, registrar troca e
+  extra; a ciência e quem está sem escala no alto, só quando há; o nome da escala por extenso, sem código (DD-140).
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -256,7 +259,7 @@ Em `docs/pendencias.md`, o lugar único das pendências do projeto (desde 08/12/
 |---|---|---|---|
 | RF | RF-1012 (e RF-923 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-83 |
 | RNF | RNF-628 | AD | AD-27 |
-| SEG | SEG-31 | DD | DD-139 |
+| SEG | SEG-31 | DD | DD-140 |
 | QAS | QAS-15 | P (pontos validados) | P-29 |
 | INV | INV-15 | R (riscos) | R-43 |
 | MOD | MOD-11 | DOC | DOC-07 |
