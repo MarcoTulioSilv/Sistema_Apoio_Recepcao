@@ -189,6 +189,8 @@ risco: a fundação primeiro; depois o que vira faturamento e o que guarda docum
   Na tela de Escalas, os seis turnos em cartões de altura fixa, com a lista de nomes rolando por dentro e carregando
   aos poucos; a busca geral com os achados abaixo do campo; a janela do paciente para mudar de escala, registrar troca e
   extra; a ciência e quem está sem escala no alto, só quando há; o nome da escala por extenso, sem código (DD-140).
+  Na ficha do paciente, o cabeçalho no cartão das abas, presas sob a barra; "Dados e tratamento" numa aba só; as
+  partes "Documentos digitalizados" e "Imprimir"; telefones e contatos sem as setas (DD-141).
 
 - **Incremento 7:** encerrado na `main` (PR #8, mesclado em 24/11/2026). CT-MIG-01 a 05 passando (PT §4.7), RF-1101
   a RF-1108 com teste. MOD-10 com o extrator dirigido por rótulo, a partir do extrator de referência da fase 1
@@ -259,7 +261,7 @@ Em `docs/pendencias.md`, o lugar único das pendências do projeto (desde 08/12/
 |---|---|---|---|
 | RF | RF-1012 (e RF-923 e RF-112; RF-303, RF-806 e RF-807 removidos) | DEC | DEC-83 |
 | RNF | RNF-628 | AD | AD-27 |
-| SEG | SEG-31 | DD | DD-140 |
+| SEG | SEG-31 | DD | DD-141 |
 | QAS | QAS-15 | P (pontos validados) | P-29 |
 | INV | INV-15 | R (riscos) | R-43 |
 | MOD | MOD-11 | DOC | DOC-07 |
