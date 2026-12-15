@@ -579,11 +579,13 @@
     botao.textContent = texto();
   }
 
-  function iniciar() {
-    document.querySelectorAll("[data-intervalo]").forEach(iniciarIntervalo);
-    document.querySelectorAll('input[type="date"]').forEach(iniciarData);
-    document.querySelectorAll('input[type="month"]').forEach(iniciarMes);
+  function iniciar(raiz = document) {
+    raiz.querySelectorAll("[data-intervalo]").forEach(iniciarIntervalo);
+    raiz.querySelectorAll('input[type="date"]').forEach(iniciarData);
+    raiz.querySelectorAll('input[type="month"]').forEach(iniciarMes);
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => iniciar());
   else iniciar();
+  // Conteúdo que chega depois (a janela do paciente nas escalas, DD-140): quem o insere dispara este evento nele.
+  document.addEventListener("sar:conteudo-novo", (e) => iniciar(e.target));
 })();

@@ -1,8 +1,8 @@
 {% extends "layout.html" %}
 {% set trilha = [("Escalas", url_for('escalas.geral'))] %}
-{% block titulo_aba %}Escala do paciente{% endblock %}
+{% block titulo_aba %}Histórico de escalas, trocas e extras{% endblock %}
 {% block titulo_pagina %}{{ p.nome }}{% endblock %}
-{% block subtitulo %}Prontuário {{ p.prontuario }} · {% if p.escala %}escala {{ p.escala.codigo }} ({{ p.escala.rotulo | lower }}){% elif p.em_tratamento %}sem alocação{% else %}sem tratamento em andamento{% endif %}{% endblock %}
+{% block subtitulo %}Prontuário {{ p.prontuario }} · Histórico de escalas, trocas e extras · {% if p.escala %}{{ p.escala | nome_escala }}{% elif p.em_tratamento %}sem escala{% else %}sem tratamento em andamento{% endif %}{% endblock %}
 {% block conteudo %}
 <div class="flex flex-col gap-5">
   {% include "_avisos.html" %}
@@ -19,15 +19,15 @@
     <h2 id="escala-t" class="m-0 text-lg">Escala</h2>
     {% if p.vigencias %}
     <ul class="m-0 flex flex-col gap-1 pl-5">
-      {% for inicio, e in p.vigencias %}<li>Desde {{ inicio.strftime('%d/%m/%Y') }}: {{ e.codigo if e else 'sem alocação' }}</li>{% endfor %}
+      {% for inicio, e in p.vigencias %}<li>Desde {{ inicio.strftime('%d/%m/%Y') }}: {{ e | nome_escala if e else 'sem escala' }}</li>{% endfor %}
     </ul>
-    {% elif p.em_tratamento %}<p class="m-0"><span class="etiqueta-a">Sem alocação</span></p>{% endif %}
+    {% elif p.em_tratamento %}<p class="m-0"><span class="etiqueta-a">Sem escala</span></p>{% endif %}
     {% if registra and p.em_tratamento %}
     <form class="flex flex-wrap items-end gap-2" method="post" action="{{ url_for('escalas.alocar', paciente_id=p.paciente_id) }}">
       <label class="campo min-w-40 flex-1"><span class="rotulo">Nova escala</span>
         <select class="entrada" name="escala_id">
-          <option value="">Sem alocação</option>
-          {% for e in escalas %}<option value="{{ e.id }}"{% if p.escala and p.escala.id == e.id %} selected{% endif %}>{{ e.codigo }}</option>{% endfor %}
+          <option value="">Sem escala</option>
+          {% for e in escalas %}<option value="{{ e.id }}"{% if p.escala and p.escala.id == e.id %} selected{% endif %}>{{ e | nome_escala }}</option>{% endfor %}
         </select></label>
       <label class="campo min-w-40 flex-1"><span class="rotulo">A partir de</span>
         <input class="entrada" type="date" name="inicio" value="{{ hoje.isoformat() }}" required></label>
@@ -41,7 +41,7 @@
       <h2 id="trocas-t" class="m-0 text-lg">Trocas pontuais</h2>
       {% for t in p.trocas %}
       <div class="flex flex-wrap items-center justify-between gap-3 border-t border-linha pt-2" data-troca="{{ t.id }}">
-        <span>De {{ t.origem.strftime('%d/%m') }} para {{ t.destino.strftime('%d/%m') }}, {{ t.escala_destino.codigo }}
+        <span>De {{ t.origem.strftime('%d/%m') }} para {{ t.destino.strftime('%d/%m') }}, {{ t.escala_destino | nome_escala }}
           {% if t.termo_assinado %}<span class="etiqueta-n">Declaração assinada</span>{% else %}<span class="etiqueta-a">Declaração a emitir</span>{% endif %}</span>
         {% if registra %}
         <form method="post" action="{{ url_for('escalas.cancelar_troca', paciente_id=p.paciente_id, troca_id=t.id) }}">
@@ -55,7 +55,7 @@
         <label class="campo min-w-40 flex-1"><span class="rotulo">Sessão que vai perder</span><input class="entrada" type="date" name="origem" required></label>
         <label class="campo min-w-40 flex-1"><span class="rotulo">Sessão em que vem</span><input class="entrada" type="date" name="destino" required></label>
         <label class="campo min-w-40 flex-1"><span class="rotulo">Escala em que vem</span>
-          <select class="entrada" name="escala_destino_id">{% for e in escalas %}<option value="{{ e.id }}">{{ e.codigo }}</option>{% endfor %}</select></label>
+          <select class="entrada" name="escala_destino_id">{% for e in escalas %}<option value="{{ e.id }}">{{ e | nome_escala }}</option>{% endfor %}</select></label>
         <button class="btn-primario" type="submit">Registrar troca</button>
       </form>
       <p class="m-0 text-sm text-suave">Origem e destino no mesmo mês.</p>
@@ -66,7 +66,7 @@
       <h2 id="extras-t" class="m-0 text-lg">Extras planejadas</h2>
       {% for x in p.extras %}
       <div class="flex flex-wrap items-center justify-between gap-3 border-t border-linha pt-2" data-extra="{{ x.id }}">
-        <span>{{ x.data.strftime('%d/%m') }}, {{ x.escala.codigo }}</span>
+        <span>{{ x.data.strftime('%d/%m') }}, {{ x.escala | nome_escala }}</span>
         {% if registra %}
         <form method="post" action="{{ url_for('escalas.cancelar_extra', paciente_id=p.paciente_id, extra_id=x.id) }}">
           <button class="btn-neutro" type="submit" aria-label="Cancelar a extra de {{ x.data.strftime('%d/%m') }}">Cancelar</button>
@@ -78,7 +78,7 @@
       <form class="flex flex-wrap items-end gap-2 border-t border-linha pt-3" method="post" action="{{ url_for('escalas.extra', paciente_id=p.paciente_id) }}">
         <label class="campo min-w-40 flex-1"><span class="rotulo">Data da extra</span><input class="entrada" type="date" name="data" required></label>
         <label class="campo min-w-40 flex-1"><span class="rotulo">Escala</span>
-          <select class="entrada" name="escala_id">{% for e in escalas %}<option value="{{ e.id }}">{{ e.codigo }}</option>{% endfor %}</select></label>
+          <select class="entrada" name="escala_id">{% for e in escalas %}<option value="{{ e.id }}">{{ e | nome_escala }}</option>{% endfor %}</select></label>
         <button class="btn-primario" type="submit">Registrar extra</button>
       </form>
       {% endif %}

@@ -1,0 +1,17 @@
+{#- Achados da busca geral das escalas (DD-140): nome, prontuário e o turno de cada um. Vazio sem termo, para a lista
+    abaixo do campo sumir. -#}
+{%- if termo -%}
+<div class="painel-achados" role="region" aria-label="Pacientes encontrados">
+  <p class="m-0 px-3 py-2 text-sm font-bold text-acao-escura" role="status">{% if total %}{{ total }} {{ 'encontrado' if total == 1 else 'encontrados' }}{% if total > achados | length %}, os {{ achados | length }} primeiros{% endif %} · clique para abrir{% else %}Ninguém encontrado. Confira a grafia, ou busque pelo prontuário.{% endif %}</p>
+  {% if achados %}
+  <ul class="m-0 list-none p-0">
+    {% for p in achados %}
+    <li><a class="achado-escala" href="{{ url_for('escalas.geral', data=data.isoformat(), paciente=p.paciente_id) }}" aria-haspopup="dialog"
+           data-janela="{{ url_for('escalas.janela', paciente_id=p.paciente_id, data=data.isoformat()) }}">
+      <span><b>{{ p.nome }}</b> <small class="numero">{{ p.prontuario }}</small></span>
+      <span class="text-suave">{{ p.escala | nome_escala if p.escala else 'Sem escala' }}</span></a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{%- endif -%}

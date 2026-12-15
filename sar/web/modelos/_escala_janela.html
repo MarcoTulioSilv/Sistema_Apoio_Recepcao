@@ -1,0 +1,69 @@
+{# Conteúdo da janela do paciente (DD-140): a escala atual e, para a enfermagem, mudar de escala, troca de sessão e
+   sessão extra. Os formulários voltam à visão geral ("voltar"); um erro reabre a janela com a mensagem. #}
+{% from "_icones.html" import icone %}
+{% set p = j.p %}
+{% macro opcoes(selecionada=None, vazia=None) %}
+{% if vazia %}<option value="">{{ vazia }}</option>{% endif %}
+{% for e in j.escalas %}<option value="{{ e.id }}"{% if selecionada == e.id %} selected{% endif %}>{{ e | nome_escala }}</option>{% endfor %}
+{% endmacro %}
+{% macro volta() %}<input type="hidden" name="voltar" value="geral"><input type="hidden" name="data_tela" value="{{ j.data.isoformat() }}">{% endmacro %}
+<div class="cabeca-janela">
+  <div class="flex flex-col gap-0.5">
+    <h2 id="janela-t" class="m-0 text-xl">{{ p.nome }}</h2>
+    <p class="m-0 text-suave"><span class="numero">Prontuário {{ p.prontuario }}</span></p>
+  </div>
+  <a class="fechar-janela" href="{{ url_for('escalas.geral', data=j.data.isoformat()) }}" data-fechar title="Fechar">{{ icone("fechar") }}<span class="sr-only">Fechar</span></a>
+</div>
+{% if j.erro_janela %}<p class="m-0 rounded-lg border border-urgencia-borda bg-urgencia-fundo p-3 font-bold text-urgencia" role="alert">{{ j.erro_janela }}</p>{% endif %}
+{% if j.pedido %}
+<form class="flex flex-col gap-2 rounded-xl border border-borda-forte bg-fundo p-3" method="post" action="{{ url_for('escalas.pedir', paciente_id=p.paciente_id) }}">
+  {{ volta() }}
+  {% for chave, valor in j.pedido.items() if chave != 'tipo' %}<input type="hidden" name="{{ chave }}" value="{{ valor }}">{% endfor %}
+  <label class="campo"><span class="rotulo">Motivo do pedido à administração</span>
+    <input class="entrada" type="text" name="motivo" maxlength="500" required></label>
+  <button class="btn-primario w-fit" type="submit">Pedir autorização</button>
+</form>
+{% endif %}
+<p class="escala-atual"><b>Escala atual:</b>
+  {% if p.escala %}{{ p.escala | nome_escala }}, {{ p.escala.inicio.strftime('%H:%M') }} às {{ p.escala.fim.strftime('%H:%M') }}{% if p.vigencias %}, desde {{ p.vigencias[-1][0].strftime('%d/%m/%Y') }}{% endif %}
+  {% elif p.em_tratamento %}sem escala{% else %}sem tratamento em andamento{% endif %}</p>
+{% if j.registra and p.em_tratamento %}
+<section class="bloco-janela" aria-labelledby="janela-mudar-t">
+  <h3 id="janela-mudar-t">Mudar de escala</h3>
+  <form class="form-janela form-mudar" method="post" action="{{ url_for('escalas.alocar', paciente_id=p.paciente_id) }}">
+    {{ volta() }}
+    <label class="campo"><span class="rotulo">Nova escala</span>
+      <select class="entrada" name="escala_id">{{ opcoes(p.escala.id if p.escala else None, 'Sem escala') }}</select></label>
+    <label class="campo"><span class="rotulo">A partir de</span>
+      <input class="entrada" type="date" name="inicio" value="{{ j.data.isoformat() }}" required></label>
+    <button class="btn-primario" type="submit">Mudar escala</button>
+  </form>
+</section>
+<section class="bloco-janela" aria-labelledby="janela-troca-t">
+  <h3 id="janela-troca-t">Troca de sessão</h3>
+  <form class="form-janela form-troca" method="post" action="{{ url_for('escalas.troca', paciente_id=p.paciente_id) }}">
+    {{ volta() }}
+    <label class="campo"><span class="rotulo">Perde a sessão de</span><input class="entrada" type="date" name="origem" required></label>
+    <label class="campo"><span class="rotulo">Vem em</span><input class="entrada" type="date" name="destino" required></label>
+    <label class="campo"><span class="rotulo">No turno</span>
+      <select class="entrada" name="escala_destino_id">{{ opcoes() }}</select></label>
+    <button class="btn-secundario" type="submit">Registrar troca</button>
+  </form>
+  <p class="m-0 text-sm text-suave">A sessão perdida e a de reposição ficam no mesmo mês.</p>
+</section>
+<section class="bloco-janela" aria-labelledby="janela-extra-t">
+  <h3 id="janela-extra-t">Sessão extra</h3>
+  <form class="form-janela form-extra" method="post" action="{{ url_for('escalas.extra', paciente_id=p.paciente_id) }}">
+    {{ volta() }}
+    <label class="campo"><span class="rotulo">Data</span><input class="entrada" type="date" name="data" required></label>
+    <label class="campo"><span class="rotulo">No turno</span>
+      <select class="entrada" name="escala_id">{{ opcoes() }}</select></label>
+    <button class="btn-secundario" type="submit">Registrar extra</button>
+  </form>
+  <p class="m-0 text-sm text-suave">{{ j.extras_mes }} {{ 'extra planejada' if j.extras_mes == 1 else 'extras planejadas' }} neste mês (o limite mensal é de {{ j.limite_extras }}).</p>
+</section>
+{% endif %}
+<p class="links-janela">
+  {% if j.ve_ficha %}<a href="{{ url_for('pacientes.ficha', paciente_id=p.paciente_id) }}">Abrir a ficha</a>{% endif %}
+  <a href="{{ url_for('escalas.paciente', paciente_id=p.paciente_id) }}">Histórico de escalas, trocas e extras</a>
+</p>

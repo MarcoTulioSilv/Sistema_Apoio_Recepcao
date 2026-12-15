@@ -1,0 +1,31 @@
+{# Uma página de quem está sem escala (DD-140), filtrada pela busca da faixa. A caixa de marcar pertence ao formulário
+   "Mover para"; a escolha da linha aloca só aquele paciente. #}
+{% if filtrados != total_sem and primeira %}<li class="info-sem" role="status">{{ filtrados }} de {{ total_sem }}</li>{% endif %}
+{% for p in pacientes %}
+<li class="linha-sem" data-paciente="{{ p.paciente_id }}">
+  {% if lote %}<label class="marcar-sem"><input type="checkbox" name="paciente_id" value="{{ p.paciente_id }}" form="mover-sem" data-marcar aria-label="Marcar {{ p.nome }}"></label>{% endif %}
+  <a class="nome-sem" href="{{ url_for('escalas.geral', data=data.isoformat(), paciente=p.paciente_id) }}" aria-haspopup="dialog"
+     data-janela="{{ url_for('escalas.janela', paciente_id=p.paciente_id, data=data.isoformat()) }}">{{ p.nome }}</a>
+  <span class="numero text-sm text-suave">{{ p.prontuario }}</span>
+  {% if lote %}
+  <form class="alocar-um" method="post" action="{{ url_for('escalas.lote') }}">
+    <input type="hidden" name="paciente_id" value="{{ p.paciente_id }}">
+    <input type="hidden" name="inicio" value="{{ data.isoformat() }}" data-inicio-linha>
+    <select class="entrada" name="escala_id" required aria-label="Escala de {{ p.nome }}">
+      <option value="">Escolha a escala</option>
+      {% for e in escalas %}<option value="{{ e.id }}">{{ e | nome_escala }}</option>{% endfor %}
+    </select>
+    <button class="btn-pequeno" type="submit" aria-label="Alocar {{ p.nome }}">Alocar</button>
+  </form>
+  {% endif %}
+</li>
+{% else %}
+{% if primeira %}<li class="lista-vazia">Ninguém sem escala com esse nome ou prontuário.</li>{% endif %}
+{% endfor %}
+{% if tem_mais %}
+<li class="carregar-mais" hx-post="{{ url_for('escalas.sem_escala', data=data.isoformat(), deslocamento=proximo) }}" hx-include="#termo-sem"
+    hx-trigger="intersect once" hx-target="this" hx-swap="outerHTML">
+  <button class="btn-neutro" type="button" hx-post="{{ url_for('escalas.sem_escala', data=data.isoformat(), deslocamento=proximo) }}"
+          hx-include="#termo-sem" hx-target="closest li" hx-swap="outerHTML">Mostrar mais pacientes</button>
+</li>
+{% endif %}
