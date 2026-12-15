@@ -40,19 +40,28 @@
 {% block titulo_aba %}Ficha do paciente{% endblock %}
 {% block titulo_pagina %}{{ d.nome }}{% endblock %}
 {% block subtitulo %}Prontuário {{ d.prontuario }} · {{ situacoes[ficha.situacao] }}{% if ficha.idade is not none %} · {{ ficha.idade }} anos{% endif %}{% endblock %}
+{# O cabeçalho da ficha e as abas no mesmo cartão (DD-141). As abas são âncoras para as partes da página (DD-134);
+   o ficha.js marca a parte que está à vista. O cartão fica preso sob a barra com o topo negativo da altura do título:
+   ao rolar, o nome passa por baixo da barra e só a linha de abas fica à vista. Sem script, são links comuns. #}
+{% block cabecalho_pagina %}
+{% set imprimir = pode.emitir or pode.cracha or pode.titular %}
+<div class="cabeca-ficha" data-cabeca-ficha>
+  <div class="titulo-pagina">
+    <h1 class="m-0 text-[28px] leading-tight" title="{{ d.nome }}">{{ self.titulo_pagina() }}</h1>
+    <p class="m-0 text-[15px] text-suave">{{ self.subtitulo() }}</p>
+  </div>
+  <nav class="abas-ficha" aria-label="Partes da ficha" data-abas-ficha>
+    <a href="#dados">Dados e tratamento</a>
+    {% if frequencia %}<a href="#frequencia">Frequência</a>{% endif %}
+    {% if documentos is not none %}<a href="#documentos">Documentos digitalizados</a>{% endif %}
+    {% if imprimir %}<a href="#imprimir">Imprimir</a>{% endif %}
+    <a href="#telefones">Telefones</a>
+    <a href="#contatos">Contatos</a>
+  </nav>
+</div>
+{% endblock %}
 {% block conteudo %}
 {% set imprimir = pode.emitir or pode.cracha or pode.titular %}
-{# Abas da ficha (DD-134): âncoras para as partes da página, presas sob a barra ao rolar; o ficha.js marca a parte que
-   está à vista. Sem script, são links comuns para cada parte. #}
-<nav class="abas-ficha" aria-label="Partes da ficha" data-abas-ficha>
-  <a href="#dados">Dados</a>
-  <a href="#tratamento">Tratamento</a>
-  {% if frequencia %}<a href="#frequencia">Frequência</a>{% endif %}
-  {% if documentos is not none %}<a href="#documentos">Documentos</a>{% endif %}
-  {% if imprimir %}<a href="#imprimir">Para imprimir</a>{% endif %}
-  <a href="#telefones">Telefones</a>
-  <a href="#contatos">Contatos</a>
-</nav>
 <div class="flex flex-col gap-5">
   {% include "_avisos.html" %}
   {% if impedimentos %}
@@ -234,7 +243,7 @@
 
   {% if imprimir %}{% include "_emissao_ficha.html" %}{% endif %}
 
-  <section id="telefones" class="parte-ficha cartao flex flex-col gap-3 p-5" aria-labelledby="tel-t">
+  <section id="telefones" class="parte-ficha resumos-sem-seta cartao flex flex-col gap-3 p-5" aria-labelledby="tel-t">
     <h2 id="tel-t" class="m-0 text-xl">Telefones do paciente</h2>
     {% for t in ficha.telefones %}
     {{ item_telefone(ficha, t, telefones, pode.contatos) }}
@@ -249,7 +258,7 @@
     {% endif %}
   </section>
 
-  <section id="contatos" class="parte-ficha cartao flex flex-col gap-3 p-5" aria-labelledby="cont-t">
+  <section id="contatos" class="parte-ficha resumos-sem-seta cartao flex flex-col gap-3 p-5" aria-labelledby="cont-t">
     <h2 id="cont-t" class="m-0 text-xl">Contatos</h2>
     {% if ficha.menor_de_idade %}{# RNF-803, DD-126 #}
     <p class="aviso-menor" role="status" data-aviso-menor><strong>Paciente menor de idade ({{ ficha.idade }} anos).</strong>

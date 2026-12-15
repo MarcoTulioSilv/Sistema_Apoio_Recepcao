@@ -111,7 +111,8 @@ def test_documentos_emitidos_da_ficha_em_pdf_para_imprimir(
     pid, nome = paciente(engine_web, ambiente, fabrica)
     recepcao, admin = logado(montar(engine_web), "webe_recepcao"), logado(montar(engine_web), "webe_admin")
     ficha = get(recepcao, f"/pacientes/{pid}").get_data(as_text=True)
-    assert "Documentos para imprimir" in ficha and 'target="_blank"' in ficha and "Registrar pedido do titular" in ficha
+    assert 'id="imprimir-t" class="m-0 text-xl">Imprimir<' in ficha  # a parte "Imprimir" (DD-141)
+    assert 'target="_blank"' in ficha and "Registrar pedido do titular" in ficha
 
     sem_clinica = post(recepcao, f"/pacientes/{pid}/emitir/DOC-02", {})
     assert sem_clinica.status_code == 422 and "dados da clínica ainda não foram cadastrados" in sem_clinica.get_data(
@@ -132,7 +133,7 @@ def test_documentos_emitidos_da_ficha_em_pdf_para_imprimir(
     assert "O paciente não tem foto" in sem_foto
     assert post(recepcao, f"/pacientes/{pid}/emitir/DOC-99", {}).status_code == 404
     visualizador = logado(montar(engine_web), "webe_visual")
-    assert "Documentos para imprimir" not in get(visualizador, f"/pacientes/{pid}").get_data(as_text=True)
+    assert 'id="imprimir-t"' not in get(visualizador, f"/pacientes/{pid}").get_data(as_text=True)
     assert post(visualizador, f"/pacientes/{pid}/emitir/DOC-02", {}).status_code == 403
 
 

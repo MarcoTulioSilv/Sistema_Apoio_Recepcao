@@ -105,6 +105,8 @@
     </ol>
   </nav>
   {% endif %}
+  {# A tela pode trocar o cabeçalho inteiro (a ficha o põe no cartão das abas, DD-141). #}
+  {% block cabecalho_pagina %}
   <div class="titulo-pagina">
     <div class="flex flex-wrap items-center gap-3">
       <h1 class="m-0 text-[28px] leading-tight">{{ self.titulo_pagina() }}</h1>
@@ -112,6 +114,7 @@
     </div>
     <p class="m-0 text-[15px] text-suave">{% block subtitulo %}{% endblock %}</p>
   </div>
+  {% endblock %}
   {% block conteudo %}{% endblock %}
 </main>
 {% endblock %}

@@ -266,14 +266,28 @@
   & > .icone { @apply size-[18px]; }
 }
 /* Abas da ficha: presas sob a barra; a parte à vista com aria-current. Em tela estreita, a faixa rola de lado. */
+/* Ficha do paciente (DD-141): o cabeçalho (nome, prontuário, situação e idade) e as abas no mesmo cartão. O título tem
+   altura fixa (5.5rem), numa linha só; o cartão fica preso com o topo negativo dessa altura, e ao rolar só as abas
+   ficam à vista sob a barra (top-17). */
+@utility cabeca-ficha {
+  @apply sticky top-[calc(4.25rem-5.5rem)] z-10 mb-5 rounded-xl border border-borda bg-superficie shadow-sm;
+  & > .titulo-pagina { @apply m-0 flex h-[5.5rem] flex-col justify-center gap-0.5 px-5 pt-2; }
+  & > .titulo-pagina > * { @apply truncate; }
+  @media print { position: static; }
+}
 @utility abas-ficha {
-  @apply sticky top-17 z-10 mb-5 flex gap-1 overflow-x-auto rounded-xl border border-borda bg-superficie p-1 shadow-sm;
+  @apply flex gap-1 overflow-x-auto rounded-b-xl border-t border-linha bg-superficie p-1 px-2;
   & > a {
     @apply inline-flex min-h-11 shrink-0 items-center rounded-lg px-3.5 font-bold whitespace-nowrap text-suave no-underline
       hover:bg-fundo hover:text-tinta;
   }
   & > a[aria-current] { @apply bg-acao-clara text-acao-escura shadow-[inset_0_-3px_0_var(--color-acao)]; }
   @media print { display: none; }
+}
+/* Telefones e contatos (DD-141): "Editar", "Incluir telefone…" e "Incluir contato" sem a seta do <details>. */
+@utility resumos-sem-seta {
+  & summary { list-style: none; }
+  & summary::-webkit-details-marker { display: none; }
 }
 @utility parte-ficha { @apply scroll-mt-36; }
 /* Aviso padronizado do que deu certo (_avisos.html) */

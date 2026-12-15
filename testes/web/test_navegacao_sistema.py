@@ -31,7 +31,7 @@ def criar_pacientes(engine_web: Engine, cadastro_zerado: dict[str, int], quantos
     ]
 
 
-@pytest.mark.requisito("RNF-406", "DD-134")
+@pytest.mark.requisito("RNF-406", "DD-134", "DD-141")
 def test_trilha_voltar_abas_e_aviso_na_ficha(
     criar_usuario: CriarUsuario, cadastro_zerado: dict[str, int], endereco: str, page: Page, engine_web: Engine,
     fabrica: Fabrica,
@@ -53,16 +53,33 @@ def test_trilha_voltar_abas_e_aviso_na_ficha(
     expect(page).to_have_title("Ficha do paciente — SAR")
     abas = page.get_by_role("navigation", name="Partes da ficha")
     expect(abas.get_by_role("link")).to_have_text(
-        ["Dados", "Tratamento", "Frequência", "Documentos", "Para imprimir", "Telefones", "Contatos"]
-    )
+        ["Dados e tratamento", "Frequência", "Documentos digitalizados", "Imprimir", "Telefones", "Contatos"]
+    )  # DD-141: Dados e Tratamento numa aba só, os nomes novos das partes
+    expect(page.get_by_role("heading", name="Documentos digitalizados")).to_be_attached()
+    expect(page.get_by_role("heading", name="Imprimir", exact=True)).to_be_attached()
+    # O cabeçalho (nome, prontuário e situação) está no mesmo cartão das abas (DD-141).
+    cartao = page.locator("[data-cabeca-ficha]")
+    expect(cartao.get_by_role("heading", name="Paciente 01 Fictício", level=1)).to_be_visible()
+    expect(cartao.get_by_role("navigation", name="Partes da ficha")).to_be_visible()
+    expect(cartao).to_contain_text("Prontuário N001")
+    # Telefones e contatos sem a seta do <details> (DD-141).
+    seta = "s => getComputedStyle(s).listStyleType"
+    assert page.locator("#telefones summary").first.evaluate(seta) == "none"
+    assert page.locator("#contatos summary").first.evaluate(seta) == "none"
     sem_violacao(page)
     capturar(page, "navegacao-ficha")
 
-    # A aba leva à parte e fica marcada; as abas ficam presas sob a barra.
+    # A aba leva à parte e fica marcada; ao rolar, o nome passa sob a barra e só as abas ficam à vista.
     abas.get_by_role("link", name="Contatos").click()
     expect(abas.get_by_role("link", name="Contatos")).to_have_attribute("aria-current", "location")
     expect(abas).to_be_in_viewport()
     expect(page.get_by_role("heading", name="Contatos")).to_be_in_viewport()
+    barra = page.get_by_role("banner").bounding_box()
+    nome = cartao.get_by_role("heading", level=1).bounding_box()
+    caixa_abas = abas.bounding_box()
+    assert barra and nome and caixa_abas
+    assert nome["y"] + nome["height"] <= barra["y"] + barra["height"] + 1  # o nome está sob a barra
+    assert caixa_abas["y"] >= barra["y"] + barra["height"] - 1  # as abas, logo abaixo dela
 
     # Editar dados: trilha com a ficha no meio; salvar volta à ficha com o aviso verde.
     page.goto(page.url.split("#")[0])

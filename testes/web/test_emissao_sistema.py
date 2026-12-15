@@ -76,7 +76,7 @@ def test_telas_do_incremento_5_pelo_teclado_sem_violacao(
     capturar(page, "modelos")
 
     page.goto(f"{endereco}/pacientes/{pid}")
-    expect(page.get_by_role("heading", name="Documentos para imprimir")).to_be_visible()
+    expect(page.get_by_role("heading", name="Imprimir", exact=True)).to_be_visible()
     sem_violacao(page)
     capturar(page, "ficha-documentos")
     page.get_by_role("link", name="Registrar pedido do titular").click()

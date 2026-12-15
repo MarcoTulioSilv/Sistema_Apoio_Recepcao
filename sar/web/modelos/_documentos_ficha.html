@@ -2,7 +2,7 @@
    (P-19) e descartado (DD-04) não têm o que abrir. #}
 <section class="parte-ficha cartao flex flex-col gap-3 p-5" id="documentos" aria-labelledby="docs-t">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 id="docs-t" class="m-0 text-xl">Documentos</h2>
+    <h2 id="docs-t" class="m-0 text-xl">Documentos digitalizados</h2>
     {% if pode.capturar %}
     {# A foto do paciente não é tirada aqui: é em Editar dados. #}
     <a class="btn-secundario" href="{{ url_for('documentos.digitalizar', paciente_id=ficha.paciente_id) }}">Digitalizar documento</a>
